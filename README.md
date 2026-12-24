@@ -4,6 +4,9 @@
 
 **状态：M4 编译器侧通过（V1–V4 全 PASS，47/47 测试；MP4 为条件性承诺）· schema v1.2 · 本地优先 · 产物零第三方运行时依赖**
 
+[![ci](https://github.com/xyykmkefke/evolve-compiler/actions/workflows/ci.yml/badge.svg)](https://github.com/xyykmkefke/evolve-compiler/actions/workflows/ci.yml)
+[![releases](https://img.shields.io/github/v/release/xyykmkefke/evolve-compiler?include_prereleases&label=release)](https://github.com/xyykmkefke/evolve-compiler/releases)
+
 ---
 
 ## 一句话定位
