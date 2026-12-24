@@ -76,6 +76,7 @@ jobs:
         run: |
           set -euo pipefail
           for f in examples/out/*.html; do
+          case "$f" in *"/index.html") continue;; esac   # index.html 是导航页，不是 evolve 产物
             n=$(basename "$f" .html)
             if [ "$n" = "m0-stress" ]; then
               python scripts/check-artifact.py "$f" --tier stress
