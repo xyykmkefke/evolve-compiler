@@ -1,0 +1,38 @@
+{
+  "v": 1,
+  "w": 64,
+  "h": 64,
+  "fps": 30,
+  "dur": 0,
+  "ease": [
+    {
+      "id": "lin",
+      "type": "linear"
+    }
+  ],
+  "styles": [
+    {
+      "id": "s",
+      "fill": "#e6e6e6",
+      "fontFamily": "monospace",
+      "fontSize": 10
+    }
+  ],
+  "units": [
+    {
+      "id": "r",
+      "kind": "rect"
+    }
+  ],
+  "keys": [
+    {
+      "id": "r",
+      "t": 0,
+      "x": 2,
+      "y": 2,
+      "w": 8,
+      "h": 8,
+      "st": "s"
+    }
+  ]
+}

@@ -73,15 +73,28 @@ jobs:
       - name: 构建（HTML + 静态 SVG + SMIL 动画 SVG）
         shell: bash
         run: |
-          for n in m0-minimal m1-hierarchy m1-link m2-handover va-attribution memory-heap protocol-trace; do
+          for n in m0-minimal m1-hierarchy m1-link m2-handover va-attribution memory-heap protocol-trace table-regression memory-heap protocol-trace; do
             node scripts/build.js "examples/$n.json" examples/out --animated-svg
+          done
+          # 边界样例：构建到临时目录，不写 examples/out（那里是逐字节一致性基线）
+          edge_out="${RUNNER_TEMP:-${TMPDIR:-/tmp}}/evolve-edge"
+          if command -v cygpath >/dev/null 2>&1; then edge_out=$(cygpath -w "$edge_out"); fi
+          for f in examples/edge/*.json; do
+            name=$(basename "$f" .json)
+            node scripts/build.js "$f" "$edge_out" --animated-svg
           done
 
       - name: 产物门禁（toy 档）
         shell: bash
         run: |
-          for n in m0-minimal m1-hierarchy m1-link m2-handover va-attribution memory-heap protocol-trace; do
+          for n in m0-minimal m1-hierarchy m1-link m2-handover va-attribution memory-heap protocol-trace table-regression memory-heap protocol-trace; do
             python scripts/check-artifact.py "examples/out/$n.html" --tier toy
+          done
+          edge_out="${RUNNER_TEMP:-${TMPDIR:-/tmp}}/evolve-edge"
+          if command -v cygpath >/dev/null 2>&1; then edge_out=$(cygpath -w "$edge_out"); fi
+          for f in examples/edge/*.json; do
+            name=$(basename "$f" .json)
+            python scripts/check-artifact.py "$edge_out/$name.html" --tier toy
           done
 
       - name: 产物门禁（stress 档）
@@ -103,9 +116,17 @@ jobs:
           fi
           echo "产物与内核一致（$(uname -s)）"
 
+      - name: 文档一致性守卫
+        run: node scripts/check-docs.mjs
+
       - name: 单元测试（M0–M4 全量）
         shell: bash
         run: python -m unittest discover -s tests -v
+
+      - name: 体积/求帧分析（产物构成 + 60fps 余量，仅 Linux）
+        if: runner.os == 'Linux'
+        shell: bash
+        run: node scripts/analyze.mjs
 
       - name: 归档产物（便于直接下载演示）
         if: always()

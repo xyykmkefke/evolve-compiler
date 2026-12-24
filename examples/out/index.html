@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>evolve-compiler · 样例索引</title>
+<style>
+:root{--bg:#0b0f14;--panel:#11161d;--line:#21262d;--fg:#c9d1d9;--dim:#8b949e;--accent:#58a6ff;--ok:#3fb950;--warn:#d29922}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--fg);
+  font:14px/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace}
+header{padding:28px 24px 18px;border-bottom:1px solid var(--line);background:var(--panel)}
+h1{margin:0 0 6px;font-size:20px;letter-spacing:.2px}
+.sub{color:var(--dim);font-size:13px}
+.note{margin-top:10px;padding:8px 10px;border:1px dashed var(--line);border-radius:6px;
+  color:var(--dim);font-size:12px}
+.note code{color:var(--accent)}
+main{max-width:1180px;margin:0 auto;padding:22px 24px 48px}
+.count{color:var(--dim);font-size:12px;margin:0 0 14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;overflow:hidden;
+  display:flex;flex-direction:column}
+.thumb{background:#0d1117;border-bottom:1px solid var(--line);height:196px;
+  display:block;padding:10px}
+.thumb img{width:100%;height:100%;object-fit:contain;display:block;background:#0d1117}
+.body{padding:12px 14px 14px;display:flex;flex-direction:column;gap:8px;flex:1}
+.name{margin:0;font-size:14px;color:#e6edf3;word-break:break-all}
+.meta{display:grid;grid-template-columns:auto 1fr;gap:2px 10px;margin:0;font-size:12px}
+.meta dt{color:var(--dim)}
+.meta dd{margin:0;color:var(--fg)}
+.links{display:flex;gap:8px;flex-wrap:wrap;margin-top:auto;padding-top:6px}
+.links a,.links span{font-size:12px;padding:3px 9px;border-radius:5px;border:1px solid var(--line);
+  text-decoration:none;background:#21262d;color:var(--fg)}
+.links a:hover{border-color:var(--accent);color:var(--accent)}
+.links span.missing{opacity:.45;cursor:not-allowed}
+footer{max-width:1180px;margin:0 auto;padding:0 24px 40px;color:var(--dim);font-size:12px}
+footer a{color:var(--accent)}
+</style>
+</head>
+<body>
+<header>
+  <h1>evolve-compiler · 样例索引</h1>
+  <div class="sub">每张卡片的首帧由 <code>renderFrame(ir, 0)</code> → <code>paintSVG</code> 现场求出，缩略图为内联 SVG（无外部请求）。</div>
+  <div class="note">本页由 <code>node scripts/build-index.mjs</code> 从 <code>examples/</code> 自动生成，请勿手改。改样例或重建产物后重新运行脚本即可。</div>
+</header>
+<main>
+  <p class="count">共 9 份样例（examples/ 顶层 *.json；子目录 m1-invalid/ · edge/ · edge-invalid/ 不进入索引）· 交互版为单文件 HTML，动画版为 SMIL 动画 SVG</p>
+  <div class="grid">
+    <article class="card">
+      <div class="thumb"><img alt="m0-minimal 首帧缩略图" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI2NDAiIGhlaWdodD0iMTYwIiB2aWV3Qm94PSIwIDAgNjQwIDE2MCI+PHJlY3QgeD0iMCIgeT0iMCIgd2lkdGg9IjY0MCIgaGVpZ2h0PSIxNjAiIGZpbGw9IiMwZDExMTciLz48dGV4dCB4PSI0MCIgeT0iMzYiIGZpbGw9IiM4MDgwODAiIGZpbGwtb3BhY2l0eT0iMC4zNSIgZm9udC1mYW1pbHk9Im1vbm9zcGFjZSIgZm9udC1zaXplPSIxNiI+Zm4gbWFpbigpIHs8L3RleHQ+PHRleHQgeD0iNDAiIHk9IjE1NiIgZmlsbD0iIzgwODA4MCIgZmlsbC1vcGFjaXR5PSIwLjM1IiBmb250LWZhbWlseT0ibW9ub3NwYWNlIiBmb250LXNpemU9IjE2Ij59PC90ZXh0Pjx0ZXh0IHg9IjQwIiB5PSI1NiIgZmlsbD0iI2YxNGM0YyIgZmlsbC1vcGFjaXR5PSIxIiBmb250LWZhbWlseT0ibW9ub3NwYWNlIiBmb250LXNpemU9IjE2Ij5sZXQgeiA9IDA7PC90ZXh0Pjx0ZXh0IHg9IjQwIiB5PSI1NiIgZmlsbD0iI2U2ZTZlNiIgZmlsbC1vcGFjaXR5PSIxIiBmb250LWZhbWlseT0ibW9ub3NwYWNlIiBmb250LXNpemU9IjE2Ij5sZXQgeCA9IDE7PC90ZXh0Pjwvc3ZnPg=="></div>
+      <div class="body">
+        <h2 class="name">m0-minimal</h2>
+        <dl class="meta">
+          <dt>画布</dt><dd>640 × 160</dd>
+          <dt>units / keys</dt><dd>5 / 8</dd>
+          <dt>时长</dt><dd>1000 ms · 60 fps</dd>
+          <dt>IR 体积</dt><dd>1.8 KB</dd>
+        </dl>
+        <div class="links"><a href="./m0-minimal.html">▶ 交互版</a>
+          <a href="./m0-minimal.anim.svg">◔ 动画版</a></div>
+      </div>
+    </article>
+    <article class="card">
+      <div class="thumb"><img alt="m0-stress 首帧缩略图" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI5NjAiIGhlaWdodD0iNTQwIiB2aWV3Qm94PSIwIDAgOTYwIDU0MCI+PHJlY3QgeD0iMCIgeT0iMCIgd2lkdGg9Ijk2MCIgaGVpZ2h0PSI1NDAiIGZpbGw9IiMwZDExMTciLz48dGV4dCB4PSIzMzQiIHk9IjMyIiBmaWxsPSIjZTZlZGYzIiBmaWxsLW9wYWNpdHk9IjAuMzUiIGZvbnQtZmFtaWx5PSJtb25vc3BhY2UiIGZvbnQtc2l6ZT0iMTQiPuesrDAx5q2lIDAy5Y+3IOagoemqjOS7u+WKoemYn+WIlyDlgLw9MjwvdGV4dD48dGV4dCB4PSI2NDQiIHk9IjMyIiBmaWxsPSIjZTZlZGYzIiBmaWxsLW9wYWNpdHk9IjAuMzUiIGZvbnQtZmFtaWx5PSJtb25vc3BhY2UiIGZvbnQtc2l6ZT0iMTQiPuesrDAx5q2lIDAz5Y+3IOWQiOW5tue0ouW8leagkSDlgLw9MzwvdGV4dD48dGV4dCB4PSIyNCIgeT0iODAiIGZpbGw9IiNlNmVkZjMiIGZpbGwtb3BhY2l0eT0iMC4zNSIgZm9udC1mYW1pbHk9Im1vbm9zcGFjZSIgZm9udC1zaXplPSIxNCI+56ysMDHmraUgMDTlj7cg5o+Q5Lqk5LqL5Lu25rWBIOWAvD00PC90ZXh0Pjx0ZXh0IHg9IjMzNCIgeT0iNzgiIGZpbGw9IiM4Yjk0OWUiIGZpbGwtb3BhY2l0eT0iMC4zNSIgZm9udC1mYW1pbHk9Im1vbm9zcGFjZSIgZm9udC1zaXplPSIxMiI+56ysMDHmraUgMDXlj7cg5Zue5rua5LqL5Yqh5pel5b+XIOWAvD01PC90ZXh0Pjx0ZXh0IHg9IjY0NCIgeT0iODAiIGZpbGw9IiNlNmVkZjMiIGZpbGwtb3BhY2l0eT0iMC4zNSIgZm9udC1mYW1pbHk9Im1vbm9zcGFjZSIgZm9udC1zaXplPSIxNCI+56ysMDHmraUgMDblj7cg57yT5a2Y54q25oCB5py6IOWAvD02PC90ZXh0Pjx0ZXh0IHg9IjI0IiB5PSIxMjkiIGZpbGw9IiNkMmE4ZmYiIGZpbGwtb3BhY2l0eT0iMC4zNSIgZm9udC1mYW1pbHk9Im1vbm9zcGFjZSIgZm9udC1zaXplPSIxNSIgc3Ryb2tlPSIjODk1N2U1IiBzdHJva2Utd2lkdGg9IjEiIHN0cm9rZS1vcGFjaXR5PSIwLjM1Ij7nrKwwMeatpSAwN+WPtyDlub/mkq3kvp3otZblm74g5YC8PTc8L3RleHQ+PHRleHQgeD0iMzM0IiB5PSIxMjgiIGZpbGw9IiNlNmVkZjMiIGZpbGwtb3BhY2l0eT0iMC4zNSIgZm9udC1mYW1pbHk9Im1vbm9zcGFjZSIgZm9udC1zaXplPSIxNCI+56ysMDHmraUgMDjlj7cg5b2S5qGj5YWD5pWw5o2uIOWAvD04PC90ZXh0Pjx0ZXh0IHg9IjY0NCIgeT0iMTI4IiBmaWxsPSIjZTZlZGYzIiBmaWxsLW9wYWNpdHk9IjAuMzUiIGZvbnQtZmFtaWx5PSJtb25vc3BhY2UiIGZvbnQtc2l6ZT0iMTQiPuesrDAx5q2lIDA55Y+3IOmHjeaOkuW/q+eFpyDlgLw9OTwvdGV4dD48dGV4dCB4PSIyNCIgeT0iMTc0IiBmaWxsPSIjOGI5NDllIiBmaWxsLW9wYWNpdHk9IjAuMzUiIGZvbnQtZmFtaWx5PSJtb25vc3BhY2UiIGZvbnQtc2l6ZT0iMTIiPuesrDAx5q2lIDEw5Y+3IOivu+WPlumFjee9ruihqCDlgLw9MTA8L3RleHQ+PHRleHQgeD0iMzM0IiB5PSIxNzYiIGZpbGw9IiNlNmVkZjMiIGZpbGwtb3BhY2l0eT0iMC4zNSIgZm9udC1mYW1pbHk9Im1vbm9zcGFjZSIgZm9udC1zaXplPSIxNCI+56ysMDHmraUgMTHlj7cg6K6h566X5YaF5a2Y6aG1IOWAvD0xMTwvdGV4dD48dGV4dCB4PSI2NDQiIHk9IjE3NiIgZmlsbD0iI2U2ZWRmMyIgZmlsbC1vcGFjaXR5PSIwLjM1IiBmb250LWZhbWlseT0ibW9ub3NwYWNlIiBmb250LXNpemU9IjE0Ij7nrKwwMeatpSAxMuWPtyDmoKHpqozku7vliqHpmJ/liJcg5YC8PTEyPC90ZXh0Pjx0ZXh0IHg9IjI0IiB5PSIyMjQiIGZpbGw9IiNlNmVkZjMiIGZpbGwtb3BhY2l0eT0iMC4zNSIgZm9udC1mYW1pbHk9Im1vbm9zcGFjZSIgZm9udC1zaXplPSIxNCI+56ysMDHmraUgMTPlj7cg5ZCI5bm257Si5byV5qCRIOWAvD0xMzwvdGV4dD48dGV4dCB4PSIzMzQiIHk9IjIyNSIgZmlsbD0iI2QyYThmZiIgZmlsbC1vcGFjaXR5PSIwLjM1IiBmb250LWZhbWlseT0ibW9ub3NwYWNlIiBmb250LXNpemU9IjE1IiBzdHJva2U9IiM4OTU3ZTUiIHN0cm9rZS13aWR0aD0iMSIgc3Ryb2tlLW9wYWNpdHk9IjAuMzUiPuesrDAx5q2lIDE05Y+3IOaPkOS6pOS6i+S7tua1gSDlgLw9MTQ8L3RleHQ+PHRleHQgeD0iNjQ0IiB5PSIyMjIiIGZpbGw9IiM4Yjk0OWUiIGZpbGwtb3BhY2l0eT0iMC4zNSIgZm9udC1mYW1pbHk9Im1vbm9zcGFjZSIgZm9udC1zaXplPSIxMiI+56ysMDHmraUgMTXlj7cg5Zue5rua5LqL5Yqh5pel5b+XIOWAvD0xNTwvdGV4dD48dGV4dCB4PSIyNCIgeT0iMjcyIiBmaWxsPSIjZTZlZGYzIiBmaWxsLW9wYWNpdHk9IjAuMzUiIGZvbnQtZmFtaWx5PSJtb25vc3BhY2UiIGZvbnQtc2l6ZT0iMTQiPuesrDAx5q2lIDE25Y+3IOe8k+WtmOeKtuaAgeacuiDlgLw9MTY8L3RleHQ+PHRleHQgeD0iMzM0IiB5PSIyNzIiIGZpbGw9IiNlNmVkZjMiIGZpbGwtb3BhY2l0eT0iMC4zNSIgZm9udC1mYW1pbHk9Im1vbm9zcGFjZSIgZm9udC1zaXplPSIxNCI+56ysMDHmraUgMTflj7cg5bm/5pKt5L6d6LWW5Zu+IOWAvD0xNzwvdGV4dD48dGV4dCB4PSI2NDQiIHk9IjI3MiIgZmlsbD0iI2U2ZWRmMyIgZmlsbC1vcGFjaXR5PSIwLjM1IiBmb250LWZhbWlseT0ibW9ub3NwYWNlIiBmb250LXNpemU9IjE0Ij7nrKwwMeatpSAxOOWPtyDlvZLmoaPlhYPmlbDmja4g5YC8PTE4PC90ZXh0Pjx0ZXh0IHg9IjI0IiB5PSIzMjAiIGZpbGw9IiNlNmVkZjMiIGZpbGwtb3BhY2l0eT0iMC4zNSIgZm9udC1mYW1pbHk9Im1vbm9zcGFjZSIgZm9udC1zaXplPSIxNCI+56ysMDHmraUgMTnlj7cg6YeN5o6S5b+r54WnIOWAvD0xOTwvdGV4dD48dGV4dCB4PSIzMzQiIHk9IjMxOCIgZmlsbD0iIzhiOTQ5ZSIgZmlsbC1vcGFjaXR5PSIwLjM1IiBmb250LWZhbWlseT0ibW9ub3NwYWNlIiBmb250LXNpemU9IjEyIj7nrKwwMeatpSAyMOWPtyDor7vlj5bphY3nva7ooagg5YC8PTIwPC90ZXh0Pjx0ZXh0IHg9IjY0NCIgeT0iMzIwIiBmaWxsPSIjNGVjOWIwIiBmaWxsLW9wYWNpdHk9IjAuMDg3NSIgZm9udC1mYW1pbHk9Im1vbm9zcGFjZSIgZm9udC1zaXplPSIxNCI+56ysMDHmraUgMjHlj7cg6K6h566X5YaF5a2Y6aG1IOWAvD0yMTwvdGV4dD48dGV4dCB4PSIyNCIgeT0iMzY4IiBmaWxsPSIjNGVjOWIwIiBmaWxsLW9wYWNpdHk9IjAuMDg3NSIgZm9udC1mYW1pbHk9Im1vbm9zcGFjZSIgZm9udC1zaXplPSIxNCI+56ysMDHmraUgMjLlj7cg5qCh6aqM5Lu75Yqh6Zif5YiXIOWAvD0yMjwvdGV4dD48dGV4dCB4PSIzMzQiIHk9IjM2OCIgZmlsbD0iIzRlYzliMCIgZmlsbC1vcGFjaXR5PSIwLjA4NzUiIGZvbnQtZmFtaWx5PSJtb25vc3BhY2UiIGZvbnQtc2l6ZT0iMTQiPuesrDAx5q2lIDIz5Y+3IOWQiOW5tue0ouW8leagkSDlgLw9MjM8L3RleHQ+PHRleHQgeD0iNjQ0IiB5PSIzNjgiIGZpbGw9IiM0ZWM5YjAiIGZpbGwtb3BhY2l0eT0iMC4wODc1IiBmb250LWZhbWlseT0ibW9ub3NwYWNlIiBmb250LXNpemU9IjE0Ij7nrKwwMeatpSAyNOWPtyDmj5DkuqTkuovku7bmtYEg5YC8PTI0PC90ZXh0Pjx0ZXh0IHg9IjI0IiB5PSI0MTYiIGZpbGw9IiM0ZWM5YjAiIGZpbGwtb3BhY2l0eT0iMC4wODc1IiBmb250LWZhbWlseT0ibW9ub3NwYWNlIiBmb250LXNpemU9IjE0Ij7nrKwwMeatpSAyNeWPtyDlm57mu5rkuovliqHml6Xlv5cg5YC8PTI1PC90ZXh0Pjx0ZXh0IHg9IjMzNCIgeT0iNDE2IiBmaWxsPSIjNGVjOWIwIiBmaWxsLW9wYWNpdHk9IjAuMDg3NSIgZm9udC1mYW1pbHk9Im1vbm9zcGFjZSIgZm9udC1zaXplPSIxNCI+56ysMDHmraUgMjblj7cg57yT5a2Y54q25oCB5py6IOWAvD0yNjwvdGV4dD48dGV4dCB4PSI2NDQiIHk9IjQxNiIgZmlsbD0iIzRlYzliMCIgZmlsbC1vcGFjaXR5PSIwLjA4NzUiIGZvbnQtZmFtaWx5PSJtb25vc3BhY2UiIGZvbnQtc2l6ZT0iMTQiPuesrDAx5q2lIDI35Y+3IOW5v+aSreS+nei1luWbviDlgLw9Mjc8L3RleHQ+PHRleHQgeD0iMjQiIHk9IjQ2NCIgZmlsbD0iIzRlYzliMCIgZmlsbC1vcGFjaXR5PSIwLjA4NzUiIGZvbnQtZmFtaWx5PSJtb25vc3BhY2UiIGZvbnQtc2l6ZT0iMTQiPuesrDAx5q2lIDI45Y+3IOW9kuaho+WFg+aVsOaNriDlgLw9Mjg8L3RleHQ+PHRleHQgeD0iMzM0IiB5PSI0NjQiIGZpbGw9IiM0ZWM5YjAiIGZpbGwtb3BhY2l0eT0iMC4wODc1IiBmb250LWZhbWlseT0ibW9ub3NwYWNlIiBmb250LXNpemU9IjE0Ij7nrKwwMeatpSAyOeWPtyDph43mjpLlv6vnhacg5YC8PTI5PC90ZXh0Pjx0ZXh0IHg9IjY0NCIgeT0iNDY0IiBmaWxsPSIjNGVjOWIwIiBmaWxsLW9wYWNpdHk9IjAuMDg3NSIgZm9udC1mYW1pbHk9Im1vbm9zcGFjZSIgZm9udC1zaXplPSIxNCI+56ysMDHmraUgMzDlj7cg6K+75Y+W6YWN572u6KGoIOWAvD0zMDwvdGV4dD48dGV4dCB4PSIyNCIgeT0iMzQuOCIgZmlsbD0iIzdlZTc4NyIgZmlsbC1vcGFjaXR5PSIxIiBmb250LWZhbWlseT0ibW9ub3NwYWNlIiBmb250LXNpemU9IjE2LjgiIHN0cm9rZT0iIzIzODYzNiIgc3Ryb2tlLXdpZHRoPSIxIiBzdHJva2Utb3BhY2l0eT0iMSI+56ysMDHmraUgMDHlj7cg6K6h566X5YaF5a2Y6aG1IOWAvD0xPC90ZXh0Pjwvc3ZnPg=="></div>
+      <div class="body">
+        <h2 class="name">m0-stress</h2>
+        <dl class="meta">
+          <dt>画布</dt><dd>960 × 540</dd>
+          <dt>units / keys</dt><dd>30 / 600</dd>
+          <dt>时长</dt><dd>1900 ms · 10 fps</dd>
+          <dt>IR 体积</dt><dd>87.9 KB</dd>
+        </dl>
+        <div class="links"><span class="missing" title="m0-stress.html 尚未构建">交互版（未构建）</span>
+          <span class="missing" title="m0-stress.anim.svg 尚未构建">动画版（未构建）</span></div>
+      </div>
+    </article>
+    <article class="card">
+      <div class="thumb"><img alt="m1-hierarchy 首帧缩略图" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI2NDAiIGhlaWdodD0iMjQwIiB2aWV3Qm94PSIwIDAgNjQwIDI0MCI+PHJlY3QgeD0iMCIgeT0iMCIgd2lkdGg9IjY0MCIgaGVpZ2h0PSIyNDAiIGZpbGw9IiMwZDExMTciLz48cmVjdCB4PSIzODAiIHk9IjcwIiB3aWR0aD0iOCIgaGVpZ2h0PSI4IiBmaWxsPSIjMzAzNjNkIiBmaWxsLW9wYWNpdHk9IjAuMzUiIHN0cm9rZT0iIzhiOTQ5ZSIgc3Ryb2tlLXdpZHRoPSIxIiBzdHJva2Utb3BhY2l0eT0iMC4zNSIvPjxyZWN0IHg9IjQwIiB5PSIyMCIgd2lkdGg9IjgiIGhlaWdodD0iOCIgZmlsbD0iIzMwMzYzZCIgZmlsbC1vcGFjaXR5PSIxIiBzdHJva2U9IiM4Yjk0OWUiIHN0cm9rZS13aWR0aD0iMSIgc3Ryb2tlLW9wYWNpdHk9IjEiLz48cmVjdCB4PSI1MCIgeT0iMzAiIHdpZHRoPSI4IiBoZWlnaHQ9IjgiIGZpbGw9IiMyMTI2MmQiIGZpbGwtb3BhY2l0eT0iMSIgc3Ryb2tlPSIjNThhNmZmIiBzdHJva2Utd2lkdGg9IjEiIHN0cm9rZS1vcGFjaXR5PSIxIi8+PHRleHQgeD0iNDAwIiB5PSIxMDYiIGZpbGw9IiM4MDgwODAiIGZpbGwtb3BhY2l0eT0iMC4zNSIgZm9udC1mYW1pbHk9Im1vbm9zcGFjZSIgZm9udC1zaXplPSIxNCI+aGVhcFswXTwvdGV4dD48dGV4dCB4PSI2MiIgeT0iNTQiIGZpbGw9IiM3OWMwZmYiIGZpbGwtb3BhY2l0eT0iMSIgZm9udC1mYW1pbHk9Im1vbm9zcGFjZSIgZm9udC1zaXplPSIxNCI+cHRyID0gJmFtcDt4OzwvdGV4dD48bGluZSB4MT0iMTM3LjYiIHkxPSI0NyIgeDI9IjQwMCIgeTI9Ijk5IiBzdHJva2U9IiM1OGE2ZmYiIHN0cm9rZS13aWR0aD0iMS41IiBzdHJva2Utb3BhY2l0eT0iMSIgZmlsbD0ibm9uZSIvPjxwb2x5Z29uIHBvaW50cz0iNDAwLDk5IDM5NC4xOTMxLDEwMC41MDk4IDM5NS4yMDc3LDk1LjM4OTgiIGZpbGw9IiM1OGE2ZmYiIGZpbGwtb3BhY2l0eT0iMSIvPjwvc3ZnPg=="></div>
+      <div class="body">
+        <h2 class="name">m1-hierarchy</h2>
+        <dl class="meta">
+          <dt>画布</dt><dd>640 × 240</dd>
+          <dt>units / keys</dt><dd>8 / 18</dd>
+          <dt>时长</dt><dd>1000 ms · 30 fps</dd>
+          <dt>IR 体积</dt><dd>3.0 KB</dd>
+        </dl>
+        <div class="links"><a href="./m1-hierarchy.html">▶ 交互版</a>
+          <a href="./m1-hierarchy.anim.svg">◔ 动画版</a></div>
+      </div>
+    </article>
+    <article class="card">
+      <div class="thumb"><img alt="m1-link 首帧缩略图" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI2NDAiIGhlaWdodD0iMjQwIiB2aWV3Qm94PSIwIDAgNjQwIDI0MCI+PHJlY3QgeD0iMCIgeT0iMCIgd2lkdGg9IjY0MCIgaGVpZ2h0PSIyNDAiIGZpbGw9IiMwZDExMTciLz48cmVjdCB4PSI0MCIgeT0iNDAiIHdpZHRoPSI4IiBoZWlnaHQ9IjgiIGZpbGw9IiMzMDM2M2QiIGZpbGwtb3BhY2l0eT0iMSIgc3Ryb2tlPSIjOGI5NDllIiBzdHJva2Utd2lkdGg9IjEiIHN0cm9rZS1vcGFjaXR5PSIxIi8+PHJlY3QgeD0iNDYwIiB5PSIxNTAiIHdpZHRoPSI4IiBoZWlnaHQ9IjgiIGZpbGw9IiMzMDM2M2QiIGZpbGwtb3BhY2l0eT0iMSIgc3Ryb2tlPSIjOGI5NDllIiBzdHJva2Utd2lkdGg9IjEiIHN0cm9rZS1vcGFjaXR5PSIxIi8+PHRleHQgeD0iMjYwIiB5PSI1NiIgZmlsbD0iI2U2ZTZlNiIgZmlsbC1vcGFjaXR5PSIxIiBmb250LWZhbWlseT0ibW9ub3NwYWNlIiBmb250LXNpemU9IjE2Ij5BQkNEPC90ZXh0Pjx0ZXh0IHg9IjQyIiB5PSI1OCIgZmlsbD0iIzc5YzBmZiIgZmlsbC1vcGFjaXR5PSIxIiBmb250LWZhbWlseT0ibW9ub3NwYWNlIiBmb250LXNpemU9IjE2Ij5wdHI8L3RleHQ+PGxpbmUgeDE9IjQ0IiB5MT0iNDQiIHgyPSIyNzkuMiIgeTI9IjQ4IiBzdHJva2U9IiM1OGE2ZmYiIHN0cm9rZS13aWR0aD0iMS41IiBzdHJva2Utb3BhY2l0eT0iMSIgZmlsbD0ibm9uZSIvPjxwb2x5Z29uIHBvaW50cz0iMjc5LjIsNDggMjczLjc1MzcsNTAuNTE3NSAyNzMuODQyNSw0NS4yOTg3IiBmaWxsPSIjNThhNmZmIiBmaWxsLW9wYWNpdHk9IjEiLz48bGluZSB4MT0iMjYwIiB5MT0iNDgiIHgyPSI0OCIgeTI9IjQ0IiBzdHJva2U9IiM1OGE2ZmYiIHN0cm9rZS13aWR0aD0iMS41IiBzdHJva2Utb3BhY2l0eT0iMSIgZmlsbD0ibm9uZSIvPjxwb2x5Z29uIHBvaW50cz0iNDgsNDQgNTMuNDUxLDQxLjQ5MjYgNTMuMzUyNSw0Ni43MTEyIiBmaWxsPSIjNThhNmZmIiBmaWxsLW9wYWNpdHk9IjEiLz48bGluZSB4MT0iNDQiIHkxPSI0MCIgeDI9IjQ2NCIgeTI9IjE1OCIgc3Ryb2tlPSIjNThhNmZmIiBzdHJva2Utd2lkdGg9IjEuNSIgc3Ryb2tlLW9wYWNpdHk9IjEiIGZpbGw9Im5vbmUiLz48bGluZSB4MT0iNDY0IiB5MT0iMTU4IiB4Mj0iNTYuNCIgeTI9IjQyIiBzdHJva2U9IiM1OGE2ZmYiIHN0cm9rZS13aWR0aD0iMS41IiBzdHJva2Utb3BhY2l0eT0iMSIgZmlsbD0ibm9uZSIvPjxsaW5lIHgxPSI3MC44IiB5MT0iNTAiIHgyPSI0NjAiIHkyPSIxNTQiIHN0cm9rZT0iIzU4YTZmZiIgc3Ryb2tlLXdpZHRoPSIxLjUiIHN0cm9rZS1vcGFjaXR5PSIxIiBmaWxsPSJub25lIi8+PHBvbHlnb24gcG9pbnRzPSI0NjAsMTU0IDQ1NC4xMDY3LDE1NS4xMjY2IDQ1NS40NTQyLDE1MC4wODM5IiBmaWxsPSIjNThhNmZmIiBmaWxsLW9wYWNpdHk9IjEiLz48L3N2Zz4="></div>
+      <div class="body">
+        <h2 class="name">m1-link</h2>
+        <dl class="meta">
+          <dt>画布</dt><dd>640 × 240</dd>
+          <dt>units / keys</dt><dd>9 / 13</dd>
+          <dt>时长</dt><dd>1000 ms · 30 fps</dd>
+          <dt>IR 体积</dt><dd>2.8 KB</dd>
+        </dl>
+        <div class="links"><a href="./m1-link.html">▶ 交互版</a>
+          <a href="./m1-link.anim.svg">◔ 动画版</a></div>
+      </div>
+    </article>
+    <article class="card">
+      <div class="thumb"><img alt="m2-handover 首帧缩略图" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI2NDAiIGhlaWdodD0iMjQwIiB2aWV3Qm94PSIwIDAgNjQwIDI0MCI+PHJlY3QgeD0iMCIgeT0iMCIgd2lkdGg9IjY0MCIgaGVpZ2h0PSIyNDAiIGZpbGw9IiMwZDExMTciLz48cmVjdCB4PSIwIiB5PSIwIiB3aWR0aD0iOCIgaGVpZ2h0PSI4IiBmaWxsPSIjMzAzNjNkIiBmaWxsLW9wYWNpdHk9IjEiIHN0cm9rZT0iIzhiOTQ5ZSIgc3Ryb2tlLXdpZHRoPSIxIiBzdHJva2Utb3BhY2l0eT0iMSIvPjx0ZXh0IHg9IjQwMCIgeT0iNzQiIGZpbGw9IiM4MDgwODAiIGZpbGwtb3BhY2l0eT0iMC4zNSIgZm9udC1mYW1pbHk9Im1vbm9zcGFjZSIgZm9udC1zaXplPSIxNCI+Y3R4PC90ZXh0Pjx0ZXh0IHg9IjQwIiB5PSI3NiIgZmlsbD0iI2U2ZTZlNiIgZmlsbC1vcGFjaXR5PSIxIiBmb250LWZhbWlseT0ibW9ub3NwYWNlIiBmb250LXNpemU9IjE2Ij5BPC90ZXh0Pjwvc3ZnPg=="></div>
+      <div class="body">
+        <h2 class="name">m2-handover</h2>
+        <dl class="meta">
+          <dt>画布</dt><dd>640 × 240</dd>
+          <dt>units / keys</dt><dd>6 / 13</dd>
+          <dt>时长</dt><dd>1000 ms · 30 fps</dd>
+          <dt>IR 体积</dt><dd>2.2 KB</dd>
+        </dl>
+        <div class="links"><a href="./m2-handover.html">▶ 交互版</a>
+          <a href="./m2-handover.anim.svg">◔ 动画版</a></div>
+      </div>
+    </article>
+    <article class="card">
+      <div class="thumb"><img alt="memory-heap 首帧缩略图" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI1MDkiIGhlaWdodD0iMzYxIiB2aWV3Qm94PSIwIDAgNTA5IDM2MSI+PHJlY3QgeD0iMCIgeT0iMCIgd2lkdGg9IjUwOSIgaGVpZ2h0PSIzNjEiIGZpbGw9IiMwZDExMTciLz48cmVjdCB4PSIyNCIgeT0iMzgiIHdpZHRoPSI1MiIgaGVpZ2h0PSI1MiIgZmlsbD0iIzIxMjYyZCIgZmlsbC1vcGFjaXR5PSIxIiBzdHJva2U9IiM0ODRmNTgiIHN0cm9rZS13aWR0aD0iMSIgc3Ryb2tlLW9wYWNpdHk9IjEiLz48cmVjdCB4PSIxMjIiIHk9IjE2NyIgd2lkdGg9Ijc2IiBoZWlnaHQ9Ijc2IiBmaWxsPSIjMjEyNjJkIiBmaWxsLW9wYWNpdHk9IjEiIHN0cm9rZT0iIzQ4NGY1OCIgc3Ryb2tlLXdpZHRoPSIxIiBzdHJva2Utb3BhY2l0eT0iMSIvPjxyZWN0IHg9IjEyMiIgeT0iMzgiIHdpZHRoPSI1MiIgaGVpZ2h0PSI1MiIgZmlsbD0iIzIxMjYyZCIgZmlsbC1vcGFjaXR5PSIxIiBzdHJva2U9IiM0ODRmNTgiIHN0cm9rZS13aWR0aD0iMSIgc3Ryb2tlLW9wYWNpdHk9IjEiLz48cmVjdCB4PSIxMjIiIHk9IjExNiIgd2lkdGg9IjI1IiBoZWlnaHQ9IjI1IiBmaWxsPSIjMjEyNjJkIiBmaWxsLW9wYWNpdHk9IjEiIHN0cm9rZT0iIzQ4NGY1OCIgc3Ryb2tlLXdpZHRoPSIxIiBzdHJva2Utb3BhY2l0eT0iMSIvPjxyZWN0IHg9IjIyNCIgeT0iMjQ1IiB3aWR0aD0iNTIiIGhlaWdodD0iNTIiIGZpbGw9IiMyMTI2MmQiIGZpbGwtb3BhY2l0eT0iMSIgc3Ryb2tlPSIjNDg0ZjU4IiBzdHJva2Utd2lkdGg9IjEiIHN0cm9rZS1vcGFjaXR5PSIxIi8+PHJlY3QgeD0iMjI0IiB5PSIxNjciIHdpZHRoPSI1MiIgaGVpZ2h0PSI1MiIgZmlsbD0iIzIxMjYyZCIgZmlsbC1vcGFjaXR5PSIxIiBzdHJva2U9IiM0ODRmNTgiIHN0cm9rZS13aWR0aD0iMSIgc3Ryb2tlLW9wYWNpdHk9IjEiLz48cmVjdCB4PSIyMjQiIHk9IjM4IiB3aWR0aD0iNTIiIGhlaWdodD0iNTIiIGZpbGw9IiMyMTI2MmQiIGZpbGwtb3BhY2l0eT0iMSIgc3Ryb2tlPSIjNDg0ZjU4IiBzdHJva2Utd2lkdGg9IjEiIHN0cm9rZS1vcGFjaXR5PSIxIi8+PHJlY3QgeD0iMjI0IiB5PSIxMTYiIHdpZHRoPSIyNSIgaGVpZ2h0PSIyNSIgZmlsbD0iIzIxMjYyZCIgZmlsbC1vcGFjaXR5PSIxIiBzdHJva2U9IiM0ODRmNTgiIHN0cm9rZS13aWR0aD0iMSIgc3Ryb2tlLW9wYWNpdHk9IjEiLz48cmVjdCB4PSIzMjIiIHk9IjM4IiB3aWR0aD0iMjUiIGhlaWdodD0iMjUiIGZpbGw9IiMyMTI2MmQiIGZpbGwtb3BhY2l0eT0iMSIgc3Ryb2tlPSIjNDg0ZjU4IiBzdHJva2Utd2lkdGg9IjEiIHN0cm9rZS1vcGFjaXR5PSIxIi8+PHJlY3QgeD0iNDEzIiB5PSIxOTQiIHdpZHRoPSI1MiIgaGVpZ2h0PSI1MiIgZmlsbD0iIzIxMjYyZCIgZmlsbC1vcGFjaXR5PSIxIiBzdHJva2U9IiM0ODRmNTgiIHN0cm9rZS13aWR0aD0iMSIgc3Ryb2tlLW9wYWNpdHk9IjEiLz48cmVjdCB4PSI0MTMiIHk9IjExNiIgd2lkdGg9IjUyIiBoZWlnaHQ9IjUyIiBmaWxsPSIjMjEyNjJkIiBmaWxsLW9wYWNpdHk9IjEiIHN0cm9rZT0iIzQ4NGY1OCIgc3Ryb2tlLXdpZHRoPSIxIiBzdHJva2Utb3BhY2l0eT0iMSIvPjxyZWN0IHg9IjQxMyIgeT0iMzgiIHdpZHRoPSI1MiIgaGVpZ2h0PSI1MiIgZmlsbD0iIzIxMjYyZCIgZmlsbC1vcGFjaXR5PSIxIiBzdHJva2U9IiM0ODRmNTgiIHN0cm9rZS13aWR0aD0iMSIgc3Ryb2tlLW9wYWNpdHk9IjEiLz48L3N2Zz4="></div>
+      <div class="body">
+        <h2 class="name">memory-heap</h2>
+        <dl class="meta">
+          <dt>画布</dt><dd>509 × 361</dd>
+          <dt>units / keys</dt><dd>28 / 70</dd>
+          <dt>时长</dt><dd>3600 ms · 30 fps</dd>
+          <dt>IR 体积</dt><dd>12.9 KB</dd>
+        </dl>
+        <div class="links"><a href="./memory-heap.html">▶ 交互版</a>
+          <a href="./memory-heap.anim.svg">◔ 动画版</a></div>
+      </div>
+    </article>
+    <article class="card">
+      <div class="thumb"><img alt="protocol-trace 首帧缩略图" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI2NjAiIGhlaWdodD0iNDAwIiB2aWV3Qm94PSIwIDAgNjYwIDQwMCI+PHJlY3QgeD0iMCIgeT0iMCIgd2lkdGg9IjY2MCIgaGVpZ2h0PSI0MDAiIGZpbGw9IiMwZDExMTciLz48cmVjdCB4PSIxOCIgeT0iNTQiIHdpZHRoPSIxNTAiIGhlaWdodD0iNDYiIGZpbGw9InJnYmEoNzIsNzksODgsMC4zNSkiIGZpbGwtb3BhY2l0eT0iMSIgc3Ryb2tlPSIjNDg0ZjU4IiBzdHJva2Utd2lkdGg9IjEiIHN0cm9rZS1vcGFjaXR5PSIxIi8+PHJlY3QgeD0iMTgiIHk9IjE1MiIgd2lkdGg9IjE1MCIgaGVpZ2h0PSI0NiIgZmlsbD0icmdiYSg3Miw3OSw4OCwwLjM1KSIgZmlsbC1vcGFjaXR5PSIxIiBzdHJva2U9IiM0ODRmNTgiIHN0cm9rZS13aWR0aD0iMSIgc3Ryb2tlLW9wYWNpdHk9IjEiLz48cmVjdCB4PSIxOCIgeT0iMjUwIiB3aWR0aD0iMTUwIiBoZWlnaHQ9IjQ2IiBmaWxsPSJyZ2JhKDcyLDc5LDg4LDAuMzUpIiBmaWxsLW9wYWNpdHk9IjEiIHN0cm9rZT0iIzQ4NGY1OCIgc3Ryb2tlLXdpZHRoPSIxIiBzdHJva2Utb3BhY2l0eT0iMSIvPjx0ZXh0IHg9IjI4IiB5PSI4NiIgZmlsbD0iI2M5ZDFkOSIgZmlsbC1vcGFjaXR5PSIxIiBmb250LWZhbWlseT0ibW9ub3NwYWNlIiBmb250LXNpemU9IjEyIj5jb25uIzE8L3RleHQ+PHRleHQgeD0iMjgiIHk9IjE4NCIgZmlsbD0iI2M5ZDFkOSIgZmlsbC1vcGFjaXR5PSIxIiBmb250LWZhbWlseT0ibW9ub3NwYWNlIiBmb250LXNpemU9IjEyIj5jb25uIzI8L3RleHQ+PHRleHQgeD0iMjgiIHk9IjI4MiIgZmlsbD0iI2M5ZDFkOSIgZmlsbC1vcGFjaXR5PSIxIiBmb250LWZhbWlseT0ibW9ub3NwYWNlIiBmb250LXNpemU9IjEyIj5jb25uIzM8L3RleHQ+PHRleHQgeD0iMTgiIHk9IjI3IiBmaWxsPSIjYzlkMWQ5IiBmaWxsLW9wYWNpdHk9IjEiIGZvbnQtZmFtaWx5PSJtb25vc3BhY2UiIGZvbnQtc2l6ZT0iMTMiPnByb3RvY29sIHRyYWNlIMK3IEhUVFAvMS4xIMK3IDYgcmVxdWVzdHMgLyAzIGNvbm5zPC90ZXh0Pjwvc3ZnPg=="></div>
+      <div class="body">
+        <h2 class="name">protocol-trace</h2>
+        <dl class="meta">
+          <dt>画布</dt><dd>660 × 400</dd>
+          <dt>units / keys</dt><dd>21 / 52</dd>
+          <dt>时长</dt><dd>3500 ms · 30 fps</dd>
+          <dt>IR 体积</dt><dd>9.6 KB</dd>
+        </dl>
+        <div class="links"><a href="./protocol-trace.html">▶ 交互版</a>
+          <a href="./protocol-trace.anim.svg">◔ 动画版</a></div>
+      </div>
+    </article>
+    <article class="card">
+      <div class="thumb"><img alt="table-regression 首帧缩略图" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyMjkiIGhlaWdodD0iMjgyIiB2aWV3Qm94PSIwIDAgMjI5IDI4MiI+PHJlY3QgeD0iMCIgeT0iMCIgd2lkdGg9IjIyOSIgaGVpZ2h0PSIyODIiIGZpbGw9IiMwZDExMTciLz48L3N2Zz4="></div>
+      <div class="body">
+        <h2 class="name">table-regression</h2>
+        <dl class="meta">
+          <dt>画布</dt><dd>229 × 282</dd>
+          <dt>units / keys</dt><dd>33 / 75</dd>
+          <dt>时长</dt><dd>2400 ms · 30 fps</dd>
+          <dt>IR 体积</dt><dd>14.5 KB</dd>
+        </dl>
+        <div class="links"><a href="./table-regression.html">▶ 交互版</a>
+          <a href="./table-regression.anim.svg">◔ 动画版</a></div>
+      </div>
+    </article>
+    <article class="card">
+      <div class="thumb"><img alt="va-attribution 首帧缩略图" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI2NDAiIGhlaWdodD0iMzgwIiB2aWV3Qm94PSIwIDAgNjQwIDM4MCI+PHJlY3QgeD0iMCIgeT0iMCIgd2lkdGg9IjY0MCIgaGVpZ2h0PSIzODAiIGZpbGw9IiMwZDExMTciLz48L3N2Zz4="></div>
+      <div class="body">
+        <h2 class="name">va-attribution</h2>
+        <dl class="meta">
+          <dt>画布</dt><dd>640 × 380</dd>
+          <dt>units / keys</dt><dd>15 / 55</dd>
+          <dt>时长</dt><dd>3200 ms · 30 fps</dd>
+          <dt>IR 体积</dt><dd>10.4 KB</dd>
+        </dl>
+        <div class="links"><a href="./va-attribution.html">▶ 交互版</a>
+          <a href="./va-attribution.anim.svg">◔ 动画版</a></div>
+      </div>
+    </article>
+  </div>
+</main>
+<footer>
+  <p>体积/求帧分析：<code>node scripts/analyze.mjs</code>（文档见 docs/analyze.md）。规模上限见 docs/scale-and-performance.md。</p>
+</footer>
+</body>
+</html>

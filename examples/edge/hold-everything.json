@@ -1,0 +1,117 @@
+{
+  "v": 1,
+  "w": 120,
+  "h": 60,
+  "fps": 10,
+  "dur": 300,
+  "ease": [
+    {
+      "id": "eio",
+      "type": "cubic-bezier",
+      "args": [
+        0.42,
+        0,
+        0.58,
+        1
+      ]
+    }
+  ],
+  "styles": [
+    {
+      "id": "off",
+      "fill": "#808080",
+      "fontFamily": "monospace",
+      "fontSize": 10
+    },
+    {
+      "id": "on",
+      "fill": "#4ec9b0",
+      "fontFamily": "monospace",
+      "fontSize": 10
+    }
+  ],
+  "units": [
+    {
+      "id": "box",
+      "kind": "rect"
+    },
+    {
+      "id": "cap",
+      "kind": "text"
+    }
+  ],
+  "keys": [
+    {
+      "id": "box",
+      "t": 0,
+      "x": 4,
+      "y": 4,
+      "a": 1,
+      "s": 1,
+      "w": 24,
+      "h": 12,
+      "st": "off",
+      "hold": true,
+      "e": "eio"
+    },
+    {
+      "id": "box",
+      "t": 100,
+      "x": 60,
+      "y": 20,
+      "a": 1,
+      "s": 1,
+      "w": 40,
+      "h": 20,
+      "st": "on",
+      "hold": true
+    },
+    {
+      "id": "box",
+      "t": 300,
+      "x": 20,
+      "y": 30,
+      "a": 1,
+      "s": 1,
+      "w": 24,
+      "h": 12,
+      "st": "off",
+      "hold": true,
+      "e": "eio"
+    },
+    {
+      "id": "cap",
+      "t": 0,
+      "x": 4,
+      "y": 4,
+      "a": 1,
+      "s": 1,
+      "st": "off",
+      "text": "step",
+      "hold": true,
+      "e": "eio"
+    },
+    {
+      "id": "cap",
+      "t": 100,
+      "x": 4,
+      "y": 4,
+      "a": 1,
+      "s": 1,
+      "st": "on",
+      "text": "STEP",
+      "hold": true
+    },
+    {
+      "id": "cap",
+      "t": 300,
+      "x": 4,
+      "y": 4,
+      "a": 1,
+      "s": 1,
+      "st": "off",
+      "text": "step",
+      "hold": true
+    }
+  ]
+}

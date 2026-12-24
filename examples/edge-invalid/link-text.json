@@ -1,0 +1,63 @@
+{
+  "v": 1,
+  "w": 64,
+  "h": 64,
+  "fps": 30,
+  "dur": 1000,
+  "ease": [
+    {
+      "id": "lin",
+      "type": "linear"
+    }
+  ],
+  "styles": [
+    {
+      "id": "s",
+      "fill": "#e6e6e6",
+      "fontFamily": "monospace",
+      "fontSize": 10
+    }
+  ],
+  "units": [
+    {
+      "id": "a",
+      "kind": "rect"
+    },
+    {
+      "id": "b",
+      "kind": "rect"
+    },
+    {
+      "id": "lk",
+      "kind": "link",
+      "from": "a",
+      "to": "b"
+    }
+  ],
+  "keys": [
+    {
+      "id": "a",
+      "t": 0,
+      "x": 2,
+      "y": 2,
+      "w": 8,
+      "h": 8,
+      "st": "s"
+    },
+    {
+      "id": "b",
+      "t": 0,
+      "x": 40,
+      "y": 40,
+      "w": 8,
+      "h": 8,
+      "st": "s"
+    },
+    {
+      "id": "lk",
+      "t": 0,
+      "text": "edge",
+      "st": "s"
+    }
+  ]
+}

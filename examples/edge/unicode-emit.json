@@ -1,0 +1,44 @@
+{
+  "v": 1,
+  "w": 200,
+  "h": 60,
+  "fps": 30,
+  "dur": 200,
+  "ease": [],
+  "styles": [
+    {
+      "id": "s",
+      "fill": "#e6e6e6",
+      "fontFamily": "monospace",
+      "fontSize": 12
+    }
+  ],
+  "units": [
+    {
+      "id": "t",
+      "kind": "text"
+    }
+  ],
+  "keys": [
+    {
+      "id": "t",
+      "t": 0,
+      "x": 4,
+      "y": 16,
+      "a": 1,
+      "s": 1,
+      "st": "s",
+      "text": "a < b && c > d \"q\" 'p'"
+    },
+    {
+      "id": "t",
+      "t": 200,
+      "x": 4,
+      "y": 40,
+      "a": 1,
+      "s": 1,
+      "st": "s",
+      "text": "中文 <路径> & 🚀 emoji ✅ ①"
+    }
+  ]
+}

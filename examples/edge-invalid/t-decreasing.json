@@ -1,0 +1,47 @@
+{
+  "v": 1,
+  "w": 64,
+  "h": 64,
+  "fps": 30,
+  "dur": 1000,
+  "ease": [
+    {
+      "id": "lin",
+      "type": "linear"
+    }
+  ],
+  "styles": [
+    {
+      "id": "s",
+      "fill": "#e6e6e6",
+      "fontFamily": "monospace",
+      "fontSize": 10
+    }
+  ],
+  "units": [
+    {
+      "id": "r",
+      "kind": "rect"
+    }
+  ],
+  "keys": [
+    {
+      "id": "r",
+      "t": 100,
+      "x": 10,
+      "y": 10,
+      "w": 8,
+      "h": 8,
+      "st": "s"
+    },
+    {
+      "id": "r",
+      "t": 50,
+      "x": 20,
+      "y": 20,
+      "w": 8,
+      "h": 8,
+      "st": "s"
+    }
+  ]
+}
