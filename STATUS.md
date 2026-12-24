@@ -14,7 +14,7 @@
 
 ## 下一步
 
-1. **外部内容仓库侧**：按 `docs/adapter-contract.md` 接入真实 table-diff 两帧表格 Adapter（本仓库不内置领域代码、不新建内容仓库）。
+1. **外部内容仓库侧**：已完成一次真实接入验收——table-diff v0.1.0 的 `--format json` 输出经外部 Adapter 转为 schema v1.2 IR，全链路门禁通过（18 units / 55 keys，toy 档 25353 B / 7611 B）；记录见 `docs/research/M2-外部Adapter接入.md`，Adapter 与夹具在外部目录，本仓库仍零领域代码。
 2. **外部环境实测**：在具备 WebCodecs / MediaRecorder 的浏览器或 CI 实测真实 MP4/WebM 编码与 mediabunny 注入链路，以及宿主 CSS 注入与 SMIL 播放回归。
 3. 评估颜色插值 / 旋转需求；若真实场景需要 1:N 拓扑重写，另写新 ADR。
 
