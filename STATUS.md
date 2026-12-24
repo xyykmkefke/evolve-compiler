@@ -1,19 +1,18 @@
 # STATUS
 
-> 当前状态快照 · 2026-12-24（v1.1 对抗尽调修订后）
+> 当前状态快照 · 2026-12-24（M0 探针通过）
 
 ## 阶段
 
 - **立项**：完成（README、立项说明、技术基线、无盲区尽调、3 份 ADR、M0 验证规格、CONTRIBUTING、schema v1.1）
 - **对抗性尽调**：完成（四路子代理证伪；修掉 5 个致命前提错误、6 处事实误引、订正生态位结论）
-- **M0 可行性探针**：未开始
+- **M0 可行性探针**：完成（K1–K5 全 PASS，9/9 测试通过，5 项门禁全启用；实测见 `docs/research/M0-结论.md`）
 
 ## 下一步
 
-1. 按 schema v1.1 更新 `examples/m0-minimal.json`（补 `styles` 表、`text`/`focus`/`z` 下沉到 Key），扩展 `scripts/check-ir.py`。
-2. 实现 `renderFrame(ir, t) → FrameDesc` + `paintCanvas` / `paintSVG` 薄发射器，跑 M0 生死线 K1–K5。
-3. 补齐 `scripts/check-artifact.py` 与 `tests/` 至少一个真实用例，启用全部门禁。
-4. 实测并填 `docs/research/M0-结论.md`。
+1. 进入 M1：写 ADR-0004 决定 1:N 分裂/合并、层级容器、连接线等表达力边界。
+2. M1 实现完整 IR schema、时间轴/回放/聚焦增强与字典/delta 体积优化。
+3. M2 接入第一个真实 Adapter（table-diff 两帧表格），验证领域无关性。
 
 ## 已知边界与风险
 

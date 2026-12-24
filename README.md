@@ -2,7 +2,7 @@
 
 > 通用的「过程演进动画」编译器：把任意前后状态序列编译成可交互、零门槛、可嵌入的演示产物。
 
-**状态：立项复核通过（经四路对抗尽调，v1.1）· M0 未开始 · 本地优先 · 产物零第三方运行时依赖**
+**状态：M0 探针通过（K1–K5 全 PASS，9/9 测试通过）· v1.1 · 本地优先 · 产物零第三方运行时依赖**
 
 ---
 
@@ -44,12 +44,14 @@
 
 ## 快速开始
 
-尚未进入 M0，当前无可执行代码。首个可运行闭环见 `docs/M0-验证.md`。
-
 ```bash
-# 计划中的 M0 验收命令
-python scripts/check-ir.py examples/m0-minimal.json
+python scripts/check-ir.py examples/m0-minimal.json          # IR 校验
+node scripts/build.js examples/m0-minimal.json examples/out  # 构建单文件 HTML + t=0 SVG
+python scripts/check-artifact.py examples/out/m0-minimal.html
+python -m unittest discover -s tests -v                       # K1–K5 与隔离测试
 ```
+
+M0 实测数据与结论见 `docs/research/M0-结论.md`；探针规格见 `docs/M0-验证.md`。
 
 ## 开发流程
 

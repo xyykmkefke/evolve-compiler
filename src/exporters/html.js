@@ -1,0 +1,70 @@
+/* evolve-compiler · 单文件 HTML 导出器（Node）
+ * 把唯一真相源 render.js + paint.js + 极简播放器 + IR 数据内联成一个
+ * 零外部请求、Shadow DOM closed 隔离的可嵌入产物。
+ * IR 与播放器同处实例级 IIFE，不落到全局；样式全部内联在 closed shadow root 内
+ * 并以 [data-evolve] + .evolve-* 限定作用域（ADR-0003 / K5）。
+ */
+'use strict';
+const fs = require('fs');
+const path = require('path');
+
+const ROOT = path.resolve(__dirname, '..', '..');
+
+function readCore() {
+  return {
+    render: fs.readFileSync(path.join(ROOT, 'src', 'core', 'render.js'), 'utf8'),
+    paint: fs.readFileSync(path.join(ROOT, 'src', 'exporters', 'paint.js'), 'utf8')
+  };
+}
+
+function buildHTML(ir) {
+  const core = readCore();
+  const data = JSON.stringify(ir).replace(/<\//g, '<\\/');
+  // 实例级 IIFE：IR 私有持有，每个产物实例互不串扰；零外部依赖
+  const runtime = `
+(function(){
+  var ir = ${data};
+  var host = document.createElement('div');
+  host.setAttribute('data-evolve', '1');
+  var here = document.currentScript;
+  if (here && here.parentNode) here.parentNode.insertBefore(host, here);
+  else document.body.appendChild(host);
+  var sr = host.attachShadow({mode:'closed'});
+  var style = document.createElement('style');
+  style.textContent = ':host{all:initial;display:block}' +
+    '[data-evolve]{font:12px/1.4 monospace;color:#c9d1d9}' +
+    '[data-evolve] .evolve-canvas{display:block;background:#0d1117;border:1px solid #30363d}' +
+    '[data-evolve] .evolve-bar{display:flex;gap:8px;align-items:center;margin-top:6px;color:#c9d1d9}' +
+    '[data-evolve] .evolve-btn{font:inherit;cursor:pointer;background:#21262d;color:#c9d1d9;border:1px solid #30363d;border-radius:4px;padding:2px 8px}' +
+    '[data-evolve] .evolve-range{flex:1}';
+  sr.appendChild(style);
+  var box = document.createElement('div'); box.setAttribute('data-evolve','1');
+  var canvas = document.createElement('canvas'); canvas.className='evolve-canvas';
+  canvas.width = ir.w; canvas.height = ir.h;
+  var bar = document.createElement('div'); bar.className='evolve-bar';
+  var play = document.createElement('button'); play.className='evolve-btn'; play.textContent='Play';
+  var step = document.createElement('button'); step.className='evolve-btn'; step.textContent='Step';
+  var range = document.createElement('input'); range.className='evolve-range'; range.type='range';
+  range.min='0'; range.max=String(ir.dur); range.step=String(1000/ir.fps); range.value='0';
+  var label = document.createElement('span'); label.textContent='0ms';
+  bar.appendChild(play); bar.appendChild(step); bar.appendChild(range); bar.appendChild(label);
+  box.appendChild(canvas); box.appendChild(bar); sr.appendChild(box);
+  var ctx = canvas.getContext('2d');
+  var t = 0, playing = false, last = 0;
+  function draw(){ EvolvePaint.paintCanvas(ctx, EvolveCore.renderFrame(ir, t)); range.value=String(t); label.textContent=Math.round(t)+'ms'; }
+  function loop(now){ if(!playing) return; if(last) t += (now-last); last=now; if(t>ir.dur){t=0;} draw(); requestAnimationFrame(loop); }
+  play.onclick=function(){ playing=!playing; play.textContent=playing?'Pause':'Play'; last=0; if(playing) requestAnimationFrame(loop); };
+  step.onclick=function(){ playing=false; play.textContent='Play'; t=Math.min(ir.dur, t+1000/ir.fps); draw(); };
+  range.oninput=function(){ playing=false; play.textContent='Play'; t=Number(range.value); draw(); };
+  draw();
+})();
+`;
+  return [
+    '<!doctype html><meta charset="utf-8">',
+    '<script>', core.render, '</script>',
+    '<script>', core.paint, '</script>',
+    '<script>', runtime, '</script>'
+  ].join('\n');
+}
+
+module.exports = { buildHTML: buildHTML };
