@@ -13,17 +13,20 @@ const ROOT = path.resolve(__dirname, '..', '..');
 function readCore() {
   return {
     render: fs.readFileSync(path.join(ROOT, 'src', 'core', 'render.js'), 'utf8'),
-    paint: fs.readFileSync(path.join(ROOT, 'src', 'exporters', 'paint.js'), 'utf8')
+    paint: fs.readFileSync(path.join(ROOT, 'src', 'exporters', 'paint.js'), 'utf8'),
+    bundle: fs.readFileSync(path.join(ROOT, 'src', 'exporters', 'bundle.js'), 'utf8')
   };
 }
 
 function buildHTML(ir) {
   const core = readCore();
-  const data = JSON.stringify(ir).replace(/<\//g, '<\\/');
-  // 实例级 IIFE：IR 私有持有，每个产物实例互不串扰；零外部依赖
+  const bundle = require('./bundle.js').encodeIR(ir);
+  const data = JSON.stringify(bundle).replace(/<\//g, '<\\/');
+  // 实例级 IIFE：bundle 与解码后的 IR 私有持有，每个产物实例互不串扰；零外部依赖
   const runtime = `
 (function(){
-  var ir = ${data};
+  var b = ${data};
+  var ir = EvolveBundle.decodeIR(b);
   var host = document.createElement('div');
   host.setAttribute('data-evolve', '1');
   var here = document.currentScript;
@@ -63,6 +66,7 @@ function buildHTML(ir) {
     '<!doctype html><meta charset="utf-8">',
     '<script>', core.render, '</script>',
     '<script>', core.paint, '</script>',
+    '<script>', core.bundle, '</script>',
     '<script>', runtime, '</script>'
   ].join('\n');
 }

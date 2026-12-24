@@ -50,6 +50,10 @@ def check(path: Path, tier: str) -> list[str]:
         errors.append("缺少 :host all:initial 重置")
     if "__evolve_ir" in text:
         errors.append("仍依赖全局 __evolve_ir（IR 必须私有于实例级 IIFE）")
+    # M2 产物必须内联 bundle 解码器；无 EvolveBundle 的 M1 历史产物保持向后兼容
+    if "EvolveBundle" in text:
+        if "var b =" not in text or "EvolveBundle.decodeIR(b)" not in text:
+            errors.append("缺少 EvolveBundle.decodeIR(b) 实例级内联 bundle 解码")
 
     # 样式必须全部内联在 closed shadow root 内，且选择器以 :host / [data-evolve] 限定
     style_m = re.search(

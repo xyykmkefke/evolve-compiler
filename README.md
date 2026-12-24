@@ -2,7 +2,7 @@
 
 > 通用的「过程演进动画」编译器：把任意前后状态序列编译成可交互、零门槛、可嵌入的演示产物。
 
-**状态：M1 通过（L1–L5 全 PASS，17/17 测试）· schema v1.2 · 本地优先 · 产物零第三方运行时依赖**
+**状态：M2 编译器侧通过（N1–N5 全 PASS，29/29 测试）· schema v1.2 · 本地优先 · 产物零第三方运行时依赖**
 
 ---
 
@@ -46,12 +46,12 @@
 
 ```bash
 python scripts/check-ir.py examples/m0-minimal.json          # IR 校验（v1.2 兼容 v1.1）
-node scripts/build.js examples/m1-hierarchy.json examples/out # 构建单文件 HTML + t=0 SVG
-python scripts/check-artifact.py examples/out/m1-hierarchy.html
-python -m unittest discover -s tests -v                       # M0 K1–K5 + M1 L1–L5
+node scripts/build.js examples/m2-handover.json examples/out  # 构建单文件 HTML + t=0 SVG
+python scripts/check-artifact.py examples/out/m2-handover.html
+python -m unittest discover -s tests -v                       # M0 + M1 + M2 全量测试
 ```
 
-M0 / M1 实测数据与结论见 `docs/research/M0-结论.md`、`docs/research/M1-结论.md`；验证规格见 `docs/M0-验证.md`、`docs/M1-验证.md`。
+Adapter 接入契约见 `docs/adapter-contract.md`；M0 / M1 / M2 实测结论见 `docs/research/M0-结论.md`、`M1-结论.md`、`M2-结论.md`；验证规格见 `docs/M0-验证.md` ~ `M2-验证.md`。
 
 ## 开发流程
 

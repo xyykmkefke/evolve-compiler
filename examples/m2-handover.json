@@ -1,0 +1,44 @@
+{
+  "v": 1,
+  "w": 640,
+  "h": 240,
+  "fps": 30,
+  "dur": 1000,
+  "ease": [
+    { "id": "lin", "type": "linear" }
+  ],
+  "styles": [
+    { "id": "item", "fill": "#e6e6e6", "fontFamily": "monospace", "fontSize": 16 },
+    { "id": "panel", "fill": "#30363d", "stroke": "#8b949e", "strokeWidth": 1 },
+    { "id": "muted", "fill": "#808080", "fontFamily": "monospace", "fontSize": 14 },
+    { "id": "edge", "fill": "#58a6ff", "stroke": "#58a6ff", "strokeWidth": 1.5 }
+  ],
+  "units": [
+    { "id": "u_origin", "kind": "rect" },
+    { "id": "u_parent", "kind": "text", "parent": "u_origin" },
+    { "id": "u_child_a", "kind": "text", "parent": "u_origin" },
+    { "id": "u_child_b", "kind": "text", "parent": "u_origin" },
+    { "id": "u_context", "kind": "text" },
+    { "id": "l_ref", "kind": "link", "from": "u_child_a", "to": "u_context", "fromAnchor": "right", "toAnchor": "left", "arrow": true }
+  ],
+  "keys": [
+    { "id": "u_origin", "t": 0, "x": 0, "y": 0, "a": 1, "s": 1, "focus": true, "z": 0, "st": "panel" },
+
+    { "id": "u_parent", "t": 0, "x": 40, "y": 60, "a": 1, "s": 1, "focus": true, "z": 2, "st": "item", "text": "A", "e": "lin" },
+    { "id": "u_parent", "t": 200, "a": 1, "st": "item", "focus": true, "z": 2, "e": "lin" },
+    { "id": "u_parent", "t": 700, "a": 0, "st": "item", "focus": true, "z": 2 },
+
+    { "id": "u_child_a", "t": 0, "x": 40, "y": 60, "a": 0, "s": 1, "focus": true, "z": 2, "st": "item", "text": "A" },
+    { "id": "u_child_a", "t": 200, "x": 40, "y": 60, "a": 0, "st": "item", "focus": true, "z": 2, "e": "lin" },
+    { "id": "u_child_a", "t": 700, "x": 40, "y": 40, "a": 1, "st": "item", "focus": true, "z": 2 },
+
+    { "id": "u_child_b", "t": 0, "x": 40, "y": 60, "a": 0, "s": 1, "focus": true, "z": 2, "st": "item", "text": "B" },
+    { "id": "u_child_b", "t": 200, "x": 40, "y": 60, "a": 0, "st": "item", "focus": true, "z": 2, "e": "lin" },
+    { "id": "u_child_b", "t": 700, "x": 40, "y": 100, "a": 1, "st": "item", "focus": true, "z": 2 },
+
+    { "id": "u_context", "t": 0, "x": 400, "y": 60, "a": 1, "s": 1, "focus": false, "z": 1, "st": "muted", "text": "ctx" },
+
+    { "id": "l_ref", "t": 200, "a": 0, "focus": true, "z": 3, "st": "edge", "e": "lin" },
+    { "id": "l_ref", "t": 700, "a": 1, "focus": true, "z": 3, "st": "edge" }
+  ]
+}
