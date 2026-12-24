@@ -7,24 +7,30 @@
   "ease": [
     { "id": "eio", "type": "cubic-bezier", "args": [0.42, 0, 0.58, 1] }
   ],
+  "styles": [
+    { "id": "fg", "fill": "#e6e6e6", "fontFamily": "monospace", "fontSize": 16 },
+    { "id": "add", "fill": "#4ec9b0", "fontFamily": "monospace", "fontSize": 16 },
+    { "id": "del", "fill": "#f14c4c", "fontFamily": "monospace", "fontSize": 16 },
+    { "id": "muted", "fill": "#808080", "fontFamily": "monospace", "fontSize": 16 }
+  ],
   "units": [
-    { "id": "u_moved", "kind": "text", "z": 2, "style": "fg", "text": "let x = 1;", "focus": true },
-    { "id": "u_added", "kind": "text", "z": 2, "style": "add", "text": "let y = 2;", "focus": true },
-    { "id": "u_deleted", "kind": "text", "z": 2, "style": "del", "text": "let z = 0;", "focus": true },
-    { "id": "u_dim", "kind": "text", "z": 1, "style": "muted", "text": "fn main() {", "focus": false },
-    { "id": "u_static", "kind": "text", "z": 1, "style": "muted", "text": "}", "focus": false }
+    { "id": "u_moved", "kind": "text" },
+    { "id": "u_added", "kind": "text" },
+    { "id": "u_deleted", "kind": "text" },
+    { "id": "u_dim", "kind": "text" },
+    { "id": "u_static", "kind": "text" }
   ],
   "keys": [
-    { "id": "u_moved", "t": 0, "x": 40, "y": 40, "a": 1, "s": 1, "e": "eio" },
-    { "id": "u_moved", "t": 1000, "x": 40, "y": 80, "a": 1, "s": 1 },
+    { "id": "u_moved", "t": 0, "x": 40, "y": 40, "a": 1, "s": 1, "focus": true, "z": 2, "st": "fg", "text": "let x = 1;", "e": "eio" },
+    { "id": "u_moved", "t": 1000, "x": 40, "y": 80, "a": 1, "s": 1, "focus": true, "z": 2, "st": "fg", "text": "let x = 1;" },
 
-    { "id": "u_added", "t": 0, "x": 40, "y": 120, "a": 0, "s": 0.92, "e": "eio" },
-    { "id": "u_added", "t": 1000, "x": 40, "y": 120, "a": 1, "s": 1 },
+    { "id": "u_added", "t": 0, "x": 40, "y": 120, "a": 0, "s": 0.92, "focus": true, "z": 2, "st": "add", "text": "let y = 2;", "e": "eio" },
+    { "id": "u_added", "t": 1000, "x": 40, "y": 120, "a": 1, "s": 1, "focus": true, "z": 2, "st": "add", "text": "let y = 2;" },
 
-    { "id": "u_deleted", "t": 0, "x": 40, "y": 40, "a": 1, "s": 1, "e": "eio" },
-    { "id": "u_deleted", "t": 1000, "x": 40, "y": 40, "a": 0, "s": 0.92 },
+    { "id": "u_deleted", "t": 0, "x": 40, "y": 40, "a": 1, "s": 1, "focus": true, "z": 2, "st": "del", "text": "let z = 0;", "e": "eio" },
+    { "id": "u_deleted", "t": 1000, "x": 40, "y": 40, "a": 0, "s": 0.92, "focus": true, "z": 2, "st": "del", "text": "let z = 0;" },
 
-    { "id": "u_dim", "t": 0, "x": 40, "y": 20, "a": 0.35, "s": 1 },
-    { "id": "u_static", "t": 0, "x": 40, "y": 140, "a": 0.35, "s": 1 }
+    { "id": "u_dim", "t": 0, "x": 40, "y": 20, "a": 1, "s": 1, "focus": false, "z": 1, "st": "muted", "text": "fn main() {" },
+    { "id": "u_static", "t": 0, "x": 40, "y": 140, "a": 1, "s": 1, "focus": false, "z": 1, "st": "muted", "text": "}" }
   ]
 }

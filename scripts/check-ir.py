@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""IR 校验门禁。失败即非零退出，遵循「失败即不写入」原则。
+"""IR 校验门禁（schema v1.1）。失败即非零退出，遵循「失败即不写入」原则。
 
 用法：python scripts/check-ir.py <ir.json>
 依赖：Python 标准库，零第三方依赖。
@@ -24,7 +24,8 @@ def check(ir: dict) -> list[str]:
         return errors
 
     for key, typ in [("v", int), ("w", int), ("h", int), ("fps", int),
-                     ("dur", (int, float)), ("ease", list), ("units", list), ("keys", list)]:
+                     ("dur", (int, float)), ("ease", list), ("styles", list),
+                     ("units", list), ("keys", list)]:
         require(key in ir and isinstance(ir[key], typ), f"缺少或类型错误的字段: {key}")
 
     require(ir.get("v") == SCHEMA_VERSION, f"不支持的 schema 版本: {ir.get('v')}")
@@ -36,8 +37,17 @@ def check(ir: dict) -> list[str]:
     for e in ir.get("ease", []):
         if isinstance(e, dict) and isinstance(e.get("id"), str):
             ease_ids.add(e["id"])
+            require(e.get("type") in ("cubic-bezier", "linear", "step"),
+                    f"缓动 {e['id']} 的 type 非法")
 
-    unit_ids = set()
+    style_ids = set()
+    for s in ir.get("styles", []):
+        if isinstance(s, dict) and isinstance(s.get("id"), str):
+            style_ids.add(s["id"])
+            require(isinstance(s.get("fill"), str), f"样式 {s['id']} 缺少 fill")
+    require(len(style_ids) >= 1, "styles 定义表不能为空（v1.1 修复 F3）")
+
+    unit_ids = {}
     for u in ir.get("units", []):
         if not isinstance(u, dict):
             errors.append("unit 必须是对象")
@@ -45,13 +55,12 @@ def check(ir: dict) -> list[str]:
         uid = u.get("id")
         require(isinstance(uid, str) and uid != "", "unit 缺少合法 id")
         require(uid not in unit_ids, f"重复的 unit id: {uid}")
-        unit_ids.add(uid)
         require(u.get("kind") in ("text", "rect"), f"unit {uid} 的 kind 非法")
-        require(isinstance(u.get("z"), int), f"unit {uid} 缺少 z")
-        require(isinstance(u.get("style"), str), f"unit {uid} 缺少 style")
-        require(isinstance(u.get("focus"), bool), f"unit {uid} 缺少 focus")
-        if u.get("kind") == "text":
-            require(isinstance(u.get("text"), str), f"unit {uid} 为 text 但缺少 text")
+        # v1.1：Unit 只保留不可变身份 id/kind，其余属性下沉到 Key
+        require(set(u.keys()) <= {"id", "kind"},
+                f"unit {uid} 含可变属性（v1.1 要求 text/focus/z/st 下沉到 Key）")
+        if isinstance(uid, str):
+            unit_ids[uid] = u.get("kind")
 
     keys_by_unit = {}
     dur = ir.get("dur", 0)
@@ -64,16 +73,28 @@ def check(ir: dict) -> list[str]:
         t = k.get("t")
         require(isinstance(t, (int, float)) and 0 <= t <= dur, f"key {kid} 的 t 越界: {t}")
         for f in ("x", "y"):
-            require(isinstance(k.get(f), (int, float)), f"key {kid} 缺少坐标 {f}")
+            if f in k:
+                require(isinstance(k[f], (int, float)), f"key {kid} 的 {f} 类型错误")
         if "a" in k:
             require(isinstance(k["a"], (int, float)) and 0 <= k["a"] <= 1,
-                    f"key {kid} 的透明度 a 越界")
+                    f"key {kid} 的可见性 a 越界")
         if "s" in k:
             require(isinstance(k["s"], (int, float)) and k["s"] > 0,
                     f"key {kid} 的缩放 s 非法")
+        if "focus" in k:
+            require(isinstance(k["focus"], bool), f"key {kid} 的 focus 类型错误")
+        if "z" in k:
+            require(isinstance(k["z"], int), f"key {kid} 的 z 类型错误")
+        if "st" in k:
+            require(k["st"] in style_ids, f"key {kid} 引用了不存在的样式: {k['st']}")
+        if "text" in k:
+            require(isinstance(k["text"], str), f"key {kid} 的 text 类型错误")
+            require(unit_ids.get(kid) == "text", f"key {kid} 为 rect 单元不应有 text")
         if "e" in k:
             require(k["e"] in ease_ids, f"key {kid} 引用了不存在的缓动: {k['e']}")
-        if kid in unit_ids:
+        if "hold" in k:
+            require(isinstance(k["hold"], bool), f"key {kid} 的 hold 类型错误")
+        if kid in unit_ids and isinstance(t, (int, float)):
             keys_by_unit.setdefault(kid, []).append(t)
 
     for uid in unit_ids:
@@ -104,7 +125,8 @@ def main() -> int:
         for e in errors:
             print(f"  - {e}")
         return 1
-    print(f"IR 校验通过: {path} ({len(ir['units'])} units, {len(ir['keys'])} keys)")
+    print(f"IR 校验通过: {path} ({len(ir['units'])} units, {len(ir['keys'])} keys, "
+          f"{len(ir['styles'])} styles)")
     return 0
 
 

@@ -1,6 +1,6 @@
 # 开发流程规范
 
-> 本地优先 · 零第三方运行时依赖 · gate-checked · 单职责
+> 本地优先 · 产物零第三方运行时依赖 · gate-checked · 单职责
 
 ---
 
@@ -13,15 +13,17 @@
 
 ## 2. 门禁（任何写入前必须通过）
 
-遵循"失败即不写入"原则，与 profile 管线一致：
+遵循"失败即不写入"原则，与 profile 管线一致。**每项标注启用状态，未启用项不得视作已通过**（修复空头门禁）：
 
-1. **IR 校验**：`python scripts/check-ir.py <ir.json>` —— schema、版本、key 稳定性、关键帧单调性。
-2. **确定性校验**：同一 `(ir, t)` 重复求帧哈希一致（M1 起）。
-3. **体积门禁**：单文件 HTML `<30KB`、gzip `<9KB`（M0 起）。
-4. **零依赖门禁**：导出产物不含 `<script src>`、`<link href>`、`@import`、外部 URL（M0 起）。
-5. **测试**：`python -m unittest discover -s tests`（随实现增长）。
+| # | 门禁 | 命令 | 状态 |
+| --- | --- | --- | --- |
+| 1 | IR 校验 | `python scripts/check-ir.py <ir.json>` —— schema v1.1、版本、id 唯一/引用完整、时间戳单调与边界 | **已启用** |
+| 2 | 确定性 / 帧等价 | 同一 `(ir, t)` 的 `FrameDesc` 规范化哈希一致 | 未启用（M0 补齐） |
+| 3 | 体积门禁 | `python scripts/check-artifact.py <artifact.html>` —— 分档预算；M0 同时实测玩具与压力样例 gzip | 未启用（M0 补齐） |
+| 4 | 零依赖门禁 | 导出产物不含 `<script src>`、`<link href>`、`@import`、外部 URL | 未启用（M0 补齐） |
+| 5 | 单元测试 | `python -m unittest discover -s tests`（须有真实用例，不得空过） | 未启用（M0 补齐） |
 
-门禁脚本统一放 `scripts/`，kebab-case 命名；任何一项失败 → 停止合并与写入。
+门禁脚本统一放 `scripts/`，kebab-case 命名；任何**已启用**项失败 → 停止合并与写入。
 
 ## 3. 架构决策（ADR）
 
@@ -33,7 +35,7 @@
 
 - 本仓库**不出现任何领域代码**（不 import 代码解析 / 表格 / 内存 / 协议库）。
 - 领域适配一律在内容仓库侧，本仓库只认 `src/ir` schema 的 JSON。
-- 导出产物不得引入第三方运行时依赖；编译期工具链（muxer / 解析器）与产物严格分离。
+- **导出产物**不得引入第三方运行时依赖；exporter 侧工具链（muxer / 解析器，如 mediabunny、shiki、elkjs）与产物严格分离。
 
 ## 5. 里程碑节奏
 

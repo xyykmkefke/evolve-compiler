@@ -2,13 +2,13 @@
 
 > 通用的「过程演进动画」编译器：把任意前后状态序列编译成可交互、零门槛、可嵌入的演示产物。
 
-**状态：立项（M0 未开始） · 本地优先 · 零第三方运行时依赖 · 单文件产物**
+**状态：立项复核通过（经四路对抗尽调，v1.1）· M0 未开始 · 本地优先 · 产物零第三方运行时依赖**
 
 ---
 
 ## 一句话定位
 
-输入一份 **Keyed Frame Sequence（IR）**，经确定性帧内核 `renderFrame(ir, t)` 做 keyed 对齐插值与聚焦压暗，输出单文件 HTML / SVG / MP4 / GIF。
+输入一份 **Keyed Frame Sequence（IR）**，经确定性帧内核 `renderFrame(ir, t) → FrameDesc` 求帧，再由薄发射器输出单文件 HTML（M0–M2）→ SVG / GIF（M3）→ MP4（M4，条件性）。
 
 - **工具本身不认识任何领域**：不解析代码、不解析表格、不解析内存。
 - **具体性由接入的 Adapter 注入**：代码 / 表格 / 内存 / 协议各自产出符合 `src/ir` schema 的 JSON。
@@ -16,7 +16,7 @@
 
 ## 为什么存在
 
-"把看不见的变化过程演出来"是技术演示最抓人的形态，但现有工具要么锁死在代码领域（Shiki Magic Move、Code Hike、Snappify），要么是重型渲染/编辑器（Lottie 创作端、Remotion、Manim、Motion Canvas）。**通用过程演进动画编译器**这一生态位目前空白（见 `docs/research/技术基线.md`）。
+"把看不见的变化过程演出来"是技术演示最抓人的形态，但现有工具要么锁死在代码/git 领域（Shiki Magic Move、gitlogue、diffreel、Snappify），要么是重型渲染/编辑器（Lottie 创作端、Remotion、Manim、Motion Canvas）。**尚未被占位的窄交集**是「领域无关 IR + Adapter SDK + 零安装单文件互动 HTML」——不与该赛道头部正面竞争，差异化在表格/内存/协议/配置等尚无精致回放工具的领域（见 `docs/research/技术基线.md` 与 `无盲区尽调.md`）。
 
 本仓库只做这一层通用编译器，Adapter 属于各内容仓库，产物是生成物而非仓库。
 
@@ -38,8 +38,8 @@
 ```
 
 - `src/ir` — Keyed Frame Sequence schema 与校验器（唯一契约）
-- `src/core` — `renderFrame(ir, t)` 纯函数帧内核 + keyed 插值 / 聚焦
-- `src/exporters` — HTML(Shadow DOM) / SVG / MP4 / GIF，共享 `core`
+- `src/core` — `renderFrame(ir, t) → FrameDesc` 纯函数帧内核 + keyed 插值 / 聚焦（不直接画像素）
+- `src/exporters` — `paintCanvas` / `paintSVG` 等薄发射器，消费同一 `FrameDesc`
 - `src/player` — 可嵌入 `<script>` 运行时，只带 IR 数据
 
 ## 快速开始
@@ -55,9 +55,9 @@ python scripts/check-ir.py examples/m0-minimal.json
 
 见 [CONTRIBUTING.md](./CONTRIBUTING.md)。架构决策见 `docs/decisions/`，里程碑见 `docs/M0-验证.md` 与 [STATUS.md](./STATUS.md)。
 
-## 技术基线
+## 技术基线与尽调
 
-四路独立调研（开源项目 / 论文 / 技术可行性 / 生态位）与对既有报告的纠错裁决，见 `docs/research/技术基线.md`。
+四路独立调研（开源项目 / 论文 / 技术可行性 / 生态位）见 `docs/research/技术基线.md`；四路**对抗性复核**挖出的 5 个致命前提错误、6 处事实误引与生态位结论订正，见 `docs/research/无盲区尽调.md`（本仓库 v1.1 已据此修订）。
 
 ## License
 
