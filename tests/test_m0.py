@@ -22,7 +22,7 @@ BUILD = ROOT / "scripts" / "build.js"
 
 def node_eval(script: str) -> str:
     r = subprocess.run(["node", "-e", script], cwd=str(ROOT),
-                       capture_output=True, text=True)
+                       capture_output=True, text=True, encoding="utf-8", errors="replace")
     if r.returncode != 0:
         raise RuntimeError(f"node 失败: {r.stderr}")
     return r.stdout.strip()
@@ -80,7 +80,7 @@ class M0Tests(unittest.TestCase):
         """K4: 玩具样例单文件 HTML raw<30KB、gzip<9KB。"""
         with tempfile.TemporaryDirectory() as d:
             subprocess.run(["node", str(BUILD), str(IR_PATH), d],
-                           cwd=str(ROOT), capture_output=True, text=True, check=True)
+                           cwd=str(ROOT), capture_output=True, text=True, encoding="utf-8", errors="replace", check=True)
             raw = (Path(d) / "m0-minimal.html").read_bytes()
             gz = gzip.compress(raw, compresslevel=9)
             self.assertLess(len(raw), 30 * 1024, "raw 超过 30KB")
@@ -90,7 +90,7 @@ class M0Tests(unittest.TestCase):
         """K5: 产物无外部请求、含 Shadow DOM closed 隔离与 :host all:initial 兜底。"""
         with tempfile.TemporaryDirectory() as d:
             subprocess.run(["node", str(BUILD), str(IR_PATH), d],
-                           cwd=str(ROOT), capture_output=True, text=True, check=True)
+                           cwd=str(ROOT), capture_output=True, text=True, encoding="utf-8", errors="replace", check=True)
             text = (Path(d) / "m0-minimal.html").read_text(encoding="utf-8")
             self.assertNotIn("<script src", text)
             self.assertNotIn("<link href", text)
@@ -102,7 +102,7 @@ class M0Tests(unittest.TestCase):
         """K5 补强：内联播放器脚本在最小 DOM stub 下可无错执行并触发绘制。"""
         with tempfile.TemporaryDirectory() as d:
             subprocess.run(["node", str(BUILD), str(IR_PATH), d],
-                           cwd=str(ROOT), capture_output=True, text=True, check=True)
+                           cwd=str(ROOT), capture_output=True, text=True, encoding="utf-8", errors="replace", check=True)
             html_text = (Path(d) / "m0-minimal.html").read_text(encoding="utf-8")
             # 抽取所有 <script> 块内容
             import re
@@ -271,7 +271,7 @@ class M0Tests(unittest.TestCase):
         验证产物不依赖宿主 CSS 变量与根字体（stub 不做真实 CSS 层叠）。"""
         with tempfile.TemporaryDirectory() as d:
             subprocess.run(["node", str(BUILD), str(IR_PATH), d],
-                           cwd=str(ROOT), capture_output=True, text=True, check=True)
+                           cwd=str(ROOT), capture_output=True, text=True, encoding="utf-8", errors="replace", check=True)
             text = (Path(d) / "m0-minimal.html").read_text(encoding="utf-8")
             m = re.search(r"style\.textContent\s*=\s*([\s\S]*?);\s*\n", text)
             css = "".join(re.findall(r"'((?:[^'\\]|\\.)*)'", m.group(1))) if m else ""

@@ -117,7 +117,7 @@ class FuzzTests(unittest.TestCase):
             # 1) check-ir.py 逐份必须通过
             for i, p in cases:
                 r = subprocess.run([sys.executable, str(CHECKIR), str(p)],
-                                   capture_output=True, text=True)
+                                   capture_output=True, text=True, encoding="utf-8", errors="replace")
                 self.assertEqual(
                     r.returncode, 0,
                     self._repro_valid(i, p, r.stdout + r.stderr))
@@ -129,7 +129,7 @@ class FuzzTests(unittest.TestCase):
             manifest_path = d / "manifest.json"
             manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
             r = subprocess.run(["node", str(script), str(manifest_path)],
-                               cwd=str(ROOT), capture_output=True, text=True)
+                               cwd=str(ROOT), capture_output=True, text=True, encoding="utf-8", errors="replace")
             self.assertEqual(r.returncode, 0, f"node 执行失败:\n{r.stderr}")
             lines = [ln for ln in r.stdout.splitlines() if ln.strip()]
             self.assertTrue(lines, "node 无可解析输出")
@@ -162,7 +162,7 @@ class FuzzTests(unittest.TestCase):
 
                 # 1) check-ir.py 必须以非零退出拒绝且错误信息非空
                 r = subprocess.run([sys.executable, str(CHECKIR), str(p)],
-                                   capture_output=True, text=True)
+                                   capture_output=True, text=True, encoding="utf-8", errors="replace")
                 self.assertNotEqual(
                     r.returncode, 0,
                     self._repro_invalid(i, p, cat, "check-ir 未拒绝该 IR"))
@@ -174,7 +174,7 @@ class FuzzTests(unittest.TestCase):
             for i, p, cat in bads:
                 out = d / f"out_{i}"
                 r = subprocess.run(["node", str(BUILD), str(p), str(out)],
-                                   cwd=str(ROOT), capture_output=True, text=True)
+                                   cwd=str(ROOT), capture_output=True, text=True, encoding="utf-8", errors="replace")
                 self.assertNotEqual(
                     r.returncode, 0,
                     self._repro_invalid(i, p, cat, "build 未以非零退出"))

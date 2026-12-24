@@ -179,7 +179,7 @@ def node_result(body: str):
         ["node", "-e", script + ".then(function(v){"
          "console.log('__M4_JSON__' + JSON.stringify(v));}).catch(function(e){"
          "console.error(e && e.stack || e); process.exit(1);});"],
-        cwd=str(ROOT), capture_output=True, text=True)
+        cwd=str(ROOT), capture_output=True, text=True, encoding="utf-8", errors="replace")
     if r.returncode != 0:
         raise AssertionError("node 失败:\n" + r.stdout + "\n" + r.stderr)
     lines = [ln for ln in r.stdout.splitlines() if ln.startswith("__M4_JSON__")]
@@ -439,7 +439,7 @@ class M4VideoBridgeTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             r = subprocess.run(["node", str(BUILD),
                                 str(ROOT / "examples" / "m1-hierarchy.json"), d],
-                               cwd=str(ROOT), capture_output=True, text=True)
+                               cwd=str(ROOT), capture_output=True, text=True, encoding="utf-8", errors="replace")
             self.assertEqual(r.returncode, 0, r.stderr)
             html = (Path(d) / "m1-hierarchy.html").read_text(encoding="utf-8")
             svg = (Path(d) / "m1-hierarchy.svg").read_text(encoding="utf-8")

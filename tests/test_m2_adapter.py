@@ -33,7 +33,7 @@ HELPERS = r"""
 
 def node_eval(script: str) -> str:
     r = subprocess.run(["node", "-e", script], cwd=str(ROOT),
-                       capture_output=True, text=True)
+                       capture_output=True, text=True, encoding="utf-8", errors="replace")
     if r.returncode != 0:
         raise RuntimeError(f"node 失败: {r.stderr}")
     return r.stdout.strip()
@@ -46,7 +46,7 @@ def node_result(body: str):
 
 
 def run_check(cmd: list[str]) -> str:
-    r = subprocess.run(cmd, cwd=str(ROOT), capture_output=True, text=True)
+    r = subprocess.run(cmd, cwd=str(ROOT), capture_output=True, text=True, encoding="utf-8", errors="replace")
     if r.returncode != 0:
         raise AssertionError(f"命令失败 ({r.returncode}): {' '.join(cmd)}\n{r.stdout}\n{r.stderr}")
     return r.stdout.strip()

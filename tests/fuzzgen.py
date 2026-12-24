@@ -517,7 +517,7 @@ def main(argv=None):
         path = outdir / f"fuzz_{args.seed}_{i}.json"
         path.write_text(json.dumps(ir, ensure_ascii=False, indent=2), encoding="utf-8")
         r = subprocess.run([sys.executable, str(_CHECKER), str(path)],
-                           capture_output=True, text=True)
+                           capture_output=True, text=True, encoding="utf-8", errors="replace")
         status = "PASS" if r.returncode == 0 else "FAIL"
         print(f"[{status}] {path}  units={len(ir['units'])} keys={len(ir['keys'])} "
               f"styles={len(ir['styles'])} ease={len(ir['ease'])}")

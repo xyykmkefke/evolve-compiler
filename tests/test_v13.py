@@ -51,7 +51,7 @@ def node_eval(script: str, extra: dict = None) -> str:
     for name, value in (extra or {}).items():
         script = script.replace(name, json.dumps(value))
     r = subprocess.run(["node", "-e", script], cwd=str(ROOT),
-                       capture_output=True, text=True)
+                       capture_output=True, text=True, encoding="utf-8", errors="replace")
     if r.returncode != 0:
         raise RuntimeError(f"node 失败: {r.stderr}")
     return r.stdout.strip()
@@ -63,7 +63,7 @@ def run_check_ir(ir: dict) -> subprocess.CompletedProcess:
         p = Path(d) / "ir.json"
         p.write_text(json.dumps(ir, ensure_ascii=False), encoding="utf-8")
         return subprocess.run(["python", str(CHECK_IR), str(p)],
-                              cwd=str(ROOT), capture_output=True, text=True)
+                              cwd=str(ROOT), capture_output=True, text=True, encoding="utf-8", errors="replace")
 
 
 def sized_ir() -> dict:
