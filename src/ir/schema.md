@@ -1,14 +1,15 @@
-# Keyed Frame Sequence IR · Schema v1.2
+# Keyed Frame Sequence IR · Schema v1.3
 
 > 唯一契约。所有 Adapter 产出符合本 schema 的 JSON；`src/core` 只消费本结构。
 > v1.1 修订（2026-12-24）：依据 `docs/research/无盲区尽调.md` 修复自洽性漏洞（F3 / A2 / A3）。
 > v1.2 兼容修订（2026-12-24）：顶层 `v` 仍为 `1`，新增 `parent` 层级与 `link` 连接单元，落地 ADR-0004；v1.1 已成立的 M0 结论与语义全部保持。
+> v1.3 兼容修订（2026-12-25）：顶层 `v` 仍为 `1`，`rect` 单元可通过 Key 的可选 `w` / `h` 指定任意宽高（可插值）；未声明时逐字段退化为 v1.2 的 `8 * s`。v1.0~v1.2 的 IR 与 FrameDesc 旧字段语义全部保持。
 
 ## 顶层
 
 | 字段 | 类型 | 说明 |
 | --- | --- | --- |
-| `v` | int | schema 版本，当前 `1`（v1.2 为兼容修订） |
+| `v` | int | schema 版本，当前 `1`（v1.2 / v1.3 均为兼容修订） |
 | `w`, `h` | int | 画布宽高（px） |
 | `fps` | int | 帧率（导出用） |
 | `dur` | number | 总时长（**ms**） |
@@ -51,14 +52,16 @@
 | `x`, `y` | number? | 位置（px）；子单元相对父单元；缺省继承前帧，首帧缺省取 `0`；**link 禁用** |
 | `a` | number? | **可见性** `[0,1]`：`0→1` 淡入（enter），`1→0` 淡出（exit）。**仅表可见性，不承担压暗**（修复 A2） |
 | `s` | number? | 缩放，默认 `1`；**link 禁用** |
+| `w`, `h` | number? | **（v1.3 新增）** 该帧矩形的宽 / 高（**px**，`> 0`），可随时间插值。**仅 `kind="rect"` 允许**，`text` / `link` 出现即校验失败；缺省继承前帧，首帧缺省退化 `8 * s` |
 | `focus` | bool? | 是否焦点；**压暗唯一由 core 依 focus 推导**（非焦点整体压暗系数），禁止用 `a` 手模拟 |
 | `z` | int? | 绘制层级，默认 `0` |
 | `st` | string? | 引用的 `styles[].id`，离散切换 |
 | `text` | string? | `kind=text` 的文本内容，离散切换（配合 `hold`）；**link 禁用** |
-| `e` | string? | 引用的 `ease[].id`，作用于**全部连续属性**（x/y/a/s）到下一关键帧 |
+| `e` | string? | 引用的 `ease[].id`，作用于**全部连续属性**（x/y/a/s，v1.3 起含 w/h）到下一关键帧 |
 | `hold` | bool? | `true` 表示到下一关键帧对**全属性做 step 切换**，且**优先于 `e`**（修复 A3） |
 
 > `kind="link"` 的 Key 只支持 `a` / `focus` / `z` / `st` / `e` / `hold`（及 `id` / `t`），不得含 `x` / `y` / `s` / `text`；对 `text` / `rect` 规则不变。
+> v1.3 追加：`w` / `h` 只属于 `kind="rect"` 的 Key（`text` / `link` 出现即校验失败，报 `key <id> 为 <kind> 单元不应有 w/h`）；取值须为 `> 0` 的数值。
 
 ## 语义规则（v1.1 明确）
 
@@ -75,21 +78,33 @@
 8. **确定性排序**：`z` 升序 → `depth` 升序 → `id` 字典序。
 9. **FrameDesc 新增字段**：每项新增 `depth`（根 0，逐层 +1；link 取两端点 depth 最大值）、`parent`（`string | null`）；link 项另新增 `x1, y1, x2, y2, arrow`。其余字段（id/kind/a/focus/z/st/text/fill/fontFamily/fontSize/stroke/strokeWidth/opacity/visible）保持原有含义，顶层 `{v,t,w,h,dimFactor,units}` 与 `canonical` 不变。
 
-## 锚点包围盒契约（v1.2）
+## 语义规则（v1.3 新增）
+
+10. **rect 尺寸可声明**：`kind="rect"` 的 Key 可给 `w` / `h`（px，`> 0`）；未声明时该帧尺寸退化为 `8 * s`（v1.2 行为）。`w` / `h` 是**绝对 px**，不随父链缩放（父单元 `s` 只影响子单元的位置与有效缩放，不改变子 rect 的 `w` / `h`）。
+11. **继承与插值**：`w` / `h` 与 `x` / `y` / `a` / `s` 同等参与稀疏继承（缺省取该 id 上一关键帧的值）与缓动插值；`e` 作用于全部连续属性（含 `w` / `h`），`hold=true` 时到下一关键帧对 `w` / `h` 做 step 切换。
+12. **null 退化**：当相邻两关键帧中任一帧的 `w`（或 `h`）未声明时，该区间**不做算术插值**，输出退化为 `8 * 有效 s` 常量，避免 `null` 参与运算产生 `NaN`。
+13. **FrameDesc 输出**：每项新增 `w`、`h` 两字段。`kind="rect"` 时为数值（`w ?? 8 * s`、`h ?? 8 * s`，`s` 为该项的**有效缩放**）；`kind="text"` 与 `kind="link"` 恒为 `null`。顶层 `{v, t, w, h, dimFactor, units}` 与 `canonical` 序列化格式不变（新字段追加在每项内）。
+
+> **v1.3 向后兼容**：未声明 `w` / `h` 的旧 IR，其 FrameDesc 除新增的 `w` / `h` 两字段外，与 v1.2 输出**逐字段一致**（`tests/test_v13.py` 以 v1.2 内核输出的 sha256 基线守护）；`v` 仍为 `1`。
+
+## 锚点包围盒契约（v1.3，v1.2 规则的超集）
 
 端点位置由端点 FrameDesc 的已求值几何决定；端点的 `text` 取该端点 FrameDesc 的求值 `text`。
 
 | 端点 `kind` | 包围盒 `(x, y, w, h)` |
 | --- | --- |
-| `rect` | `(x, y, 8 * s, 8 * s)` |
-| `text` | `(x, y, text.length * fontSize * 0.6 * s, fontSize * s)` |
+| `rect` | `(x, y, w, h)`，取该帧 FrameDesc 的 `w` / `h`；未声明时等于 `(x, y, 8 * s, 8 * s)`（v1.2 行为） |
+| `text` | `(x, y, text.length * fontSize * 0.6 * s, fontSize * s)`（v1.2 契约不变） |
 
 `s` 为端点有效缩放；以字号/缩放估算文本宽度，不读取宿主字形度量（`text.length` 为 JS 字符串长度，确定性）。锚点取：`center = (x+w/2, y+h/2)`、`top = (x+w/2, y)`、`bottom = (x+w/2, y+h)`、`left = (x, y+h/2)`、`right = (x+w, y+h/2)`；`fromAnchor` / `toAnchor` 缺省 `center`。
+
+> v1.3 起 `link` 端点会跟随 rect 的**真实**尺寸：rect 声明 `w` / `h` 后，`x1/y1/x2/y2` 按真实宽高重算；未声明 `w` / `h` 时退化为 v1.2 的 `8 * s`，端点坐标逐字段不变。
 
 ## 表达力边界（诚实声明）
 
 - **v1.1（M0 已成立的历史结论）**：仅支持 1:1 keyed 实体的平移、缩放、淡入淡出、焦点压暗、文本/样式离散切换。
 - **v1.2（ADR-0004 决策落地）**：新增 `parent` 层级容器与 `link` 连接线/箭头；仍保持 1:1 keyed 身份模型。
+- **v1.3**：`rect` 可声明任意宽高（`w` / `h`，可插值），补齐"矩形只能 8×8 正方形"的表达力缺口；仍不引入圆角、纹理或路径形变。
 - **不引入 1:N 拓扑重写**：1:N 分裂 / N:1 合并不在 IR 中设专门算子，改由 **Adapter 侧身份交接**实现（由 Adapter 在分裂/合并处分配或回收稳定 `id`，IR 只表达 enter/update/exit 与连线）。
 - **推迟到 M2**：颜色插值、旋转（以及路径形变）；v1.2 `st` 仍为离散切换。
 

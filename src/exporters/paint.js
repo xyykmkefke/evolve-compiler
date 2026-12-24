@@ -1,6 +1,7 @@
 /* evolve-compiler · 薄发射器（消费同一 FrameDesc，不解释 IR、不求帧）
  * paintCanvas / paintSVG 共享 drawList(frame)，保证零重复求帧（ADR-0002 / F4）。
- * schema v1.2：透传 depth/parent/x1/y1/x2/y2/arrow，并一致绘制 link。
+ * schema v1.3：透传 depth/parent/x1/y1/x2/y2/arrow 与 w/h，并一致绘制 link；
+ * rect 几何取 FrameDesc 的 w/h（缺省退化为 8*s），两后端字段等价。
  */
 (function (root, factory) {
   var api = factory();
@@ -20,6 +21,7 @@
         depth: u.depth,
         parent: u.parent,
         x: u.x, y: u.y, s: u.s,
+        w: u.w, h: u.h,
         opacity: u.opacity,
         fill: u.fill,
         fontFamily: u.fontFamily,
@@ -44,10 +46,6 @@
 
   function scaledFontSize(d) {
     return d.fontSize * d.s;
-  }
-
-  function rectSize(d) {
-    return 8 * d.s;
   }
 
   // link 的颜色与线宽：stroke 优先、否则用 fill；线宽缺省 1
@@ -93,9 +91,9 @@
         ctx.fillText(d.text, d.x, d.y);
         if (stroke) ctx.strokeText(d.text, d.x, d.y);
       } else if (d.kind === 'rect') {
-        var size = rectSize(d);
-        ctx.fillRect(d.x, d.y, size, size);
-        if (stroke) ctx.strokeRect(d.x, d.y, size, size);
+        var rw = d.w == null ? 8 * d.s : d.w, rh = d.h == null ? 8 * d.s : d.h;
+        ctx.fillRect(d.x, d.y, rw, rh);
+        if (stroke) ctx.strokeRect(d.x, d.y, rw, rh);
       } else if (d.kind === 'link') {
         ctx.strokeStyle = linkColor(d);
         ctx.lineWidth = linkWidth(d);
@@ -141,9 +139,9 @@
           '" font-family="' + esc(d.fontFamily) + '" font-size="' + fs + '"' +
           strokeAttrs + '>' + esc(d.text) + '</text>');
       } else if (d.kind === 'rect') {
-        var size = rectSize(d);
-        parts.push('<rect x="' + d.x + '" y="' + d.y + '" width="' + size +
-          '" height="' + size + '" fill="' + esc(d.fill) +
+        var rw = d.w == null ? 8 * d.s : d.w, rh = d.h == null ? 8 * d.s : d.h;
+        parts.push('<rect x="' + d.x + '" y="' + d.y + '" width="' + rw +
+          '" height="' + rh + '" fill="' + esc(d.fill) +
           '" fill-opacity="' + d.opacity + '"' + strokeAttrs + '/>');
       } else if (d.kind === 'link') {
         var color = linkColor(d);

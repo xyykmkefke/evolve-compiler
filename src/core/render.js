@@ -1,6 +1,6 @@
 /* evolve-compiler · 确定性帧内核（唯一真相源）
  * renderFrame(ir, t) -> FrameDesc（纯数据，不画像素）
- * 契约见 src/ir/schema.md v1.2 与 ADR-0002 / ADR-0004。
+ * 契约见 src/ir/schema.md v1.3 与 ADR-0002 / ADR-0004。
  * 纯函数：无 Date.now / 随机 / 可变状态 / 绘图 API。
  * 同一份文件用于构建期与嵌入产物，消除双实现分叉。
  */
@@ -57,8 +57,9 @@
     return u;
   }
 
-  var DEFAULTS = { x: 0, y: 0, a: 1, s: 1, focus: true, z: 0, st: null, text: '' };
-  var CONTINUOUS = ['x', 'y', 'a', 's'];
+  // w/h（v1.3）：可选矩形宽高（px）。缺省 null，仅输出时退化为 8*s，保持旧行为逐字段不变。
+  var DEFAULTS = { x: 0, y: 0, a: 1, s: 1, w: null, h: null, focus: true, z: 0, st: null, text: '' };
+  var CONTINUOUS = ['x', 'y', 'a', 's', 'w', 'h'];
   var DISCRETE = ['focus', 'z', 'st', 'text'];
 
   // 按 (id, t) 分组并排序
@@ -115,7 +116,9 @@
     var state = { t: q(t), id: k0.id, kind: k0.kind };
     for (var i = 0; i < CONTINUOUS.length; i++) {
       var p = CONTINUOUS[i];
-      state[p] = q(k0[p] + (k1[p] - k0[p]) * eased);
+      // w/h 未声明时 null 不参与算术，交由 renderFrame 退化为 8*s 常量
+      var hole = (p === 'w' || p === 'h') && (k0[p] == null || k1[p] == null);
+      state[p] = hole ? null : q(k0[p] + (k1[p] - k0[p]) * eased);
     }
     for (var j = 0; j < DISCRETE.length; j++) {
       var d = DISCRETE[j];
@@ -135,14 +138,18 @@
     return tbl;
   }
 
-  // 锚点包围盒（v1.2）：rect (x, y, 8*s, 8*s)；
-  // text (x, y, text.length * fontSize * 0.6 * s, fontSize * s)。
+  // 锚点包围盒（v1.3）：rect 读 FrameDesc 的 (w, h)（缺省退化 8*s）；
+  // text 保持 v1.2 契约 (x, y, text.length * fontSize * 0.6 * s, fontSize * s)。
   // 以字号/缩放计算，center 取中点，top/bottom/left/right 取对应边中点。
   function anchorPoint(u, anchor) {
-    var w = u.kind === 'rect'
-      ? 8 * u.s
-      : u.text.length * u.fontSize * 0.6 * u.s;
-    var h = u.kind === 'rect' ? 8 * u.s : u.fontSize * u.s;
+    var w, h;
+    if (u.kind === 'rect') {
+      w = u.w != null ? u.w : 8 * u.s;
+      h = u.h != null ? u.h : 8 * u.s;
+    } else {
+      w = u.text.length * u.fontSize * 0.6 * u.s;
+      h = u.fontSize * u.s;
+    }
     var x = u.x, y = u.y;
     if (anchor === 'top') return { x: q(x + w / 2), y: q(y) };
     if (anchor === 'bottom') return { x: q(x + w / 2), y: q(y + h) };
@@ -183,6 +190,8 @@
         z: st.z,
         st: st.st,
         text: u.kind === 'text' ? st.text : '',
+        w: null,
+        h: null,
         fill: style.fill || '#ffffff',
         fontFamily: style.fontFamily || 'monospace',
         fontSize: style.fontSize || 16,
@@ -257,6 +266,12 @@
       out[c].depth = cc.depth;
       out[c].opacity = q(cc.effA * (cc.effFocus ? 1 : DIM_FACTOR));
       out[c].visible = cc.effA > 0;
+      if (out[c].kind === 'rect') {
+        // w/h 为 px 绝对值（不随父链缩放）；缺省退化为 8 * 有效缩放
+        var stc = states[out[c].id];
+        out[c].w = stc.w != null ? q(stc.w) : q(8 * cc.effS);
+        out[c].h = stc.h != null ? q(stc.h) : q(8 * cc.effS);
+      }
     }
 
     for (var l = 0; l < out.length; l++) {

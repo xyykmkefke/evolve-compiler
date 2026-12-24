@@ -2,7 +2,7 @@
 
 > 通用的「过程演进动画」编译器：把任意前后状态序列编译成可交互、零门槛、可嵌入的演示产物。
 
-**状态：M4 编译器侧通过（V1–V4 全 PASS，47/47 测试；MP4 为条件性承诺）· schema v1.2 · 本地优先 · 产物零第三方运行时依赖**
+**状态：M4 编译器侧通过（V1–V4 全 PASS，54/54 测试；MP4 为条件性承诺）· schema v1.3 · 本地优先 · 产物零第三方运行时依赖**
 
 [![ci](https://github.com/xyykmkefke/evolve-compiler/actions/workflows/ci.yml/badge.svg)](https://github.com/xyykmkefke/evolve-compiler/actions/workflows/ci.yml)
 [![releases](https://img.shields.io/github/v/release/xyykmkefke/evolve-compiler?include_prereleases&label=release)](https://github.com/xyykmkefke/evolve-compiler/releases)
@@ -40,7 +40,7 @@
                                     player/（嵌入运行时）
 ```
 
-- `src/ir` — Keyed Frame Sequence schema 与校验器（唯一契约）
+- `src/ir` — Keyed Frame Sequence schema（v1.3）与校验器（唯一契约）
 - `src/core` — `renderFrame(ir, t) → FrameDesc` 纯函数帧内核 + keyed 插值 / 聚焦（不直接画像素）
 - `src/exporters` — `paintCanvas` / `paintSVG` 等薄发射器，消费同一 `FrameDesc`
 - `src/player` — 可嵌入 `<script>` 运行时，只带 IR 数据

@@ -8,6 +8,7 @@
 - **对抗性尽调**：完成（四路子代理证伪；修掉 5 个致命前提错误、6 处事实误引、订正生态位结论）
 - **M0 可行性探针**：完成（K1–K5 全 PASS，9/9 测试，5 项门禁全启用；`docs/research/M0-结论.md`）
 - **M1 表达力扩展**：完成（ADR-0004、schema v1.2、层级容器 `parent` + 连接线 `link`、L1–L5 全 PASS、17/17 测试；`docs/research/M1-结论.md`）
+- **schema v1.3（rect 宽高）**：完成（2026-12-25，ADR-0007）——`Key` 增可选可插值 `w`/`h`（仅 `rect`），FrameDesc 输出 `w`/`h`（text/link 为 null），缺省退化 `8*s` 保持旧 IR 与旧产物逐字节不变；锚点包围盒改读真实尺寸，link 端点随之变准。54/54 测试（新增 7 项 v1.3 用例）；`test_m2_bundle` 的整帧哈希基线改为「剔除新增字段后比对」，并把 ±64B 脆弱断言换成「余量 ≥1KB」。
 - **跨界 demo**：完成（2026-12-24）——把 visual-assert 的真实归因报告（corpus/font-011，9 区域 / aa+font+drift / pass）编译成 3.2 s 演进动画：`examples/va-attribution.json`（21 units / 79 keys）+ 单文件 HTML（gzip 7642 B）+ 97 帧 SMIL SVG（gzip 3010 B）；暴露能力缺口「`rect` 无任意宽高」已记入 `docs/demo-visual-assert-归因动画.md`。
 - **M2 编译器侧**：完成（导出层字典/delta 编码、领域无关 Adapter SDK 与接入契约、1:N 身份交接样例；N1–N5 全 PASS、29/29 测试；`docs/research/M2-结论.md`）
 - **M3 SVG 后端**：完成（SMIL 动画 SVG、GIF 条件性裁决 ADR-0005、条件 bundle 回收 toy 余量；S1–S5 全 PASS、34/34 测试；`docs/research/M3-结论.md`）

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""IR 校验门禁（schema v1.2，兼容 v1.1）。失败即非零退出，遵循「失败即不写入」原则。
+"""IR 校验门禁（schema v1.3，兼容 v1.1/v1.2）。失败即非零退出，遵循「失败即不写入」原则。
 
 用法：python scripts/check-ir.py <ir.json>
 依赖：Python 标准库，零第三方依赖。
@@ -152,6 +152,14 @@ def check(ir: dict) -> list[str]:
         if "s" in k:
             require(isinstance(k["s"], (int, float)) and k["s"] > 0,
                     f"key {kid} 的缩放 s 非法")
+        # v1.3：rect 可选宽高 w/h（px，> 0）；仅 kind="rect" 允许
+        for f in ("w", "h"):
+            if f in k:
+                require(isinstance(k[f], (int, float)) and not isinstance(k[f], bool)
+                        and k[f] > 0,
+                        f"key {kid} 的 {f} 非法（须为 > 0 的数值）")
+                require(unit_ids.get(kid) == "rect",
+                        f"key {kid} 为 {unit_ids.get(kid)} 单元不应有 w/h")
         if "focus" in k:
             require(isinstance(k["focus"], bool), f"key {kid} 的 focus 类型错误")
         if "z" in k:

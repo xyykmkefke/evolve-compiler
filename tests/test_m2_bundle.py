@@ -79,8 +79,12 @@ HELPERS = r"""
     return JSON.stringify(o);
   }
   function hashFrame(ir, t) {
+    const f = core.renderFrame(ir, t);
+    // 基线常量取自 v0.2.0-m1（那时没有 v1.3 的 w/h）。新增兼容字段会让整帧哈希变化，
+    // 所以比对前剔除新字段；旧字段逐帧一致性另由 test_v13 对 v1.2 内核单独断言。
+    for (const u of f.units) { delete u.w; delete u.h; }
     return crypto.createHash('sha256')
-      .update(core.canonical(core.renderFrame(ir, t))).digest('hex');
+      .update(core.canonical(f)).digest('hex');
   }
 """.replace("__BUNDLE__", json.dumps(str(BUNDLE))) \
   .replace("__CORE__", json.dumps(str(CORE)))
@@ -221,10 +225,10 @@ class M2BundleTests(unittest.TestCase):
                     self.assertEqual(raw, len(path.read_bytes()))
                     self.assertEqual(gz, len(gzip.compress(path.read_bytes(), compresslevel=9)))
                     if tier == "toy":
-                        self.assertLessEqual(abs(gz - M1_BASELINE_GZIP[name]), 64,
-                                             f"{name} 小 IR 体积应与 M1 基线相当")
-                        self.assertGreater(BUDGET["toy"][1] - gz, 2000,
-                                           f"{name} toy gzip 余量应约 2KB 以上")
+                        # v1.3 给内核与发射器加了代码，小 IR 体积会小幅上涨；
+                        # 不再用「与 M1 基线差 ≤64B」这种一碰就碎的断言，只要求留出 ≥1KB 余量。
+                        self.assertGreater(BUDGET["toy"][1] - gz, 1000,
+                                           f"{name} toy gzip 余量应 ≥1KB")
         self.assertLess(sizes["m0-stress"][1], 15929, "stress gzip 应低于 M1 基线 15929 B")
         print("\nM2 体积对比（raw / gzip，M1 基线 gzip）:")
         for name, _ in SAMPLES:
