@@ -1,0 +1,22 @@
+{
+  "v": 1,
+  "w": 640,
+  "h": 240,
+  "fps": 30,
+  "dur": 1000,
+  "ease": [{ "id": "lin", "type": "linear" }],
+  "styles": [
+    { "id": "s", "fill": "#e6e6e6", "fontFamily": "monospace", "fontSize": 16 },
+    { "id": "e", "fill": "#58a6ff", "stroke": "#58a6ff", "strokeWidth": 1.5 }
+  ],
+  "units": [
+    { "id": "p", "kind": "rect" },
+    { "id": "c", "kind": "text" },
+    { "id": "l", "kind": "link", "from": "p", "to": "c", "fromAnchor": "corner", "toAnchor": "center", "arrow": true }
+  ],
+  "keys": [
+    { "id": "p", "t": 0, "x": 20, "y": 20, "st": "s" },
+    { "id": "c", "t": 0, "x": 100, "y": 40, "text": "end", "st": "s" },
+    { "id": "l", "t": 0, "a": 1, "z": 5, "st": "e" }
+  ]
+}

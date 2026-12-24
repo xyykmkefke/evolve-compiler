@@ -1,6 +1,6 @@
 /* evolve-compiler · 确定性帧内核（唯一真相源）
  * renderFrame(ir, t) -> FrameDesc（纯数据，不画像素）
- * 契约见 src/ir/schema.md v1.1 与 ADR-0002。
+ * 契约见 src/ir/schema.md v1.2 与 ADR-0002 / ADR-0004。
  * 纯函数：无 Date.now / 随机 / 可变状态 / 绘图 API。
  * 同一份文件用于构建期与嵌入产物，消除双实现分叉。
  */
@@ -135,30 +135,51 @@
     return tbl;
   }
 
+  // 锚点包围盒（v1.2）：rect (x, y, 8*s, 8*s)；
+  // text (x, y, text.length * fontSize * 0.6 * s, fontSize * s)。
+  // 以字号/缩放计算，center 取中点，top/bottom/left/right 取对应边中点。
+  function anchorPoint(u, anchor) {
+    var w = u.kind === 'rect'
+      ? 8 * u.s
+      : u.text.length * u.fontSize * 0.6 * u.s;
+    var h = u.kind === 'rect' ? 8 * u.s : u.fontSize * u.s;
+    var x = u.x, y = u.y;
+    if (anchor === 'top') return { x: q(x + w / 2), y: q(y) };
+    if (anchor === 'bottom') return { x: q(x + w / 2), y: q(y + h) };
+    if (anchor === 'left') return { x: q(x), y: q(y + h / 2) };
+    if (anchor === 'right') return { x: q(x + w), y: q(y + h / 2) };
+    return { x: q(x + w / 2), y: q(y + h / 2) }; // center（含缺省兜底）
+  }
+
   function renderFrame(ir, t) {
     var easeTable = byIdTable(ir.ease);
     var styleTable = byIdTable(ir.styles);
     var defaultSt = (Array.isArray(ir.styles) && ir.styles.length > 0 &&
       ir.styles[0] && typeof ir.styles[0].id === 'string') ? ir.styles[0].id : null;
     var units = ir.units || [];
+    var unitTable = byIdTable(units);
     var byId = indexKeys(ir.keys || []);
     var resolved = Object.create(null);
     for (var i = 0; i < units.length; i++) {
       resolved[units[i].id] = resolveKeys(byId[units[i].id] || [], defaultSt);
     }
+    var items = Object.create(null);
+    var states = Object.create(null);
     var out = [];
     for (var j = 0; j < units.length; j++) {
       var u = units[j];
       var st = evalUnit(resolved[u.id], t, easeTable);
       if (!st) continue;
       var style = styleTable[st.st] || {};
-      var focus = st.focus !== false;
-      var visible = st.a > 0;
-      out.push({
+      var isLink = u.kind === 'link';
+      var item = {
         id: st.id,
         kind: u.kind,
-        x: st.x, y: st.y, a: st.a, s: st.s,
-        focus: focus,
+        x: isLink ? 0 : q(st.x),
+        y: isLink ? 0 : q(st.y),
+        a: q(st.a),
+        s: isLink ? 1 : q(st.s),
+        focus: st.focus !== false,
         z: st.z,
         st: st.st,
         text: u.kind === 'text' ? st.text : '',
@@ -168,13 +189,100 @@
         stroke: style.stroke || null,
         strokeWidth: style.strokeWidth || 0,
         // 压暗唯一由 core 依 focus 推导，发射器不得自行解释
-        opacity: q(st.a * (focus ? 1 : DIM_FACTOR)),
-        visible: visible
-      });
+        opacity: 0,
+        visible: false,
+        depth: 0,
+        parent: typeof u.parent === 'string' ? u.parent : null
+      };
+      if (isLink) {
+        item.x1 = 0;
+        item.y1 = 0;
+        item.x2 = 0;
+        item.y2 = 0;
+        item.arrow = u.arrow === true;
+      }
+      items[st.id] = item;
+      states[st.id] = st;
+      out.push(item);
     }
-    // 确定性排序：z 升序，再 id 字典序
+
+    // 递归合成父链：绝对坐标、有效缩放、有效 a、有效 focus、深度
+    var composed = Object.create(null);
+    function compose(id, seen) {
+      if (composed[id]) return composed[id];
+      var st = states[id];
+      if (!st) return null;
+      seen = seen || Object.create(null);
+      if (seen[id]) return null; // 防御非法环（由 check-ir.py 拒绝）
+      seen[id] = true;
+      var parentId = items[id].parent;
+      var p = (parentId && parentId !== id && items[parentId])
+        ? compose(parentId, seen) : null;
+      var ownX = q(st.x), ownY = q(st.y), ownS = q(st.s), ownA = q(st.a);
+      var ownFocus = st.focus !== false;
+      var res;
+      if (p) {
+        res = {
+          absX: q(p.absX + ownX * p.effS),
+          absY: q(p.absY + ownY * p.effS),
+          effS: q(p.effS * ownS),
+          effA: q(p.effA * ownA),
+          effFocus: p.effFocus && ownFocus,
+          depth: p.depth + 1
+        };
+      } else {
+        res = {
+          absX: ownX,
+          absY: ownY,
+          effS: ownS,
+          effA: ownA,
+          effFocus: ownFocus,
+          depth: 0
+        };
+      }
+      composed[id] = res;
+      return res;
+    }
+
+    // 先合成并落定普通单元，供 link 端点按已求值的 FrameDesc 计算包围盒
+    for (var c = 0; c < out.length; c++) {
+      if (out[c].kind === 'link') continue;
+      var cc = compose(out[c].id);
+      if (!cc) continue;
+      out[c].x = cc.absX;
+      out[c].y = cc.absY;
+      out[c].s = cc.effS;
+      out[c].a = cc.effA;
+      out[c].focus = cc.effFocus;
+      out[c].depth = cc.depth;
+      out[c].opacity = q(cc.effA * (cc.effFocus ? 1 : DIM_FACTOR));
+      out[c].visible = cc.effA > 0;
+    }
+
+    for (var l = 0; l < out.length; l++) {
+      var link = out[l];
+      if (link.kind !== 'link') continue;
+      var def = unitTable[link.id] || {};
+      var from = items[def.from] || null;
+      var to = items[def.to] || null;
+      var p1 = from ? anchorPoint(from, def.fromAnchor || 'center') : { x: 0, y: 0 };
+      var p2 = to ? anchorPoint(to, def.toAnchor || 'center') : { x: 0, y: 0 };
+      link.x1 = p1.x; link.y1 = p1.y;
+      link.x2 = p2.x; link.y2 = p2.y;
+      var cFrom = from ? compose(from.id) : null;
+      var cTo = to ? compose(to.id) : null;
+      var lc = compose(link.id);
+      link.depth = Math.max(cFrom ? cFrom.depth : 0, cTo ? cTo.depth : 0);
+      link.a = lc ? lc.effA : link.a;
+      link.focus = lc ? lc.effFocus : link.focus;
+      link.opacity = q(link.a * (link.focus ? 1 : DIM_FACTOR));
+      link.visible = link.a > 0;
+    }
+
+    // 确定性排序：z 升序 → depth 升序 → id 字典序
     out.sort(function (a, b) {
       if (a.z !== b.z) return a.z - b.z;
+      if (a.depth !== b.depth) return a.depth - b.depth;
       return a.id < b.id ? -1 : (a.id > b.id ? 1 : 0);
     });
     return {

@@ -2,7 +2,7 @@
 
 > 通用的「过程演进动画」编译器：把任意前后状态序列编译成可交互、零门槛、可嵌入的演示产物。
 
-**状态：M0 探针通过（K1–K5 全 PASS，9/9 测试通过）· v1.1 · 本地优先 · 产物零第三方运行时依赖**
+**状态：M1 通过（L1–L5 全 PASS，17/17 测试）· schema v1.2 · 本地优先 · 产物零第三方运行时依赖**
 
 ---
 
@@ -45,13 +45,13 @@
 ## 快速开始
 
 ```bash
-python scripts/check-ir.py examples/m0-minimal.json          # IR 校验
-node scripts/build.js examples/m0-minimal.json examples/out  # 构建单文件 HTML + t=0 SVG
-python scripts/check-artifact.py examples/out/m0-minimal.html
-python -m unittest discover -s tests -v                       # K1–K5 与隔离测试
+python scripts/check-ir.py examples/m0-minimal.json          # IR 校验（v1.2 兼容 v1.1）
+node scripts/build.js examples/m1-hierarchy.json examples/out # 构建单文件 HTML + t=0 SVG
+python scripts/check-artifact.py examples/out/m1-hierarchy.html
+python -m unittest discover -s tests -v                       # M0 K1–K5 + M1 L1–L5
 ```
 
-M0 实测数据与结论见 `docs/research/M0-结论.md`；探针规格见 `docs/M0-验证.md`。
+M0 / M1 实测数据与结论见 `docs/research/M0-结论.md`、`docs/research/M1-结论.md`；验证规格见 `docs/M0-验证.md`、`docs/M1-验证.md`。
 
 ## 开发流程
 

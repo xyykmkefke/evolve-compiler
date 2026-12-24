@@ -1,0 +1,56 @@
+{
+  "v": 1,
+  "w": 640,
+  "h": 240,
+  "fps": 30,
+  "dur": 1000,
+  "ease": [
+    { "id": "lin", "type": "linear" },
+    { "id": "eio", "type": "cubic-bezier", "args": [0.42, 0, 0.58, 1] }
+  ],
+  "styles": [
+    { "id": "panel", "fill": "#30363d", "stroke": "#8b949e", "strokeWidth": 1 },
+    { "id": "row", "fill": "#21262d", "stroke": "#58a6ff", "strokeWidth": 1 },
+    { "id": "item", "fill": "#e6e6e6", "fontFamily": "monospace", "fontSize": 14 },
+    { "id": "focus", "fill": "#79c0ff", "fontFamily": "monospace", "fontSize": 14 },
+    { "id": "muted", "fill": "#808080", "fontFamily": "monospace", "fontSize": 14 },
+    { "id": "edge", "fill": "#58a6ff", "stroke": "#58a6ff", "strokeWidth": 1.5 }
+  ],
+  "units": [
+    { "id": "root", "kind": "rect" },
+    { "id": "row", "kind": "rect", "parent": "root" },
+    { "id": "cell", "kind": "text", "parent": "row" },
+    { "id": "sibling", "kind": "text", "parent": "row" },
+    { "id": "outer", "kind": "rect" },
+    { "id": "target", "kind": "text", "parent": "outer" },
+    { "id": "l_ptr", "kind": "link", "from": "cell", "to": "target", "fromAnchor": "right", "toAnchor": "left", "arrow": true },
+    { "id": "l_ref", "kind": "link", "from": "sibling", "to": "target", "fromAnchor": "bottom", "toAnchor": "top", "arrow": false }
+  ],
+  "keys": [
+    { "id": "root", "t": 0, "x": 40, "y": 20, "a": 1, "s": 1, "focus": true, "z": 0, "st": "panel", "e": "eio" },
+    { "id": "root", "t": 1000, "x": 140, "y": 50, "a": 1, "s": 1.2, "focus": true, "z": 0, "st": "panel" },
+
+    { "id": "row", "t": 0, "x": 10, "y": 10, "a": 1, "s": 1, "focus": true, "z": 1, "st": "row", "e": "lin" },
+    { "id": "row", "t": 1000, "x": 10, "y": 30, "a": 1, "s": 1, "focus": true, "z": 1, "st": "row" },
+
+    { "id": "cell", "t": 0, "x": 12, "y": 10, "a": 1, "s": 1, "focus": true, "z": 2, "st": "focus", "text": "ptr = &x;", "e": "lin" },
+    { "id": "cell", "t": 1000, "x": 12, "y": 10, "a": 1, "s": 1, "focus": true, "z": 2, "st": "focus", "text": "ptr = &x;" },
+
+    { "id": "sibling", "t": 0, "x": 12, "y": 40, "a": 0, "s": 1, "focus": true, "z": 2, "st": "item", "text": "ref = y;", "e": "lin" },
+    { "id": "sibling", "t": 600, "a": 1, "e": "lin" },
+    { "id": "sibling", "t": 1000, "a": 0, "st": "item", "text": "ref = y;" },
+
+    { "id": "outer", "t": 0, "x": 380, "y": 70, "a": 1, "s": 1, "focus": false, "z": 0, "st": "panel", "e": "lin" },
+    { "id": "outer", "t": 1000, "focus": true },
+
+    { "id": "target", "t": 0, "x": 20, "y": 22, "a": 1, "s": 1, "focus": true, "z": 2, "st": "muted", "text": "heap[0]" },
+    { "id": "target", "t": 1000, "st": "focus", "text": "heap[0]" },
+
+    { "id": "l_ptr", "t": 0, "a": 1, "focus": true, "z": 3, "st": "edge", "e": "lin" },
+    { "id": "l_ptr", "t": 1000, "a": 1, "focus": true, "z": 3, "st": "edge" },
+
+    { "id": "l_ref", "t": 0, "a": 0, "focus": true, "z": 3, "st": "edge", "e": "lin" },
+    { "id": "l_ref", "t": 600, "a": 1, "e": "lin" },
+    { "id": "l_ref", "t": 1000, "a": 0, "focus": true, "z": 3, "st": "edge" }
+  ]
+}

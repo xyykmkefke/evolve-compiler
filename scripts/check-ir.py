@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""IR 校验门禁（schema v1.1）。失败即非零退出，遵循「失败即不写入」原则。
+"""IR 校验门禁（schema v1.2，兼容 v1.1）。失败即非零退出，遵循「失败即不写入」原则。
 
 用法：python scripts/check-ir.py <ir.json>
 依赖：Python 标准库，零第三方依赖。
@@ -10,6 +10,14 @@ import sys
 from pathlib import Path
 
 SCHEMA_VERSION = 1
+KINDS = ("text", "rect", "link")
+ANCHORS = ("center", "top", "bottom", "left", "right")
+UNIT_FIELDS = {
+    "text": {"id", "kind", "parent"},
+    "rect": {"id", "kind", "parent"},
+    "link": {"id", "kind", "parent", "from", "to", "fromAnchor", "toAnchor", "arrow"},
+}
+LINK_FORBIDDEN_KEYS = ("x", "y", "s")  # text 由下方统一检查并给出带类型的报错
 
 
 def check(ir: dict) -> list[str]:
@@ -48,19 +56,82 @@ def check(ir: dict) -> list[str]:
     require(len(style_ids) >= 1, "styles 定义表不能为空（v1.1 修复 F3）")
 
     unit_ids = {}
+    unit_list = []
     for u in ir.get("units", []):
         if not isinstance(u, dict):
             errors.append("unit 必须是对象")
             continue
         uid = u.get("id")
+        kind = u.get("kind")
         require(isinstance(uid, str) and uid != "", "unit 缺少合法 id")
         require(uid not in unit_ids, f"重复的 unit id: {uid}")
-        require(u.get("kind") in ("text", "rect"), f"unit {uid} 的 kind 非法")
-        # v1.1：Unit 只保留不可变身份 id/kind，其余属性下沉到 Key
-        require(set(u.keys()) <= {"id", "kind"},
-                f"unit {uid} 含可变属性（v1.1 要求 text/focus/z/st 下沉到 Key）")
+        require(kind in KINDS, f"unit {uid} 的 kind 非法")
+        # v1.1：Unit 只保留不可变身份，其余属性下沉到 Key；
+        # v1.2：新增不可变层级/连接声明字段
+        if kind in UNIT_FIELDS:
+            require(set(u.keys()) <= UNIT_FIELDS[kind],
+                    f"unit {uid} 含非法字段（v1.2 要求可变属性下沉到 Key）")
         if isinstance(uid, str):
-            unit_ids[uid] = u.get("kind")
+            unit_ids[uid] = kind
+            unit_list.append(u)
+
+    # v1.2：parent 引用校验（必须指向存在且非 link 的单元，禁自引用）
+    parent_of = {}
+    for u in unit_list:
+        uid = u["id"]
+        if "parent" not in u:
+            continue
+        p = u["parent"]
+        require(isinstance(p, str) and p != "", f"unit {uid} 的 parent 类型错误")
+        if not isinstance(p, str) or p == "":
+            continue
+        require(p != uid, f"unit {uid} 的 parent 不能指向自身")
+        require(p in unit_ids, f"unit {uid} 的 parent 引用了不存在的 unit: {p}")
+        if p in unit_ids:
+            require(unit_ids[p] != "link",
+                    f"unit {uid} 的 parent 不能指向 link 单元: {p}")
+        if p != uid and p in unit_ids and unit_ids[p] != "link":
+            parent_of[uid] = p
+
+    # v1.2：parent 环检测（DFS/拓扑展开，报出完整环路径）
+    visited = set()
+    for uid in unit_ids:
+        if uid in visited:
+            continue
+        chain = []
+        index = {}
+        cur = uid
+        while cur is not None and cur in parent_of:
+            if cur in index:
+                cycle = chain[index[cur]:] + [cur]
+                errors.append("parent 引用存在环: " + " -> ".join(cycle))
+                break
+            if cur in visited:
+                break
+            index[cur] = len(chain)
+            chain.append(cur)
+            cur = parent_of[cur]
+        visited.update(chain)
+
+    # v1.2：link 端点与锚点/箭头声明校验
+    for u in unit_list:
+        if u["id"] not in unit_ids or unit_ids[u["id"]] != "link":
+            continue
+        uid = u["id"]
+        for f in ("from", "to"):
+            ref = u.get(f)
+            require(isinstance(ref, str) and ref != "", f"link {uid} 缺少合法 {f}")
+            if not isinstance(ref, str) or ref == "":
+                continue
+            require(ref in unit_ids, f"link {uid} 的 {f} 引用了不存在的 unit: {ref}")
+            if ref in unit_ids:
+                require(unit_ids[ref] != "link",
+                        f"link {uid} 的 {f} 不能指向 link 单元: {ref}")
+        for f in ("fromAnchor", "toAnchor"):
+            if f in u:
+                require(u[f] in ANCHORS, f"link {uid} 的 {f} 非法: {u[f]}")
+        if "arrow" in u:
+            require(isinstance(u["arrow"], bool), f"link {uid} 的 arrow 类型错误")
 
     keys_by_unit = {}
     dur = ir.get("dur", 0)
@@ -87,9 +158,13 @@ def check(ir: dict) -> list[str]:
             require(isinstance(k["z"], int), f"key {kid} 的 z 类型错误")
         if "st" in k:
             require(k["st"] in style_ids, f"key {kid} 引用了不存在的样式: {k['st']}")
+        if unit_ids.get(kid) == "link":
+            for f in LINK_FORBIDDEN_KEYS:
+                require(f not in k, f"key {kid} 为 link 单元不应有 {f}")
         if "text" in k:
             require(isinstance(k["text"], str), f"key {kid} 的 text 类型错误")
-            require(unit_ids.get(kid) == "text", f"key {kid} 为 rect 单元不应有 text")
+            require(unit_ids.get(kid) == "text",
+                    f"key {kid} 为 {unit_ids.get(kid)} 单元不应有 text")
         if "e" in k:
             require(k["e"] in ease_ids, f"key {kid} 引用了不存在的缓动: {k['e']}")
         if "hold" in k:

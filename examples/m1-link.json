@@ -1,0 +1,47 @@
+{
+  "v": 1,
+  "w": 640,
+  "h": 240,
+  "fps": 30,
+  "dur": 1000,
+  "ease": [
+    { "id": "lin", "type": "linear" },
+    { "id": "eio", "type": "cubic-bezier", "args": [0.42, 0, 0.58, 1] }
+  ],
+  "styles": [
+    { "id": "panel", "fill": "#30363d", "stroke": "#8b949e", "strokeWidth": 1 },
+    { "id": "item", "fill": "#e6e6e6", "fontFamily": "monospace", "fontSize": 16 },
+    { "id": "focus", "fill": "#79c0ff", "fontFamily": "monospace", "fontSize": 16 },
+    { "id": "edge", "fill": "#58a6ff", "stroke": "#58a6ff", "strokeWidth": 1.5 }
+  ],
+  "units": [
+    { "id": "box", "kind": "rect" },
+    { "id": "label", "kind": "text", "parent": "box" },
+    { "id": "node_text", "kind": "text" },
+    { "id": "node_rect", "kind": "rect" },
+    { "id": "lk_center", "kind": "link", "from": "box", "to": "node_text", "fromAnchor": "center", "toAnchor": "center", "arrow": true },
+    { "id": "lk_top", "kind": "link", "from": "box", "to": "node_rect", "fromAnchor": "top", "toAnchor": "bottom", "arrow": false },
+    { "id": "lk_left", "kind": "link", "from": "node_text", "to": "box", "fromAnchor": "left", "toAnchor": "right", "arrow": true },
+    { "id": "lk_right", "kind": "link", "from": "label", "to": "node_rect", "fromAnchor": "right", "toAnchor": "left", "arrow": true },
+    { "id": "lk_bottom", "kind": "link", "from": "node_rect", "to": "label", "fromAnchor": "bottom", "toAnchor": "top", "arrow": false }
+  ],
+  "keys": [
+    { "id": "box", "t": 0, "x": 40, "y": 40, "a": 1, "s": 1, "focus": true, "z": 0, "st": "panel", "e": "lin" },
+    { "id": "box", "t": 1000, "x": 100, "y": 60, "a": 1, "s": 1.5, "focus": true, "z": 0, "st": "panel" },
+
+    { "id": "label", "t": 0, "x": 2, "y": 2, "a": 1, "s": 1, "focus": true, "z": 2, "st": "focus", "text": "ptr", "e": "lin" },
+    { "id": "label", "t": 1000, "x": 2, "y": 2, "a": 1, "s": 1, "focus": true, "z": 2, "st": "focus", "text": "ptr" },
+
+    { "id": "node_text", "t": 0, "x": 260, "y": 40, "a": 1, "s": 1, "focus": true, "z": 0, "st": "item", "text": "ABCD", "e": "lin" },
+    { "id": "node_text", "t": 1000, "x": 340, "y": 80, "a": 1, "s": 1.5, "focus": true, "z": 0, "st": "item", "text": "ABCD" },
+
+    { "id": "node_rect", "t": 0, "x": 460, "y": 150, "a": 1, "s": 1, "focus": true, "z": 0, "st": "panel", "e": "lin" },
+    { "id": "node_rect", "t": 1000, "x": 400, "y": 120, "a": 1, "s": 2, "focus": true, "z": 0, "st": "panel" },
+
+    { "id": "lk_center", "t": 0, "a": 1, "focus": true, "z": 5, "st": "edge", "e": "lin" },
+    { "id": "lk_top", "t": 0, "a": 1, "focus": true, "z": 5, "st": "edge", "e": "lin" },
+    { "id": "lk_left", "t": 0, "a": 1, "focus": true, "z": 5, "st": "edge", "e": "lin" },
+    { "id": "lk_right", "t": 0, "a": 1, "focus": true, "z": 5, "st": "edge", "e": "lin" },
+    { "id": "lk_bottom", "t": 0, "a": 1, "focus": true, "z": 5, "st": "edge", "e": "lin" }
+  ]
+}

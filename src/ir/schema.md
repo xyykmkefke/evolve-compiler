@@ -1,19 +1,20 @@
-# Keyed Frame Sequence IR · Schema v1.1
+# Keyed Frame Sequence IR · Schema v1.2
 
 > 唯一契约。所有 Adapter 产出符合本 schema 的 JSON；`src/core` 只消费本结构。
 > v1.1 修订（2026-12-24）：依据 `docs/research/无盲区尽调.md` 修复自洽性漏洞（F3 / A2 / A3）。
+> v1.2 兼容修订（2026-12-24）：顶层 `v` 仍为 `1`，新增 `parent` 层级与 `link` 连接单元，落地 ADR-0004；v1.1 已成立的 M0 结论与语义全部保持。
 
 ## 顶层
 
 | 字段 | 类型 | 说明 |
 | --- | --- | --- |
-| `v` | int | schema 版本，当前 `1`（v1.1 为兼容修订） |
+| `v` | int | schema 版本，当前 `1`（v1.2 为兼容修订） |
 | `w`, `h` | int | 画布宽高（px） |
 | `fps` | int | 帧率（导出用） |
 | `dur` | number | 总时长（**ms**） |
 | `ease` | Ease[] | 共享缓动表，`id` 被 `keys[].e` 引用 |
 | `styles` | Style[] | 共享样式表，`id` 被 `keys[].st` 引用（v1.1 新增，修复 F3） |
-| `units` | Unit[] | keyed 实体集合，`id` 稳定 |
+| `units` | Unit[] | keyed 实体集合（含层级与连接单元），`id` 稳定 |
 | `keys` | Key[] | 稀疏关键帧，按 `(id, t)` 组织 |
 
 ## Ease
@@ -25,16 +26,21 @@
 `{ id, fill, fontFamily?, fontSize?, stroke?, strokeWidth? }`
 
 - `fontFamily` 缺省取全局固定字体栈（见 ADR-0002 的确定性约束）；核心不依赖宿主字体。
-- 样式按 `keys[].st` 引用，v1.1 仅支持离散切换；颜色/字号插值列为 M1 决策。
+- 样式按 `keys[].st` 引用，v1.1 仅支持离散切换；v1.2 仍为离散切换（颜色/字号插值推迟 M2，见 ADR-0004）。
 
-## Unit（只保留不可变身份）
+## Unit（只保留不可变身份与拓扑声明）
 
 | 字段 | 类型 | 说明 |
 | --- | --- | --- |
 | `id` | string | 稳定 key，相邻帧同实体必须同 id（唯一） |
-| `kind` | `"text"` \| `"rect"` | 单元类型（1:N / 层级 / 路径列为 ADR-0004 待决） |
+| `kind` | `"text"` \| `"rect"` \| `"link"` | 单元类型（v1.2 新增 `link`；1:N 拓扑重写见表达力边界） |
+| `parent` | string? | 父 Unit.id，必须引用存在且 `kind != "link"` 的单元；禁自引用与环（v1.2 新增） |
+| `from`, `to` | string（仅 `kind="link"`） | 连接起止端点，必须引用存在且 `kind != "link"` 的非空 Unit.id（v1.2 新增） |
+| `fromAnchor`, `toAnchor` | `"center"` \| `"top"` \| `"bottom"` \| `"left"` \| `"right"`（仅 `kind="link"`） | 端点锚点，默认 `center`（v1.2 新增） |
+| `arrow` | bool（仅 `kind="link"`） | 是否绘制箭头，默认 `false`（v1.2 新增） |
 
 > v1.1 将 `text`/`focus`/`z`/`style` 从 Unit 下沉到 Key，使文本变更、焦点迁移、层级变化可随时间表达（修复 F3）。
+> v1.2 的 `parent` / `from` / `to` / `fromAnchor` / `toAnchor` / `arrow` 均为不可变拓扑声明，仍不允许把可变属性放回 Unit。
 
 ## Key（每关键帧的增量属性）
 
@@ -42,15 +48,17 @@
 | --- | --- | --- |
 | `id` | string | 引用的 Unit.id |
 | `t` | number | 时间戳（**ms**），同一 id 内严格递增，落在 `[0, dur]` |
-| `x`, `y` | number? | 位置（px）；缺省继承前帧，首帧缺省取 `0` |
+| `x`, `y` | number? | 位置（px）；子单元相对父单元；缺省继承前帧，首帧缺省取 `0`；**link 禁用** |
 | `a` | number? | **可见性** `[0,1]`：`0→1` 淡入（enter），`1→0` 淡出（exit）。**仅表可见性，不承担压暗**（修复 A2） |
-| `s` | number? | 缩放，默认 `1` |
+| `s` | number? | 缩放，默认 `1`；**link 禁用** |
 | `focus` | bool? | 是否焦点；**压暗唯一由 core 依 focus 推导**（非焦点整体压暗系数），禁止用 `a` 手模拟 |
 | `z` | int? | 绘制层级，默认 `0` |
 | `st` | string? | 引用的 `styles[].id`，离散切换 |
-| `text` | string? | `kind=text` 的文本内容，离散切换（配合 `hold`） |
+| `text` | string? | `kind=text` 的文本内容，离散切换（配合 `hold`）；**link 禁用** |
 | `e` | string? | 引用的 `ease[].id`，作用于**全部连续属性**（x/y/a/s）到下一关键帧 |
 | `hold` | bool? | `true` 表示到下一关键帧对**全属性做 step 切换**，且**优先于 `e`**（修复 A3） |
+
+> `kind="link"` 的 Key 只支持 `a` / `focus` / `z` / `st` / `e` / `hold`（及 `id` / `t`），不得含 `x` / `y` / `s` / `text`；对 `text` / `rect` 规则不变。
 
 ## 语义规则（v1.1 明确）
 
@@ -59,10 +67,31 @@
 3. **enter / exit 边界**：由 `a` 的 `0→正` 与 `正→0` 表达；`1→0→1` 表示"淡出后重现"，与新实体（不同 `id`）语义不同。要区分"消失"与"压暗"用 `focus`，不用 `a`。
 4. **确定性**：`renderFrame(ir, t) → FrameDesc` 为纯函数（输出**纯数据帧描述**，不直接画像素）；`t` 单位 **ms**，导出时 `t = frameIndex * 1000 / fps`。禁 `Date.now` / 随机 / 可变状态。
 
+## 语义规则（v1.2 新增）
+
+5. **父子层级合成**：`renderFrame` 递归合成绝对坐标与有效状态。根 `absX = x, absY = y`；子 `absX = parentAbsX + localX * parentAbsS`，`absY = parentAbsY + localY * parentAbsS`；有效缩放 `effectiveS = 自身 s × 父链 s`（FrameDesc 的 `s` 即有效缩放）。子单元 `x/y` 相对父单元，`parent` 为 `null` 时行为与 v1.1 完全一致。
+6. **焦点与可见性沿父链合成**：有效 `focus = 自身 focus && 全部祖先 focus`；有效 `a = 沿父链 a 的乘积`；`opacity = q(有效 a × (有效 focus ? 1 : DIM_FACTOR))`；`visible = 有效 a > 0`。父单元 `a=0` 时子单元不可见；父单元 `focus=false` 时子单元按 `DIM_FACTOR=0.35` 压暗。压暗仍唯一由 core 依 focus 推导。
+7. **link 求值**：`kind="link"` 的 FrameDesc 项 `x=0, y=0, s=1`、`text=""`，新增 `x1, y1, x2, y2`（端点绝对坐标，按锚点计算）与 `arrow`（bool，默认 false）；其 `a` / `focus` / `opacity` / `visible` 规则同普通单元。`depth = max(from 端点 depth, to 端点 depth)`。
+8. **确定性排序**：`z` 升序 → `depth` 升序 → `id` 字典序。
+9. **FrameDesc 新增字段**：每项新增 `depth`（根 0，逐层 +1；link 取两端点 depth 最大值）、`parent`（`string | null`）；link 项另新增 `x1, y1, x2, y2, arrow`。其余字段（id/kind/a/focus/z/st/text/fill/fontFamily/fontSize/stroke/strokeWidth/opacity/visible）保持原有含义，顶层 `{v,t,w,h,dimFactor,units}` 与 `canonical` 不变。
+
+## 锚点包围盒契约（v1.2）
+
+端点位置由端点 FrameDesc 的已求值几何决定；端点的 `text` 取该端点 FrameDesc 的求值 `text`。
+
+| 端点 `kind` | 包围盒 `(x, y, w, h)` |
+| --- | --- |
+| `rect` | `(x, y, 8 * s, 8 * s)` |
+| `text` | `(x, y, text.length * fontSize * 0.6 * s, fontSize * s)` |
+
+`s` 为端点有效缩放；以字号/缩放估算文本宽度，不读取宿主字形度量（`text.length` 为 JS 字符串长度，确定性）。锚点取：`center = (x+w/2, y+h/2)`、`top = (x+w/2, y)`、`bottom = (x+w/2, y+h)`、`left = (x, y+h/2)`、`right = (x+w, y+h/2)`；`fromAnchor` / `toAnchor` 缺省 `center`。
+
 ## 表达力边界（诚实声明）
 
-- **v1.1 支持**：1:1 keyed 实体的平移、缩放、淡入淡出、焦点压暗、文本/样式离散切换。
-- **尚未支持（M1 决策 ADR-0004 待写）**：1:N 分裂 / N:1 合并、层级容器与 `parentId`、连接线/箭头、旋转与颜色插值、路径形变。表格/代码/内存 Adapter 在 M0–M2 仅使用上述已支持原语。
+- **v1.1（M0 已成立的历史结论）**：仅支持 1:1 keyed 实体的平移、缩放、淡入淡出、焦点压暗、文本/样式离散切换。
+- **v1.2（ADR-0004 决策落地）**：新增 `parent` 层级容器与 `link` 连接线/箭头；仍保持 1:1 keyed 身份模型。
+- **不引入 1:N 拓扑重写**：1:N 分裂 / N:1 合并不在 IR 中设专门算子，改由 **Adapter 侧身份交接**实现（由 Adapter 在分裂/合并处分配或回收稳定 `id`，IR 只表达 enter/update/exit 与连线）。
+- **推迟到 M2**：颜色插值、旋转（以及路径形变）；v1.2 `st` 仍为离散切换。
 
 ## 体积策略
 
