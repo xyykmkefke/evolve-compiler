@@ -2,7 +2,7 @@
 
 > 通用的「过程演进动画」编译器：把任意前后状态序列编译成可交互、零门槛、可嵌入的演示产物。
 
-**状态：M3 通过（S1–S5 全 PASS，34/34 测试）· schema v1.2 · 本地优先 · 产物零第三方运行时依赖**
+**状态：M4 编译器侧通过（V1–V4 全 PASS，47/47 测试；MP4 为条件性承诺）· schema v1.2 · 本地优先 · 产物零第三方运行时依赖**
 
 ---
 
@@ -51,7 +51,7 @@ python scripts/check-artifact.py examples/out/m2-handover.html
 python -m unittest discover -s tests -v                       # M0–M3 全量测试
 ```
 
-Adapter 接入契约见 `docs/adapter-contract.md`；GIF 条件性裁决见 `docs/decisions/0005-gif-backend.md`；M0–M3 实测结论见 `docs/research/M0-结论.md` ~ `M3-结论.md`，验证规格见 `docs/M0-验证.md` ~ `M3-验证.md`。
+Adapter 接入契约见 `docs/adapter-contract.md`；GIF / 视频条件性裁决见 `docs/decisions/0005-gif-backend.md`、`0006-video-export.md`；浏览器侧视频导出演示见 `examples/m4-export-demo.html`；M0–M4 实测结论见 `docs/research/M0-结论.md` ~ `M4-结论.md`，验证规格见 `docs/M0-验证.md` ~ `M4-验证.md`。
 
 ## 开发流程
 
