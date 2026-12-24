@@ -1,0 +1,28 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# Node (若后续引入编译期工具链)
+node_modules/
+dist/
+build/
+
+# 产物与临时
+*.log
+.DS_Store
+Thumbs.db
+*.tmp
+.env
+
+# 测试与覆盖率
+.coverage
+htmlcov/
+.pytest_cache/
+
+# 编辑器
+.vscode/
+.idea/
+*.swp
