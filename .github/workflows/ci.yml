@@ -1,0 +1,90 @@
+name: ci
+
+on:
+  push:
+    branches: [master]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  gates:
+    name: 门禁与测试
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: 环境信息
+        run: |
+          node --version
+          python --version
+
+      - name: IR 校验（5 份合法样例）
+        run: |
+          for f in examples/m0-minimal.json examples/m0-stress.json \
+                   examples/m1-hierarchy.json examples/m1-link.json \
+                   examples/m2-handover.json; do
+            python scripts/check-ir.py "$f"
+          done
+
+      - name: 非法 IR 必须被拒绝（6 例，失败即不写入）
+        run: |
+          failed=0
+          for f in examples/m1-invalid/*.json; do
+            if python scripts/check-ir.py "$f" > /dev/null 2>&1; then
+              echo "::error file=$f::该非法 IR 未被拒绝"
+              failed=1
+            else
+              echo "拒绝: $f"
+            fi
+          done
+          exit $failed
+
+      - name: 构建（HTML + 静态 SVG + SMIL 动画 SVG）
+        run: |
+          for n in m0-minimal m1-hierarchy m1-link m2-handover; do
+            node scripts/build.js "examples/$n.json" examples/out --animated-svg
+          done
+
+      - name: 产物门禁（toy 档）
+        run: |
+          for n in m0-minimal m1-hierarchy m1-link m2-handover; do
+            python scripts/check-artifact.py "examples/out/$n.html" --tier toy
+          done
+
+      - name: 产物门禁（stress 档）
+        run: |
+          d=$(mktemp -d)
+          node scripts/build.js examples/m0-stress.json "$d"
+          python scripts/check-artifact.py "$d/m0-stress.html" --tier stress
+
+      - name: 提交的产物必须由当前内核生成（防手工篡改）
+        run: |
+          if ! git diff --quiet -- examples/out; then
+            echo "::error::examples/out 与当前内核构建结果不一致，产物可能被手工修改"
+            git --no-pager diff --stat -- examples/out
+            exit 1
+          fi
+          echo "产物与内核一致"
+
+      - name: 单元测试（M0–M4 全量）
+        run: python -m unittest discover -s tests -v
+
+      - name: 归档产物（便于直接下载演示）
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: examples-out
+          path: examples/out/
+          if-no-files-found: warn
