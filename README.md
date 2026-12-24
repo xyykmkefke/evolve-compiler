@@ -58,6 +58,10 @@ python -m unittest discover -s tests -v                       # M0–M3 全量�
 
 `examples/out/va-attribution.html` 把一份真实的视觉差异归因报告（visual-assert v1.0.0-rc.1，9 个区域 / 三类归因 / 判定 pass）编译成 3.2 秒的演进动画：差异先以灰色出现，再按 aa → font → drift 逐类落定，焦点随之迁移，最后给出结论。映射规则与数据来源见 [docs/demo-visual-assert-归因动画.md](docs/demo-visual-assert-归因动画.md)。
 
+`examples/out/memory-heap.html` 把一次**真实的 Python 堆快照**（12 个对象 / 2.0 KB，真实 `id()` 地址与 `sys.getsizeof` 字节数）编译成 3.6 秒演进动画：对象先以灰色出现，再按容器层级逐层展开，引用边（共享引用 + 环）逐条画出，焦点收束到最大的 `shared` 对象，最后给出 `heap: 12 objects / 1.96 KB`。映射规则与能力缺口见 [docs/adapter-memory.md](docs/adapter-memory.md)。
+
+`examples/out/protocol-trace.html` 把一段**真实运行的 HTTP 轨迹**（3 条连接 / 6 个请求，含一次 302 重定向、一次 404、一次 433ms 慢响应；真实时间戳、状态码、耗时）编译成 3.5 秒演进动画：连接按行出现，事件沿时间轴逐条点亮，302 跳转边画出，404 触发焦点高亮压暗其余连接，最后给出 `6 events · 3 conns · 1 redirect · 1 error`。数据来源与 sha256、映射规则、能力缺口见 [docs/adapter-protocol.md](docs/adapter-protocol.md)。
+
 真实浏览器验收：`node scripts/browser-verify.mjs`（自动找 Edge/Chrome，零 npm 依赖），结果与证据见 [docs/browser-verification.md](docs/browser-verification.md)；规模与性能上限见 [docs/scale-and-performance.md](docs/scale-and-performance.md)；测试策略见 [docs/test-policy.md](docs/test-policy.md)。
 
 Adapter 接入契约见 `docs/adapter-contract.md`；GIF / 视频条件性裁决见 `docs/decisions/0005-gif-backend.md`、`0006-video-export.md`；浏览器侧视频导出演示见 `examples/m4-export-demo.html`；M0–M4 实测结论见 `docs/research/M0-结论.md` ~ `M4-结论.md`，验证规格见 `docs/M0-验证.md` ~ `M4-验证.md`。

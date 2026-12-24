@@ -22,6 +22,8 @@ jobs:
   gates:
     name: 门禁与测试（${{ matrix.os }}）
     runs-on: ${{ matrix.os }}
+    env:
+      PYTHONIOENCODING: utf-8
     timeout-minutes: 20
     strategy:
       fail-fast: false
@@ -71,14 +73,14 @@ jobs:
       - name: 构建（HTML + 静态 SVG + SMIL 动画 SVG）
         shell: bash
         run: |
-          for n in m0-minimal m1-hierarchy m1-link m2-handover va-attribution; do
+          for n in m0-minimal m1-hierarchy m1-link m2-handover va-attribution memory-heap protocol-trace; do
             node scripts/build.js "examples/$n.json" examples/out --animated-svg
           done
 
       - name: 产物门禁（toy 档）
         shell: bash
         run: |
-          for n in m0-minimal m1-hierarchy m1-link m2-handover va-attribution; do
+          for n in m0-minimal m1-hierarchy m1-link m2-handover va-attribution memory-heap protocol-trace; do
             python scripts/check-artifact.py "examples/out/$n.html" --tier toy
           done
 
@@ -118,6 +120,8 @@ jobs:
   compat:
     name: 引擎兼容（node ${{ matrix.node }}）
     runs-on: ubuntu-latest
+    env:
+      PYTHONIOENCODING: utf-8
     timeout-minutes: 10
     strategy:
       fail-fast: false

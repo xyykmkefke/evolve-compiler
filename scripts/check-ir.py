@@ -9,6 +9,14 @@ import json
 import sys
 from pathlib import Path
 
+# Windows 控制台默认不是 UTF-8（GitHub Actions 的 windows runner 是 charmap），
+# 直接 print 中文会 UnicodeEncodeError 让门禁在 Windows 上假失败。这里强制 UTF-8 输出。
+try:  # pragma: no cover
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    sys.stderr.reconfigure(encoding="utf-8", errors="replace")
+except Exception:  # pragma: no cover
+    pass
+
 SCHEMA_VERSION = 1
 KINDS = ("text", "rect", "link")
 ANCHORS = ("center", "top", "bottom", "left", "right")

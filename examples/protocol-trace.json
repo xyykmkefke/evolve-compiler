@@ -1,0 +1,594 @@
+{
+  "v": 1,
+  "w": 660,
+  "h": 400,
+  "fps": 30,
+  "dur": 3500,
+  "ease": [
+    {
+      "id": "lin",
+      "type": "linear"
+    }
+  ],
+  "styles": [
+    {
+      "id": "hdr",
+      "fill": "#c9d1d9",
+      "fontFamily": "monospace",
+      "fontSize": 13
+    },
+    {
+      "id": "conn",
+      "fill": "#c9d1d9",
+      "fontFamily": "monospace",
+      "fontSize": 12
+    },
+    {
+      "id": "ev",
+      "fill": "#c9d1d9",
+      "fontFamily": "monospace",
+      "fontSize": 10
+    },
+    {
+      "id": "ev_err",
+      "fill": "#ff453a",
+      "fontFamily": "monospace",
+      "fontSize": 10
+    },
+    {
+      "id": "ev_redir",
+      "fill": "#bf5af2",
+      "fontFamily": "monospace",
+      "fontSize": 10
+    },
+    {
+      "id": "conc",
+      "fill": "#58a6ff",
+      "fontFamily": "monospace",
+      "fontSize": 12
+    },
+    {
+      "id": "box_idle",
+      "fill": "rgba(72,79,88,0.35)",
+      "stroke": "#484f58",
+      "strokeWidth": 1
+    },
+    {
+      "id": "box_active",
+      "fill": "rgba(10,132,255,0.28)",
+      "stroke": "#0a84ff",
+      "strokeWidth": 1.5
+    },
+    {
+      "id": "box_redirect",
+      "fill": "rgba(191,90,242,0.30)",
+      "stroke": "#bf5af2",
+      "strokeWidth": 1.5
+    },
+    {
+      "id": "box_error",
+      "fill": "rgba(255,69,58,0.32)",
+      "stroke": "#ff453a",
+      "strokeWidth": 1.5
+    },
+    {
+      "id": "box_closed",
+      "fill": "rgba(48,54,61,0.45)",
+      "stroke": "#30363d",
+      "strokeWidth": 1
+    },
+    {
+      "id": "lk",
+      "fill": "#8b949e"
+    },
+    {
+      "id": "lk_redir",
+      "fill": "#bf5af2"
+    }
+  ],
+  "units": [
+    {
+      "id": "t_hdr",
+      "kind": "text"
+    },
+    {
+      "id": "r_conn1",
+      "kind": "rect"
+    },
+    {
+      "id": "t_conn1",
+      "kind": "text"
+    },
+    {
+      "id": "ev_conn1_a",
+      "kind": "text"
+    },
+    {
+      "id": "lk_conn1_a",
+      "kind": "link",
+      "from": "ev_conn1_a",
+      "to": "r_conn1",
+      "fromAnchor": "left",
+      "toAnchor": "right",
+      "arrow": true
+    },
+    {
+      "id": "ev_conn1_redir",
+      "kind": "text"
+    },
+    {
+      "id": "lk_conn1_redir",
+      "kind": "link",
+      "from": "ev_conn1_redir",
+      "to": "r_conn1",
+      "fromAnchor": "left",
+      "toAnchor": "right",
+      "arrow": true
+    },
+    {
+      "id": "ev_conn1_b",
+      "kind": "text"
+    },
+    {
+      "id": "lk_conn1_b",
+      "kind": "link",
+      "from": "ev_conn1_b",
+      "to": "r_conn1",
+      "fromAnchor": "left",
+      "toAnchor": "right",
+      "arrow": true
+    },
+    {
+      "id": "ev_conn1_health",
+      "kind": "text"
+    },
+    {
+      "id": "lk_conn1_health",
+      "kind": "link",
+      "from": "ev_conn1_health",
+      "to": "r_conn1",
+      "fromAnchor": "left",
+      "toAnchor": "right",
+      "arrow": true
+    },
+    {
+      "id": "r_conn2",
+      "kind": "rect"
+    },
+    {
+      "id": "t_conn2",
+      "kind": "text"
+    },
+    {
+      "id": "ev_conn2_missing",
+      "kind": "text"
+    },
+    {
+      "id": "lk_conn2_missing",
+      "kind": "link",
+      "from": "ev_conn2_missing",
+      "to": "r_conn2",
+      "fromAnchor": "left",
+      "toAnchor": "right",
+      "arrow": true
+    },
+    {
+      "id": "r_conn3",
+      "kind": "rect"
+    },
+    {
+      "id": "t_conn3",
+      "kind": "text"
+    },
+    {
+      "id": "ev_conn3_slow",
+      "kind": "text"
+    },
+    {
+      "id": "lk_conn3_slow",
+      "kind": "link",
+      "from": "ev_conn3_slow",
+      "to": "r_conn3",
+      "fromAnchor": "left",
+      "toAnchor": "right",
+      "arrow": true
+    },
+    {
+      "id": "lk_jump",
+      "kind": "link",
+      "from": "ev_conn1_redir",
+      "to": "ev_conn1_b",
+      "fromAnchor": "bottom",
+      "toAnchor": "top",
+      "arrow": true
+    },
+    {
+      "id": "t_conc",
+      "kind": "text"
+    }
+  ],
+  "keys": [
+    {
+      "id": "t_hdr",
+      "t": 0,
+      "x": 18,
+      "y": 14,
+      "a": 1,
+      "s": 1,
+      "focus": true,
+      "z": 5,
+      "st": "hdr",
+      "text": "protocol trace · HTTP/1.1 · 6 requests / 3 conns"
+    },
+    {
+      "id": "r_conn1",
+      "t": 0,
+      "x": 18,
+      "y": 54,
+      "w": 150,
+      "h": 46,
+      "a": 1,
+      "s": 1,
+      "focus": true,
+      "z": 1,
+      "st": "box_idle"
+    },
+    {
+      "id": "r_conn1",
+      "t": 200,
+      "st": "box_active"
+    },
+    {
+      "id": "r_conn1",
+      "t": 475,
+      "st": "box_redirect"
+    },
+    {
+      "id": "r_conn1",
+      "t": 655,
+      "st": "box_active"
+    },
+    {
+      "id": "r_conn1",
+      "t": 1015,
+      "focus": false
+    },
+    {
+      "id": "r_conn1",
+      "t": 1235,
+      "st": "box_closed"
+    },
+    {
+      "id": "r_conn1",
+      "t": 1615,
+      "focus": true
+    },
+    {
+      "id": "t_conn1",
+      "t": 0,
+      "x": 28,
+      "y": 74,
+      "a": 1,
+      "s": 1,
+      "focus": true,
+      "z": 4,
+      "st": "conn",
+      "text": "conn#1"
+    },
+    {
+      "id": "t_conn1",
+      "t": 1015,
+      "focus": false
+    },
+    {
+      "id": "t_conn1",
+      "t": 1615,
+      "focus": true
+    },
+    {
+      "id": "ev_conn1_a",
+      "t": 295,
+      "x": 194,
+      "y": 108,
+      "a": 0,
+      "s": 1,
+      "focus": true,
+      "z": 6,
+      "st": "ev",
+      "text": "GET /a 200 14ms"
+    },
+    {
+      "id": "ev_conn1_a",
+      "t": 415,
+      "a": 1
+    },
+    {
+      "id": "lk_conn1_a",
+      "t": 295,
+      "a": 0,
+      "focus": true,
+      "z": 2,
+      "st": "lk"
+    },
+    {
+      "id": "lk_conn1_a",
+      "t": 415,
+      "a": 1
+    },
+    {
+      "id": "ev_conn1_redir",
+      "t": 475,
+      "x": 221,
+      "y": 128,
+      "a": 0,
+      "s": 1,
+      "focus": true,
+      "z": 6,
+      "st": "ev_redir",
+      "text": "GET /redir 302 1ms"
+    },
+    {
+      "id": "ev_conn1_redir",
+      "t": 595,
+      "a": 1
+    },
+    {
+      "id": "lk_conn1_redir",
+      "t": 475,
+      "a": 0,
+      "focus": true,
+      "z": 2,
+      "st": "lk"
+    },
+    {
+      "id": "lk_conn1_redir",
+      "t": 595,
+      "a": 1
+    },
+    {
+      "id": "ev_conn1_b",
+      "t": 655,
+      "x": 288,
+      "y": 108,
+      "a": 0,
+      "s": 1,
+      "focus": true,
+      "z": 6,
+      "st": "ev",
+      "text": "GET /b 200 1ms"
+    },
+    {
+      "id": "ev_conn1_b",
+      "t": 775,
+      "a": 1
+    },
+    {
+      "id": "lk_conn1_b",
+      "t": 655,
+      "a": 0,
+      "focus": true,
+      "z": 2,
+      "st": "lk"
+    },
+    {
+      "id": "lk_conn1_b",
+      "t": 775,
+      "a": 1
+    },
+    {
+      "id": "ev_conn1_health",
+      "t": 835,
+      "x": 345,
+      "y": 128,
+      "a": 0,
+      "s": 1,
+      "focus": true,
+      "z": 6,
+      "st": "ev",
+      "text": "GET /health 200 1ms"
+    },
+    {
+      "id": "ev_conn1_health",
+      "t": 955,
+      "a": 1
+    },
+    {
+      "id": "lk_conn1_health",
+      "t": 835,
+      "a": 0,
+      "focus": true,
+      "z": 2,
+      "st": "lk"
+    },
+    {
+      "id": "lk_conn1_health",
+      "t": 955,
+      "a": 1
+    },
+    {
+      "id": "r_conn2",
+      "t": 0,
+      "x": 18,
+      "y": 152,
+      "w": 150,
+      "h": 46,
+      "a": 1,
+      "s": 1,
+      "focus": true,
+      "z": 1,
+      "st": "box_idle"
+    },
+    {
+      "id": "r_conn2",
+      "t": 319,
+      "st": "box_active"
+    },
+    {
+      "id": "r_conn2",
+      "t": 1015,
+      "st": "box_error"
+    },
+    {
+      "id": "r_conn2",
+      "t": 1750,
+      "st": "box_closed"
+    },
+    {
+      "id": "t_conn2",
+      "t": 0,
+      "x": 28,
+      "y": 172,
+      "a": 1,
+      "s": 1,
+      "focus": true,
+      "z": 4,
+      "st": "conn",
+      "text": "conn#2"
+    },
+    {
+      "id": "ev_conn2_missing",
+      "t": 1015,
+      "x": 303,
+      "y": 206,
+      "a": 0,
+      "s": 1,
+      "focus": true,
+      "z": 6,
+      "st": "ev_err",
+      "text": "GET /missing 404 3ms"
+    },
+    {
+      "id": "ev_conn2_missing",
+      "t": 1135,
+      "a": 1
+    },
+    {
+      "id": "lk_conn2_missing",
+      "t": 1015,
+      "a": 0,
+      "focus": true,
+      "z": 2,
+      "st": "lk"
+    },
+    {
+      "id": "lk_conn2_missing",
+      "t": 1135,
+      "a": 1
+    },
+    {
+      "id": "r_conn3",
+      "t": 0,
+      "x": 18,
+      "y": 250,
+      "w": 150,
+      "h": 46,
+      "a": 1,
+      "s": 1,
+      "focus": true,
+      "z": 1,
+      "st": "box_idle"
+    },
+    {
+      "id": "r_conn3",
+      "t": 339,
+      "st": "box_active"
+    },
+    {
+      "id": "r_conn3",
+      "t": 1015,
+      "focus": false
+    },
+    {
+      "id": "r_conn3",
+      "t": 1615,
+      "focus": true
+    },
+    {
+      "id": "r_conn3",
+      "t": 3350,
+      "st": "box_closed"
+    },
+    {
+      "id": "t_conn3",
+      "t": 0,
+      "x": 28,
+      "y": 270,
+      "a": 1,
+      "s": 1,
+      "focus": true,
+      "z": 4,
+      "st": "conn",
+      "text": "conn#3"
+    },
+    {
+      "id": "t_conn3",
+      "t": 1015,
+      "focus": false
+    },
+    {
+      "id": "t_conn3",
+      "t": 1615,
+      "focus": true
+    },
+    {
+      "id": "ev_conn3_slow",
+      "t": 3200,
+      "x": 534,
+      "y": 304,
+      "a": 0,
+      "s": 1,
+      "focus": true,
+      "z": 6,
+      "st": "ev",
+      "text": "GET /slow 200 433ms"
+    },
+    {
+      "id": "ev_conn3_slow",
+      "t": 3320,
+      "a": 1
+    },
+    {
+      "id": "lk_conn3_slow",
+      "t": 3200,
+      "a": 0,
+      "focus": true,
+      "z": 2,
+      "st": "lk"
+    },
+    {
+      "id": "lk_conn3_slow",
+      "t": 3320,
+      "a": 1
+    },
+    {
+      "id": "lk_jump",
+      "t": 655,
+      "a": 0,
+      "focus": true,
+      "z": 3,
+      "st": "lk_redir"
+    },
+    {
+      "id": "lk_jump",
+      "t": 775,
+      "a": 1
+    },
+    {
+      "id": "t_conc",
+      "t": 3280,
+      "x": 18,
+      "y": 372,
+      "a": 0,
+      "s": 1,
+      "focus": true,
+      "z": 6,
+      "st": "conc",
+      "text": "6 events · 3 conns · 1 redirect · 1 error"
+    },
+    {
+      "id": "t_conc",
+      "t": 3440,
+      "a": 1
+    }
+  ]
+}

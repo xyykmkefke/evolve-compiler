@@ -9,6 +9,14 @@ import re
 import sys
 from pathlib import Path
 
+# Windows 控制台默认不是 UTF-8（GitHub Actions 的 windows runner 是 charmap），
+# 直接 print 中文会 UnicodeEncodeError 让门禁在 Windows 上假失败。这里强制 UTF-8 输出。
+try:  # pragma: no cover
+    sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    sys.stderr.reconfigure(encoding="utf-8", errors="replace")
+except Exception:  # pragma: no cover
+    pass
+
 # 分档预算（M0 依据 无盲区尽调.md A6 修订：不再是单一硬阈值）
 BUDGET = {
     "toy":    {"raw": 30 * 1024, "gzip": 9 * 1024},
