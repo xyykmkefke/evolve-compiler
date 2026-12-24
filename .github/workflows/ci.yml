@@ -53,13 +53,13 @@ jobs:
 
       - name: 构建（HTML + 静态 SVG + SMIL 动画 SVG）
         run: |
-          for n in m0-minimal m1-hierarchy m1-link m2-handover; do
+          for n in m0-minimal m1-hierarchy m1-link m2-handover va-attribution; do
             node scripts/build.js "examples/$n.json" examples/out --animated-svg
           done
 
       - name: 产物门禁（toy 档）
         run: |
-          for n in m0-minimal m1-hierarchy m1-link m2-handover; do
+          for n in m0-minimal m1-hierarchy m1-link m2-handover va-attribution; do
             python scripts/check-artifact.py "examples/out/$n.html" --tier toy
           done
 

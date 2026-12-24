@@ -1,0 +1,522 @@
+<!doctype html><meta charset="utf-8">
+<script>
+/* evolve-compiler · 确定性帧内核（唯一真相源）
+ * renderFrame(ir, t) -> FrameDesc（纯数据，不画像素）
+ * 契约见 src/ir/schema.md v1.2 与 ADR-0002 / ADR-0004。
+ * 纯函数：无 Date.now / 随机 / 可变状态 / 绘图 API。
+ * 同一份文件用于构建期与嵌入产物，消除双实现分叉。
+ */
+(function (root, factory) {
+  var api = factory();
+  root.EvolveCore = api;
+  if (typeof module === 'object' && module.exports) module.exports = api;
+})(typeof globalThis !== 'undefined' ? globalThis : this, function () {
+  'use strict';
+
+  var DIM_FACTOR = 0.35;   // 非焦点压暗系数（由 core 依 focus 唯一推导）
+  var PRECISION = 4;       // 定点量化，消除跨引擎浮点抖动
+
+  function q(v) {
+    var p = Math.pow(10, PRECISION);
+    return Math.round(v * p) / p;
+  }
+
+  // cubic-bezier(x1,y1,x2,y2) 在 u∈[0,1] 的 y 值求解：Newton-Raphson + 二分兜底
+  function bezier(args, u) {
+    if (!args || args.length !== 4) return u;
+    var x1 = args[0], y1 = args[1], x2 = args[2], y2 = args[3];
+    if (x1 === y1 && x2 === y2) return u;
+    function cx(t) { return 3 * (1 - t) * (1 - t) * t * x1 + 3 * (1 - t) * t * t * x2 + t * t * t; }
+    function cy(t) { return 3 * (1 - t) * (1 - t) * t * y1 + 3 * (1 - t) * t * t * y2 + t * t * t; }
+    function dx(t) { return 3 * (1 - t) * (1 - t) * x1 + 6 * (1 - t) * t * (x2 - x1) + 3 * t * t * (1 - x2); }
+    var t = u;
+    for (var i = 0; i < 8; i++) {
+      var err = cx(t) - u;
+      if (Math.abs(err) < 1e-6) break;
+      var d = dx(t);
+      if (Math.abs(d) < 1e-6) break;
+      t -= err / d;
+      if (t < 0 || t > 1) break;
+    }
+    if (t < 0 || t > 1 || Math.abs(cx(t) - u) > 1e-5) {
+      var lo = 0, hi = 1;
+      t = u;
+      for (var j = 0; j < 24; j++) {
+        t = (lo + hi) / 2;
+        if (cx(t) < u) lo = t; else hi = t;
+      }
+    }
+    return cy(t);
+  }
+
+  function easeValue(easeTable, id, u) {
+    if (!id) return u;
+    var e = easeTable[id];
+    if (!e) return u;
+    if (e.type === 'step') return 0;
+    if (e.type === 'linear') return u;
+    if (e.type === 'cubic-bezier') return bezier(e.args, u);
+    return u;
+  }
+
+  var DEFAULTS = { x: 0, y: 0, a: 1, s: 1, focus: true, z: 0, st: null, text: '' };
+  var CONTINUOUS = ['x', 'y', 'a', 's'];
+  var DISCRETE = ['focus', 'z', 'st', 'text'];
+
+  // 按 (id, t) 分组并排序
+  function indexKeys(keys) {
+    var byId = Object.create(null);
+    for (var i = 0; i < keys.length; i++) {
+      var k = keys[i];
+      (byId[k.id] || (byId[k.id] = [])).push(k);
+    }
+    for (var id in byId) {
+      if (Object.prototype.hasOwnProperty.call(byId, id)) {
+        byId[id].sort(function (a, b) { return a.t - b.t; });
+      }
+    }
+    return byId;
+  }
+
+  // 稀疏继承：把每个关键帧补全为该 id 的完整状态
+  // defaultSt 由 ir.styles[0].id 提供（schema v1.1：首帧 st 缺省取首样式）
+  function resolveKeys(sequence, defaultSt) {
+    var prev = Object.assign({}, DEFAULTS, { st: defaultSt });
+    var out = [];
+    for (var i = 0; i < sequence.length; i++) {
+      var k = sequence[i];
+      var cur = Object.assign({}, prev);
+      for (var p in DEFAULTS) {
+        if (Object.prototype.hasOwnProperty.call(k, p)) cur[p] = k[p];
+      }
+      cur.id = k.id;
+      cur.t = k.t;
+      cur.e = k.e || null;
+      cur.hold = k.hold === true;
+      out.push(cur);
+      prev = cur;
+    }
+    return out;
+  }
+
+  // 求某 id 在时刻 t 的完整状态
+  function evalUnit(resolved, t, easeTable) {
+    if (resolved.length === 0) return null;
+    if (t <= resolved[0].t) return resolved[0];          // hold-before
+    var last = resolved[resolved.length - 1];
+    if (t >= last.t) return last;                          // hold-after
+    var lo = 0, hi = resolved.length - 1;
+    while (lo + 1 < hi) {
+      var mid = (lo + hi) >> 1;
+      if (resolved[mid].t <= t) lo = mid; else hi = mid;
+    }
+    var k0 = resolved[lo], k1 = resolved[hi];
+    var span = k1.t - k0.t;
+    var u = span > 0 ? (t - k0.t) / span : 0;
+    var eased = (k0.hold) ? 0 : easeValue(easeTable, k0.e, u);
+    var state = { t: q(t), id: k0.id, kind: k0.kind };
+    for (var i = 0; i < CONTINUOUS.length; i++) {
+      var p = CONTINUOUS[i];
+      state[p] = q(k0[p] + (k1[p] - k0[p]) * eased);
+    }
+    for (var j = 0; j < DISCRETE.length; j++) {
+      var d = DISCRETE[j];
+      state[d] = k0.hold ? k0[d] : (u < 1 ? k0[d] : k1[d]);
+    }
+    state.e = k0.e;
+    state.hold = k0.hold;
+    return state;
+  }
+
+  function byIdTable(arr) {
+    var tbl = Object.create(null);
+    if (!Array.isArray(arr)) return tbl;
+    for (var i = 0; i < arr.length; i++) {
+      if (arr[i] && typeof arr[i].id === 'string') tbl[arr[i].id] = arr[i];
+    }
+    return tbl;
+  }
+
+  // 锚点包围盒（v1.2）：rect (x, y, 8*s, 8*s)；
+  // text (x, y, text.length * fontSize * 0.6 * s, fontSize * s)。
+  // 以字号/缩放计算，center 取中点，top/bottom/left/right 取对应边中点。
+  function anchorPoint(u, anchor) {
+    var w = u.kind === 'rect'
+      ? 8 * u.s
+      : u.text.length * u.fontSize * 0.6 * u.s;
+    var h = u.kind === 'rect' ? 8 * u.s : u.fontSize * u.s;
+    var x = u.x, y = u.y;
+    if (anchor === 'top') return { x: q(x + w / 2), y: q(y) };
+    if (anchor === 'bottom') return { x: q(x + w / 2), y: q(y + h) };
+    if (anchor === 'left') return { x: q(x), y: q(y + h / 2) };
+    if (anchor === 'right') return { x: q(x + w), y: q(y + h / 2) };
+    return { x: q(x + w / 2), y: q(y + h / 2) }; // center（含缺省兜底）
+  }
+
+  function renderFrame(ir, t) {
+    var easeTable = byIdTable(ir.ease);
+    var styleTable = byIdTable(ir.styles);
+    var defaultSt = (Array.isArray(ir.styles) && ir.styles.length > 0 &&
+      ir.styles[0] && typeof ir.styles[0].id === 'string') ? ir.styles[0].id : null;
+    var units = ir.units || [];
+    var unitTable = byIdTable(units);
+    var byId = indexKeys(ir.keys || []);
+    var resolved = Object.create(null);
+    for (var i = 0; i < units.length; i++) {
+      resolved[units[i].id] = resolveKeys(byId[units[i].id] || [], defaultSt);
+    }
+    var items = Object.create(null);
+    var states = Object.create(null);
+    var out = [];
+    for (var j = 0; j < units.length; j++) {
+      var u = units[j];
+      var st = evalUnit(resolved[u.id], t, easeTable);
+      if (!st) continue;
+      var style = styleTable[st.st] || {};
+      var isLink = u.kind === 'link';
+      var item = {
+        id: st.id,
+        kind: u.kind,
+        x: isLink ? 0 : q(st.x),
+        y: isLink ? 0 : q(st.y),
+        a: q(st.a),
+        s: isLink ? 1 : q(st.s),
+        focus: st.focus !== false,
+        z: st.z,
+        st: st.st,
+        text: u.kind === 'text' ? st.text : '',
+        fill: style.fill || '#ffffff',
+        fontFamily: style.fontFamily || 'monospace',
+        fontSize: style.fontSize || 16,
+        stroke: style.stroke || null,
+        strokeWidth: style.strokeWidth || 0,
+        // 压暗唯一由 core 依 focus 推导，发射器不得自行解释
+        opacity: 0,
+        visible: false,
+        depth: 0,
+        parent: typeof u.parent === 'string' ? u.parent : null
+      };
+      if (isLink) {
+        item.x1 = 0;
+        item.y1 = 0;
+        item.x2 = 0;
+        item.y2 = 0;
+        item.arrow = u.arrow === true;
+      }
+      items[st.id] = item;
+      states[st.id] = st;
+      out.push(item);
+    }
+
+    // 递归合成父链：绝对坐标、有效缩放、有效 a、有效 focus、深度
+    var composed = Object.create(null);
+    function compose(id, seen) {
+      if (composed[id]) return composed[id];
+      var st = states[id];
+      if (!st) return null;
+      seen = seen || Object.create(null);
+      if (seen[id]) return null; // 防御非法环（由 check-ir.py 拒绝）
+      seen[id] = true;
+      var parentId = items[id].parent;
+      var p = (parentId && parentId !== id && items[parentId])
+        ? compose(parentId, seen) : null;
+      var ownX = q(st.x), ownY = q(st.y), ownS = q(st.s), ownA = q(st.a);
+      var ownFocus = st.focus !== false;
+      var res;
+      if (p) {
+        res = {
+          absX: q(p.absX + ownX * p.effS),
+          absY: q(p.absY + ownY * p.effS),
+          effS: q(p.effS * ownS),
+          effA: q(p.effA * ownA),
+          effFocus: p.effFocus && ownFocus,
+          depth: p.depth + 1
+        };
+      } else {
+        res = {
+          absX: ownX,
+          absY: ownY,
+          effS: ownS,
+          effA: ownA,
+          effFocus: ownFocus,
+          depth: 0
+        };
+      }
+      composed[id] = res;
+      return res;
+    }
+
+    // 先合成并落定普通单元，供 link 端点按已求值的 FrameDesc 计算包围盒
+    for (var c = 0; c < out.length; c++) {
+      if (out[c].kind === 'link') continue;
+      var cc = compose(out[c].id);
+      if (!cc) continue;
+      out[c].x = cc.absX;
+      out[c].y = cc.absY;
+      out[c].s = cc.effS;
+      out[c].a = cc.effA;
+      out[c].focus = cc.effFocus;
+      out[c].depth = cc.depth;
+      out[c].opacity = q(cc.effA * (cc.effFocus ? 1 : DIM_FACTOR));
+      out[c].visible = cc.effA > 0;
+    }
+
+    for (var l = 0; l < out.length; l++) {
+      var link = out[l];
+      if (link.kind !== 'link') continue;
+      var def = unitTable[link.id] || {};
+      var from = items[def.from] || null;
+      var to = items[def.to] || null;
+      var p1 = from ? anchorPoint(from, def.fromAnchor || 'center') : { x: 0, y: 0 };
+      var p2 = to ? anchorPoint(to, def.toAnchor || 'center') : { x: 0, y: 0 };
+      link.x1 = p1.x; link.y1 = p1.y;
+      link.x2 = p2.x; link.y2 = p2.y;
+      var cFrom = from ? compose(from.id) : null;
+      var cTo = to ? compose(to.id) : null;
+      var lc = compose(link.id);
+      link.depth = Math.max(cFrom ? cFrom.depth : 0, cTo ? cTo.depth : 0);
+      link.a = lc ? lc.effA : link.a;
+      link.focus = lc ? lc.effFocus : link.focus;
+      link.opacity = q(link.a * (link.focus ? 1 : DIM_FACTOR));
+      link.visible = link.a > 0;
+    }
+
+    // 确定性排序：z 升序 → depth 升序 → id 字典序
+    out.sort(function (a, b) {
+      if (a.z !== b.z) return a.z - b.z;
+      if (a.depth !== b.depth) return a.depth - b.depth;
+      return a.id < b.id ? -1 : (a.id > b.id ? 1 : 0);
+    });
+    return {
+      v: ir.v,
+      t: q(t),
+      w: ir.w,
+      h: ir.h,
+      dimFactor: DIM_FACTOR,
+      units: out
+    };
+  }
+
+  // 规范化序列化（用于哈希 / golden 比对）
+  function canonical(frame) {
+    return JSON.stringify(frame);
+  }
+
+  return {
+    renderFrame: renderFrame,
+    canonical: canonical,
+    DIM_FACTOR: DIM_FACTOR
+  };
+});
+
+</script>
+<script>
+/* evolve-compiler · 薄发射器（消费同一 FrameDesc，不解释 IR、不求帧）
+ * paintCanvas / paintSVG 共享 drawList(frame)，保证零重复求帧（ADR-0002 / F4）。
+ * schema v1.2：透传 depth/parent/x1/y1/x2/y2/arrow，并一致绘制 link。
+ */
+(function (root, factory) {
+  var api = factory();
+  root.EvolvePaint = api;
+  if (typeof module === 'object' && module.exports) module.exports = api;
+})(typeof globalThis !== 'undefined' ? globalThis : this, function () {
+  'use strict';
+
+  // 从 FrameDesc 派生规范化绘制指令（唯一映射，两后端共用）
+  function drawList(frame) {
+    var out = [];
+    for (var i = 0; i < frame.units.length; i++) {
+      var u = frame.units[i];
+      if (!u.visible || u.opacity <= 0) continue;
+      out.push({
+        kind: u.kind,
+        depth: u.depth,
+        parent: u.parent,
+        x: u.x, y: u.y, s: u.s,
+        opacity: u.opacity,
+        fill: u.fill,
+        fontFamily: u.fontFamily,
+        fontSize: u.fontSize,
+        stroke: u.stroke,
+        strokeWidth: u.strokeWidth,
+        text: u.text,
+        x1: u.x1,
+        y1: u.y1,
+        x2: u.x2,
+        y2: u.y2,
+        arrow: u.arrow
+      });
+    }
+    return out;
+  }
+
+  // 两后端共享的绘制几何与描边判定（保证同一 FrameDesc 语义等价）
+  function hasStroke(d) {
+    return !!d.stroke && d.strokeWidth > 0;
+  }
+
+  function scaledFontSize(d) {
+    return d.fontSize * d.s;
+  }
+
+  function rectSize(d) {
+    return 8 * d.s;
+  }
+
+  // link 的颜色与线宽：stroke 优先、否则用 fill；线宽缺省 1
+  function linkColor(d) {
+    return d.stroke || d.fill;
+  }
+
+  function linkWidth(d) {
+    return d.strokeWidth || 1;
+  }
+
+  function q4(v) {
+    return Math.round(v * 10000) / 10000;
+  }
+
+  // 两后端共享的箭头翼点几何（以终点为顶点，返回两条短线/三角形另两点）
+  function arrowWings(d) {
+    var ang = Math.atan2(d.y2 - d.y1, d.x2 - d.x1);
+    var len = Math.max(6, linkWidth(d) * 3);
+    var spread = 0.45;
+    return [
+      [q4(d.x2 - len * Math.cos(ang - spread)), q4(d.y2 - len * Math.sin(ang - spread))],
+      [q4(d.x2 - len * Math.cos(ang + spread)), q4(d.y2 - len * Math.sin(ang + spread))]
+    ];
+  }
+
+  function paintCanvas(ctx, frame) {
+    ctx.clearRect(0, 0, frame.w, frame.h);
+    var list = drawList(frame);
+    for (var i = 0; i < list.length; i++) {
+      var d = list[i];
+      ctx.save();
+      ctx.globalAlpha = d.opacity;
+      ctx.fillStyle = d.fill;
+      var stroke = hasStroke(d);
+      if (stroke) {
+        ctx.strokeStyle = d.stroke;
+        ctx.lineWidth = d.strokeWidth;
+      }
+      if (d.kind === 'text') {
+        ctx.font = scaledFontSize(d) + 'px ' + d.fontFamily;
+        ctx.textBaseline = 'top';
+        ctx.fillText(d.text, d.x, d.y);
+        if (stroke) ctx.strokeText(d.text, d.x, d.y);
+      } else if (d.kind === 'rect') {
+        var size = rectSize(d);
+        ctx.fillRect(d.x, d.y, size, size);
+        if (stroke) ctx.strokeRect(d.x, d.y, size, size);
+      } else if (d.kind === 'link') {
+        ctx.strokeStyle = linkColor(d);
+        ctx.lineWidth = linkWidth(d);
+        ctx.beginPath();
+        ctx.moveTo(d.x1, d.y1);
+        ctx.lineTo(d.x2, d.y2);
+        if (d.arrow) {
+          var wings = arrowWings(d);
+          ctx.moveTo(wings[0][0], wings[0][1]);
+          ctx.lineTo(d.x2, d.y2);
+          ctx.moveTo(wings[1][0], wings[1][1]);
+          ctx.lineTo(d.x2, d.y2);
+        }
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+  }
+
+  function esc(s) {
+    return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+
+  function paintSVG(frame) {
+    var list = drawList(frame);
+    // 深色底板与 HTML canvas 的 CSS 背景 #0d1117 一致，保证独立 SVG 可读
+    var parts = ['<svg xmlns="http://www.w3.org/2000/svg" width="' + frame.w +
+      '" height="' + frame.h + '" viewBox="0 0 ' + frame.w + ' ' + frame.h + '">',
+      '<rect x="0" y="0" width="' + frame.w + '" height="' + frame.h +
+      '" fill="#0d1117"/>'];
+    for (var i = 0; i < list.length; i++) {
+      var d = list[i];
+      var stroke = hasStroke(d);
+      var strokeAttrs = stroke
+        ? ' stroke="' + esc(d.stroke) + '" stroke-width="' + d.strokeWidth +
+          '" stroke-opacity="' + d.opacity + '"'
+        : '';
+      if (d.kind === 'text') {
+        var fs = scaledFontSize(d);
+        parts.push('<text x="' + d.x + '" y="' + (d.y + fs) +
+          '" fill="' + esc(d.fill) + '" fill-opacity="' + d.opacity +
+          '" font-family="' + esc(d.fontFamily) + '" font-size="' + fs + '"' +
+          strokeAttrs + '>' + esc(d.text) + '</text>');
+      } else if (d.kind === 'rect') {
+        var size = rectSize(d);
+        parts.push('<rect x="' + d.x + '" y="' + d.y + '" width="' + size +
+          '" height="' + size + '" fill="' + esc(d.fill) +
+          '" fill-opacity="' + d.opacity + '"' + strokeAttrs + '/>');
+      } else if (d.kind === 'link') {
+        var color = linkColor(d);
+        var lw = linkWidth(d);
+        parts.push('<line x1="' + d.x1 + '" y1="' + d.y1 + '" x2="' + d.x2 +
+          '" y2="' + d.y2 + '" stroke="' + esc(color) + '" stroke-width="' + lw +
+          '" stroke-opacity="' + d.opacity + '" fill="none"/>');
+        if (d.arrow) {
+          var w = arrowWings(d);
+          parts.push('<polygon points="' + d.x2 + ',' + d.y2 + ' ' +
+            w[0][0] + ',' + w[0][1] + ' ' + w[1][0] + ',' + w[1][1] +
+            '" fill="' + esc(color) + '" fill-opacity="' + d.opacity + '"/>');
+        }
+      }
+    }
+    parts.push('</svg>');
+    return parts.join('');
+  }
+
+  return { drawList: drawList, paintCanvas: paintCanvas, paintSVG: paintSVG };
+});
+
+</script>
+<script>
+
+(function(){
+  var ir = {"v":1,"w":640,"h":380,"fps":30,"dur":3200,"ease":[{"id":"lin","type":"linear"}],"styles":[{"id":"pending","fill":"#484f58","fontFamily":"monospace","fontSize":12},{"id":"aa","fill":"#bf5af2","fontFamily":"monospace","fontSize":12},{"id":"font","fill":"#0a84ff","fontFamily":"monospace","fontSize":12},{"id":"drift","fill":"#30d158","fontFamily":"monospace","fontSize":12},{"id":"title","fill":"#c9d1d9","fontFamily":"monospace","fontSize":15},{"id":"stat","fill":"#8b949e","fontFamily":"monospace","fontSize":13},{"id":"pass","fill":"#30d158","fontFamily":"monospace","fontSize":14}],"units":[{"id":"t_title","kind":"text"},{"id":"t_stat","kind":"text"},{"id":"t_verdict","kind":"text"},{"id":"r0_c0","kind":"rect"},{"id":"r0_c1","kind":"rect"},{"id":"r0_c2","kind":"rect"},{"id":"r0_c3","kind":"rect"},{"id":"r1_c0","kind":"rect"},{"id":"r1_c1","kind":"rect"},{"id":"r1_c2","kind":"rect"},{"id":"r1_c3","kind":"rect"},{"id":"r2_c0","kind":"rect"},{"id":"r3_c0","kind":"rect"},{"id":"r4_c0","kind":"rect"},{"id":"r5_c0","kind":"rect"},{"id":"r6_c0","kind":"rect"},{"id":"r7_c0","kind":"rect"},{"id":"r8_c0","kind":"rect"},{"id":"lbl_aa","kind":"text"},{"id":"lbl_font","kind":"text"},{"id":"lbl_drift","kind":"text"}],"keys":[{"id":"t_title","t":0,"x":40,"y":24,"a":0,"s":1,"focus":true,"z":4,"st":"title","text":"visual-assert · 归因过程","e":"lin"},{"id":"t_title","t":260,"a":1,"st":"title","text":"visual-assert · 归因过程"},{"id":"t_stat","t":300,"x":40,"y":284,"a":0,"s":1,"focus":true,"z":4,"st":"stat","text":"aa 0  font 0  drift 0","e":"lin"},{"id":"t_stat","t":560,"a":1,"st":"stat","text":"aa 0  font 0  drift 0"},{"id":"t_stat","t":1499,"a":1,"st":"stat","text":"aa 0  font 0  drift 0","hold":true},{"id":"t_stat","t":2099,"a":1,"st":"stat","text":"aa 843  font 0  drift 0","hold":true},{"id":"t_stat","t":2599,"a":1,"st":"stat","text":"aa 843  font 410  drift 0","hold":true},{"id":"t_stat","t":2600,"a":1,"st":"stat","text":"aa 843  font 410  drift 3"},{"id":"t_verdict","t":2600,"x":40,"y":324,"a":0,"s":1,"focus":true,"z":4,"st":"pass","text":"verdict: pass · 全部归入可吸收类","e":"lin"},{"id":"t_verdict","t":2860,"a":1,"st":"pass","text":"verdict: pass · 全部归入可吸收类"},{"id":"r0_c0","t":300,"x":40,"y":96,"a":0,"s":1.5,"focus":false,"z":2,"st":"pending","e":"lin"},{"id":"r0_c0","t":520,"a":1,"st":"pending","e":"lin"},{"id":"r0_c0","t":900,"a":1,"st":"aa","focus":true},{"id":"r0_c1","t":300,"x":324,"y":96,"a":0,"s":1.5,"focus":false,"z":2,"st":"pending","e":"lin"},{"id":"r0_c1","t":520,"a":1,"st":"pending","e":"lin"},{"id":"r0_c1","t":900,"a":1,"st":"aa","focus":true},{"id":"r0_c2","t":300,"x":40,"y":164,"a":0,"s":1.5,"focus":false,"z":2,"st":"pending","e":"lin"},{"id":"r0_c2","t":520,"a":1,"st":"pending","e":"lin"},{"id":"r0_c2","t":900,"a":1,"st":"aa","focus":true},{"id":"r0_c3","t":300,"x":324,"y":164,"a":0,"s":1.5,"focus":false,"z":2,"st":"pending","e":"lin"},{"id":"r0_c3","t":520,"a":1,"st":"pending","e":"lin"},{"id":"r0_c3","t":900,"a":1,"st":"aa","focus":true},{"id":"r1_c0","t":345,"x":332,"y":96,"a":0,"s":1.5,"focus":false,"z":2,"st":"pending","e":"lin"},{"id":"r1_c0","t":565,"a":1,"st":"pending","e":"lin"},{"id":"r1_c0","t":1555,"a":1,"st":"font","focus":true},{"id":"r1_c1","t":345,"x":432,"y":96,"a":0,"s":1.5,"focus":false,"z":2,"st":"pending","e":"lin"},{"id":"r1_c1","t":565,"a":1,"st":"pending","e":"lin"},{"id":"r1_c1","t":1555,"a":1,"st":"font","focus":true},{"id":"r1_c2","t":345,"x":332,"y":164,"a":0,"s":1.5,"focus":false,"z":2,"st":"pending","e":"lin"},{"id":"r1_c2","t":565,"a":1,"st":"pending","e":"lin"},{"id":"r1_c2","t":1555,"a":1,"st":"font","focus":true},{"id":"r1_c3","t":345,"x":432,"y":164,"a":0,"s":1.5,"focus":false,"z":2,"st":"pending","e":"lin"},{"id":"r1_c3","t":565,"a":1,"st":"pending","e":"lin"},{"id":"r1_c3","t":1555,"a":1,"st":"font","focus":true},{"id":"r2_c0","t":390,"x":100,"y":138,"a":0,"s":1.5,"focus":false,"z":2,"st":"pending","e":"lin"},{"id":"r2_c0","t":610,"a":1,"st":"pending","e":"lin"},{"id":"r2_c0","t":1010,"a":1,"st":"aa","focus":true},{"id":"r3_c0","t":435,"x":344,"y":96,"a":0,"s":1.5,"focus":false,"z":2,"st":"pending","e":"lin"},{"id":"r3_c0","t":655,"a":1,"st":"pending","e":"lin"},{"id":"r3_c0","t":1065,"a":1,"st":"aa","focus":true},{"id":"r4_c0","t":480,"x":80,"y":96,"a":0,"s":1.5,"focus":false,"z":2,"st":"pending","e":"lin"},{"id":"r4_c0","t":700,"a":1,"st":"pending","e":"lin"},{"id":"r4_c0","t":1120,"a":1,"st":"aa","focus":true},{"id":"r5_c0","t":525,"x":98,"y":112,"a":0,"s":1.5,"focus":false,"z":2,"st":"pending","e":"lin"},{"id":"r5_c0","t":745,"a":1,"st":"pending","e":"lin"},{"id":"r5_c0","t":1175,"a":1,"st":"aa","focus":true},{"id":"r6_c0","t":570,"x":76,"y":112,"a":0,"s":1.5,"focus":false,"z":2,"st":"pending","e":"lin"},{"id":"r6_c0","t":790,"a":1,"st":"pending","e":"lin"},{"id":"r6_c0","t":1230,"a":1,"st":"aa","focus":true},{"id":"r7_c0","t":615,"x":76,"y":124,"a":0,"s":1.5,"focus":false,"z":2,"st":"pending","e":"lin"},{"id":"r7_c0","t":835,"a":1,"st":"pending","e":"lin"},{"id":"r7_c0","t":1285,"a":1,"st":"aa","focus":true},{"id":"r8_c0","t":660,"x":320,"y":100,"a":0,"s":1.5,"focus":false,"z":2,"st":"pending","e":"lin"},{"id":"r8_c0","t":880,"a":1,"st":"pending","e":"lin"},{"id":"r8_c0","t":2520,"a":1,"st":"drift","focus":true},{"id":"lbl_aa","t":420,"x":40,"y":78,"a":0,"s":1,"focus":false,"z":4,"st":"aa","text":"aa 843px / 7区","e":"lin"},{"id":"lbl_aa","t":680,"a":1,"st":"aa","text":"aa 843px / 7区"},{"id":"lbl_aa","t":900,"a":1,"st":"aa","focus":true},{"id":"lbl_font","t":420,"x":332,"y":78,"a":0,"s":1,"focus":false,"z":4,"st":"font","text":"font 410px / 1区","e":"lin"},{"id":"lbl_font","t":680,"a":1,"st":"font","text":"font 410px / 1区"},{"id":"lbl_font","t":1555,"a":1,"st":"font","focus":true},{"id":"lbl_drift","t":420,"x":320,"y":82,"a":0,"s":1,"focus":false,"z":4,"st":"drift","text":"drift 3px / 1区","e":"lin"},{"id":"lbl_drift","t":680,"a":1,"st":"drift","text":"drift 3px / 1区"},{"id":"lbl_drift","t":2520,"a":1,"st":"drift","focus":true},{"id":"r0_c0","t":2600,"focus":false},{"id":"r0_c1","t":2600,"focus":false},{"id":"r0_c2","t":2600,"focus":false},{"id":"r0_c3","t":2600,"focus":false},{"id":"r1_c0","t":2600,"focus":false},{"id":"r1_c1","t":2600,"focus":false},{"id":"r1_c2","t":2600,"focus":false},{"id":"r1_c3","t":2600,"focus":false},{"id":"r2_c0","t":2600,"focus":false},{"id":"r3_c0","t":2600,"focus":false},{"id":"r4_c0","t":2600,"focus":false},{"id":"r5_c0","t":2600,"focus":false},{"id":"r6_c0","t":2600,"focus":false},{"id":"r7_c0","t":2600,"focus":false},{"id":"r8_c0","t":2600,"focus":false}]};
+  var host = document.createElement('div');
+  host.setAttribute('data-evolve', '1');
+  var here = document.currentScript;
+  if (here && here.parentNode) here.parentNode.insertBefore(host, here);
+  else document.body.appendChild(host);
+  var sr = host.attachShadow({mode:'closed'});
+  var style = document.createElement('style');
+  style.textContent = ':host{all:initial;display:block}' +
+    '[data-evolve]{font:12px/1.4 monospace;color:#c9d1d9}' +
+    '[data-evolve] .evolve-canvas{display:block;background:#0d1117;border:1px solid #30363d}' +
+    '[data-evolve] .evolve-bar{display:flex;gap:8px;align-items:center;margin-top:6px;color:#c9d1d9}' +
+    '[data-evolve] .evolve-btn{font:inherit;cursor:pointer;background:#21262d;color:#c9d1d9;border:1px solid #30363d;border-radius:4px;padding:2px 8px}' +
+    '[data-evolve] .evolve-range{flex:1}';
+  sr.appendChild(style);
+  var box = document.createElement('div'); box.setAttribute('data-evolve','1');
+  var canvas = document.createElement('canvas'); canvas.className='evolve-canvas';
+  canvas.width = ir.w; canvas.height = ir.h;
+  var bar = document.createElement('div'); bar.className='evolve-bar';
+  var play = document.createElement('button'); play.className='evolve-btn'; play.textContent='Play';
+  var step = document.createElement('button'); step.className='evolve-btn'; step.textContent='Step';
+  var range = document.createElement('input'); range.className='evolve-range'; range.type='range';
+  range.min='0'; range.max=String(ir.dur); range.step=String(1000/ir.fps); range.value='0';
+  var label = document.createElement('span'); label.textContent='0ms';
+  bar.appendChild(play); bar.appendChild(step); bar.appendChild(range); bar.appendChild(label);
+  box.appendChild(canvas); box.appendChild(bar); sr.appendChild(box);
+  var ctx = canvas.getContext('2d');
+  var t = 0, playing = false, last = 0;
+  function draw(){ EvolvePaint.paintCanvas(ctx, EvolveCore.renderFrame(ir, t)); range.value=String(t); label.textContent=Math.round(t)+'ms'; }
+  function loop(now){ if(!playing) return; if(last) t += (now-last); last=now; if(t>ir.dur){t=0;} draw(); requestAnimationFrame(loop); }
+  play.onclick=function(){ playing=!playing; play.textContent=playing?'Pause':'Play'; last=0; if(playing) requestAnimationFrame(loop); };
+  step.onclick=function(){ playing=false; play.textContent='Play'; t=Math.min(ir.dur, t+1000/ir.fps); draw(); };
+  range.oninput=function(){ playing=false; play.textContent='Play'; t=Number(range.value); draw(); };
+  draw();
+})();
+
+</script>
