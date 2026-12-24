@@ -21,7 +21,7 @@
 | 2 | 确定性 / 帧等价 | `python -m unittest discover -s tests`（K1 规范化哈希、K2 两后端 drawList 全字段等价） | **已启用** |
 | 3 | 体积门禁 | `python scripts/check-artifact.py <artifact.html> [--tier toy\|stress]` —— 分档预算，玩具与压力样例均已实测 | **已启用** |
 | 4 | 零依赖与隔离门禁 | 同上脚本：禁外部 URL/脚本/样式、要求 closed Shadow DOM、`:host{all:initial}`、样式作用域前缀、禁止全局 `__evolve_ir` | **已启用** |
-| 5 | 单元测试 | `python -m unittest discover -s tests`（29 个真实用例：M0 9 + M1 8 + M2 12，含隔离、层级/连接线、编解码无损与 Adapter SDK） | **已启用** |
+| 5 | 单元测试 | `python -m unittest discover -s tests`（34 个真实用例：M0 9 + M1 8 + M2 12 + M3 5，含隔离、层级/连接线、编解码无损、Adapter SDK 与 SMIL 动画 SVG） | **已启用** |
 
 门禁脚本统一放 `scripts/`，kebab-case 命名；任何**已启用**项失败 → 停止合并与写入。
 

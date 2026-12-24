@@ -9,24 +9,31 @@ const fs = require('fs');
 const path = require('path');
 
 const ROOT = path.resolve(__dirname, '..', '..');
+// 按 IR 规模条件启用 bundle：小 IR 内联原始 IR 避免固定解码器开销，大 IR 走编码压缩
+const BUNDLE_THRESHOLD = 100;
+const BUNDLE_MARKER = 'data-evolve-bundle="1"';
 
-function readCore() {
+function readCore(useBundle) {
   return {
     render: fs.readFileSync(path.join(ROOT, 'src', 'core', 'render.js'), 'utf8'),
     paint: fs.readFileSync(path.join(ROOT, 'src', 'exporters', 'paint.js'), 'utf8'),
-    bundle: fs.readFileSync(path.join(ROOT, 'src', 'exporters', 'bundle.js'), 'utf8')
+    bundle: useBundle ? fs.readFileSync(path.join(ROOT, 'src', 'exporters', 'bundle.js'), 'utf8') : ''
   };
 }
 
 function buildHTML(ir) {
-  const core = readCore();
-  const bundle = require('./bundle.js').encodeIR(ir);
-  const data = JSON.stringify(bundle).replace(/<\//g, '<\\/');
-  // 实例级 IIFE：bundle 与解码后的 IR 私有持有，每个产物实例互不串扰；零外部依赖
+  const keys = Array.isArray(ir.keys) ? ir.keys.length : 0;
+  const useBundle = keys >= BUNDLE_THRESHOLD;
+  const core = readCore(useBundle);
+  const payload = useBundle ? require('./bundle.js').encodeIR(ir) : ir;
+  const data = JSON.stringify(payload).replace(/<\//g, '<\\/');
+  // 实例级 IIFE：bundle（或原始 IR）与解码后的 IR 私有持有，每个产物实例互不串扰；零外部依赖
+  const irInit = useBundle
+    ? `var b = ${data};\n  var ir = EvolveBundle.decodeIR(b);`
+    : `var ir = ${data};`;
   const runtime = `
 (function(){
-  var b = ${data};
-  var ir = EvolveBundle.decodeIR(b);
+  ${irInit}
   var host = document.createElement('div');
   host.setAttribute('data-evolve', '1');
   var here = document.currentScript;
@@ -63,12 +70,12 @@ function buildHTML(ir) {
 })();
 `;
   return [
-    '<!doctype html><meta charset="utf-8">',
+    '<!doctype html><meta charset="utf-8"' + (useBundle ? ' ' + BUNDLE_MARKER : '') + '>',
     '<script>', core.render, '</script>',
     '<script>', core.paint, '</script>',
-    '<script>', core.bundle, '</script>',
+    useBundle ? '<script>' + core.bundle + '</script>' : '',
     '<script>', runtime, '</script>'
-  ].join('\n');
+  ].filter(Boolean).join('\n');
 }
 
 module.exports = { buildHTML: buildHTML };

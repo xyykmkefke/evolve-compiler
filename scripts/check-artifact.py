@@ -14,6 +14,8 @@ BUDGET = {
     "toy":    {"raw": 30 * 1024, "gzip": 9 * 1024},
     "stress": {"raw": 120 * 1024, "gzip": 30 * 1024},
 }
+# M2 条件 bundle 编码标记：仅带此标记的产物要求内联 EvolveBundle 解码器
+BUNDLE_MARKER = 'data-evolve-bundle="1"'
 # 外部依赖特征：不得出现外部脚本/样式/导入/远程 URL
 EXTERNAL = [
     r"<script[^>]+src\s*=",
@@ -50,10 +52,10 @@ def check(path: Path, tier: str) -> list[str]:
         errors.append("缺少 :host all:initial 重置")
     if "__evolve_ir" in text:
         errors.append("仍依赖全局 __evolve_ir（IR 必须私有于实例级 IIFE）")
-    # M2 产物必须内联 bundle 解码器；无 EvolveBundle 的 M1 历史产物保持向后兼容
-    if "EvolveBundle" in text:
+    # M2 条件 bundle：仅启用 bundle 的产物必须内联解码器与实例级调用
+    if BUNDLE_MARKER in text:
         if "var b =" not in text or "EvolveBundle.decodeIR(b)" not in text:
-            errors.append("缺少 EvolveBundle.decodeIR(b) 实例级内联 bundle 解码")
+            errors.append("启用 bundle 的产物缺少 EvolveBundle.decodeIR(b) 实例级内联 bundle 解码")
 
     # 样式必须全部内联在 closed shadow root 内，且选择器以 :host / [data-evolve] 限定
     style_m = re.search(

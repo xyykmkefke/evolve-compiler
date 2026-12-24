@@ -2,7 +2,7 @@
 
 > 通用的「过程演进动画」编译器：把任意前后状态序列编译成可交互、零门槛、可嵌入的演示产物。
 
-**状态：M2 编译器侧通过（N1–N5 全 PASS，29/29 测试）· schema v1.2 · 本地优先 · 产物零第三方运行时依赖**
+**状态：M3 通过（S1–S5 全 PASS，34/34 测试）· schema v1.2 · 本地优先 · 产物零第三方运行时依赖**
 
 ---
 
@@ -46,12 +46,12 @@
 
 ```bash
 python scripts/check-ir.py examples/m0-minimal.json          # IR 校验（v1.2 兼容 v1.1）
-node scripts/build.js examples/m2-handover.json examples/out  # 构建单文件 HTML + t=0 SVG
+node scripts/build.js examples/m2-handover.json examples/out --animated-svg  # HTML + 静态 SVG + SMIL 动画 SVG
 python scripts/check-artifact.py examples/out/m2-handover.html
-python -m unittest discover -s tests -v                       # M0 + M1 + M2 全量测试
+python -m unittest discover -s tests -v                       # M0–M3 全量测试
 ```
 
-Adapter 接入契约见 `docs/adapter-contract.md`；M0 / M1 / M2 实测结论见 `docs/research/M0-结论.md`、`M1-结论.md`、`M2-结论.md`；验证规格见 `docs/M0-验证.md` ~ `M2-验证.md`。
+Adapter 接入契约见 `docs/adapter-contract.md`；GIF 条件性裁决见 `docs/decisions/0005-gif-backend.md`；M0–M3 实测结论见 `docs/research/M0-结论.md` ~ `M3-结论.md`，验证规格见 `docs/M0-验证.md` ~ `M3-验证.md`。
 
 ## 开发流程
 

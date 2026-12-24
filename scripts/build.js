@@ -1,20 +1,25 @@
 /* evolve-compiler · 构建入口（Node，零第三方依赖）
- * 用法: node scripts/build.js <ir.json> <outdir>
+ * 用法: node scripts/build.js <ir.json> <outdir> [--animated-svg]
  * 产出: <outdir>/<name>.html （单文件互动组件）
  *       <outdir>/<name>.svg  （t=0 静态帧，消费同一 FrameDesc）
+ *       <outdir>/<name>.anim.svg （可选：SMIL 动画 SVG，--animated-svg）
  */
 'use strict';
 const fs = require('fs');
 const path = require('path');
+const zlib = require('zlib');
 const { spawnSync } = require('child_process');
 const core = require('../src/core/render.js');
 const paint = require('../src/exporters/paint.js');
 const html = require('../src/exporters/html.js');
+const svg = require('../src/exporters/svg.js');
 
-const irPath = process.argv[2];
-const outDir = process.argv[3];
+const args = process.argv.slice(2);
+const irPath = args[0];
+const outDir = args[1];
+const animated = args.indexOf('--animated-svg') >= 0;
 if (!irPath || !outDir) {
-  console.error('用法: node scripts/build.js <ir.json> <outdir>');
+  console.error('用法: node scripts/build.js <ir.json> <outdir> [--animated-svg]');
   process.exit(2);
 }
 
@@ -49,6 +54,7 @@ const name = path.basename(irPath, path.extname(irPath));
 const htmlOut = html.buildHTML(ir);
 const frame0 = core.renderFrame(ir, 0);
 const svgOut = paint.paintSVG(frame0);
+const animOut = animated ? svg.paintAnimatedSVG(ir) : null;
 
 fs.mkdirSync(outDir, { recursive: true });
 fs.writeFileSync(path.join(outDir, name + '.html'), htmlOut, 'utf8');
@@ -56,3 +62,12 @@ fs.writeFileSync(path.join(outDir, name + '.svg'), svgOut, 'utf8');
 
 console.log('built', name + '.html', Buffer.byteLength(htmlOut, 'utf8'), 'bytes;',
   name + '.svg', Buffer.byteLength(svgOut, 'utf8'), 'bytes');
+
+if (animated) {
+  fs.writeFileSync(path.join(outDir, name + '.anim.svg'), animOut, 'utf8');
+  const raw = Buffer.byteLength(animOut, 'utf8');
+  const gz = zlib.gzipSync(Buffer.from(animOut, 'utf8'), { level: 9 }).length;
+  const frames = (animOut.match(/id="evolve_f_\d+"/g) || []).length;
+  console.log('built', name + '.anim.svg', 'raw=' + raw + 'B',
+    'gzip=' + gz + 'B', 'frames=' + frames);
+}

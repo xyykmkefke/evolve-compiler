@@ -57,6 +57,8 @@ M1_BASELINE_GZIP = {
     "m1-link": 7145,
 }
 BUDGET = {"toy": (30 * 1024, 9 * 1024), "stress": (120 * 1024, 30 * 1024)}
+BUNDLE_THRESHOLD = 100
+BUNDLE_MARKER = 'data-evolve-bundle="1"'
 
 HELPERS = r"""
   const bundle = require(__BUNDLE__);
@@ -204,7 +206,7 @@ class M2BundleTests(unittest.TestCase):
                                      f"{name}@{t} 与 v0.2.0-m1 基线不一致")
 
     def test_artifact_gates_and_size_comparison(self):
-        """4 份样例构建到临时目录并通过产物门禁；stress gzip 低于 M1 基线 15929 B，toy 不越界。"""
+        """4 份样例构建到临时目录并通过产物门禁；toy gzip 与 M1 基线相当且余量 >2KB，stress 低于 15929 B。"""
         sizes = {}
         for name, tier in SAMPLES:
             with self.subTest(sample=name, tier=tier):
@@ -218,6 +220,11 @@ class M2BundleTests(unittest.TestCase):
                     self.assertLessEqual(gz, BUDGET[tier][1], f"{name} gzip 越界")
                     self.assertEqual(raw, len(path.read_bytes()))
                     self.assertEqual(gz, len(gzip.compress(path.read_bytes(), compresslevel=9)))
+                    if tier == "toy":
+                        self.assertLessEqual(abs(gz - M1_BASELINE_GZIP[name]), 64,
+                                             f"{name} 小 IR 体积应与 M1 基线相当")
+                        self.assertGreater(BUDGET["toy"][1] - gz, 2000,
+                                           f"{name} toy gzip 余量应约 2KB 以上")
         self.assertLess(sizes["m0-stress"][1], 15929, "stress gzip 应低于 M1 基线 15929 B")
         print("\nM2 体积对比（raw / gzip，M1 基线 gzip）:")
         for name, _ in SAMPLES:
@@ -227,26 +234,53 @@ class M2BundleTests(unittest.TestCase):
                   f"M1={base:5d}B delta={gz - base:+5d}B")
 
     def test_inlined_bundle_end_to_end(self):
-        """产物内联 bundle 与解码器调用：从 HTML 抽出 var b 解码后逐帧命中基线，且无全局 __evolve_ir。"""
+        """按 IR 规模验证两种模式：小 IR 直内原始 IR 无解码器，大 IR 带 bundle 标记与解码器且无损。"""
         for name, tier in SAMPLES:
-            with self.subTest(sample=name):
+            with self.subTest(sample=name, tier=tier):
                 with tempfile.TemporaryDirectory() as d:
                     run_check(["node", str(BUILD), str(ROOT / "examples" / (name + ".json")), d])
                     text = (Path(d) / (name + ".html")).read_text(encoding="utf-8")
                     self.assertNotIn("__evolve_ir", text)
-                    self.assertIn("EvolveBundle.decodeIR(b)", text)
                     self.assertIn("EvolveCore.renderFrame(ir, t)", text)
-                    m = re.search(r"var b = (\{.*?\});\s*var ir = EvolveBundle\.decodeIR\(b\);",
-                                  text, re.S)
-                    self.assertIsNotNone(m, "缺少实例级内联 bundle 变量 b")
-                    bfile = Path(d) / "inlined-bundle.json"
-                    bfile.write_text(m.group(1), encoding="utf-8")
-                    res = json.loads(node_eval(HELPERS + r"""
-                      const b = require(__B__);
-                      const dec = bundle.decodeIR(b);
-                      console.log(JSON.stringify([0,500,1000].map(t => hashFrame(dec, t))));
-                    """.replace("__B__", json.dumps(str(bfile)))))
-                    self.assertEqual(res, BASELINE_HASHES[name])
+                    key_count = len(json.loads((ROOT / "examples" / (name + ".json")).read_text(encoding="utf-8"))["keys"])
+                    if key_count < BUNDLE_THRESHOLD:
+                        # 小 IR 模式：无 bundle 标记、无解码器，实例级 IIFE 直接持有原始 IR
+                        self.assertNotIn(BUNDLE_MARKER, text)
+                        self.assertNotIn("EvolveBundle", text)
+                        self.assertNotIn("decodeIR", text)
+                        self.assertNotIn("var b =", text)
+                        m = re.search(r"var ir = (\{.*?\});", text, re.S)
+                        self.assertIsNotNone(m, "缺少实例级内联原始 IR")
+                        irfile = Path(d) / "inlined-ir.json"
+                        irfile.write_text(m.group(1), encoding="utf-8")
+                        res = json.loads(node_eval(HELPERS + r"""
+                          const ir = require(__IR__);
+                          console.log(JSON.stringify([0,500,1000].map(t => hashFrame(ir, t))));
+                        """.replace("__IR__", json.dumps(str(irfile)))))
+                        self.assertEqual(res, BASELINE_HASHES[name])
+                        run_check(["python", str(CHECK_ARTIFACT), str(Path(d) / (name + ".html")),
+                                   "--tier", tier])
+                    else:
+                        # 大 IR 模式：带 bundle 编码标记，解码器实例级内联且解码无损并命中基线
+                        self.assertIn(BUNDLE_MARKER, text)
+                        self.assertIn("EvolveBundle.decodeIR(b)", text)
+                        m = re.search(r"var b = (\{.*?\});\s*var ir = EvolveBundle\.decodeIR\(b\);",
+                                      text, re.S)
+                        self.assertIsNotNone(m, "缺少实例级内联 bundle 变量 b")
+                        bfile = Path(d) / "inlined-bundle.json"
+                        bfile.write_text(m.group(1), encoding="utf-8")
+                        res = json.loads(node_eval(HELPERS + r"""
+                          const b = require(__B__);
+                          const dec = bundle.decodeIR(b);
+                          const orig = require(__ORIG__);
+                          console.log(JSON.stringify({
+                            lossless: norm(orig) === norm(dec),
+                            hashes: [0,500,1000].map(t => hashFrame(dec, t))
+                          }));
+                        """.replace("__B__", json.dumps(str(bfile)))
+                           .replace("__ORIG__", json.dumps(str(ROOT / "examples" / (name + ".json"))))))
+                        self.assertTrue(res["lossless"], "bundle 解码应无损")
+                        self.assertEqual(res["hashes"], BASELINE_HASHES[name])
 
 
 if __name__ == "__main__":
