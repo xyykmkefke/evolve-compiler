@@ -1,4 +1,5 @@
 <!doctype html><meta charset="utf-8">
+<body>
 <script>
 /* evolve-compiler · 确定性帧内核（唯一真相源）
  * renderFrame(ir, t) -> FrameDesc（纯数据，不画像素）
@@ -497,15 +498,19 @@
 
 (function(){
   var ir = {"v":1,"w":640,"h":160,"fps":60,"dur":1000,"ease":[{"id":"eio","type":"cubic-bezier","args":[0.42,0,0.58,1]}],"styles":[{"id":"fg","fill":"#e6e6e6","fontFamily":"monospace","fontSize":16},{"id":"add","fill":"#4ec9b0","fontFamily":"monospace","fontSize":16},{"id":"del","fill":"#f14c4c","fontFamily":"monospace","fontSize":16},{"id":"muted","fill":"#808080","fontFamily":"monospace","fontSize":16}],"units":[{"id":"u_moved","kind":"text"},{"id":"u_added","kind":"text"},{"id":"u_deleted","kind":"text"},{"id":"u_dim","kind":"text"},{"id":"u_static","kind":"text"}],"keys":[{"id":"u_moved","t":0,"x":40,"y":40,"a":1,"s":1,"focus":true,"z":2,"st":"fg","text":"let x = 1;","e":"eio"},{"id":"u_moved","t":1000,"x":40,"y":80,"a":1,"s":1,"focus":true,"z":2,"st":"fg","text":"let x = 1;"},{"id":"u_added","t":0,"x":40,"y":120,"a":0,"s":0.92,"focus":true,"z":2,"st":"add","text":"let y = 2;","e":"eio"},{"id":"u_added","t":1000,"x":40,"y":120,"a":1,"s":1,"focus":true,"z":2,"st":"add","text":"let y = 2;"},{"id":"u_deleted","t":0,"x":40,"y":40,"a":1,"s":1,"focus":true,"z":2,"st":"del","text":"let z = 0;","e":"eio"},{"id":"u_deleted","t":1000,"x":40,"y":40,"a":0,"s":0.92,"focus":true,"z":2,"st":"del","text":"let z = 0;"},{"id":"u_dim","t":0,"x":40,"y":20,"a":1,"s":1,"focus":false,"z":1,"st":"muted","text":"fn main() {"},{"id":"u_static","t":0,"x":40,"y":140,"a":1,"s":1,"focus":false,"z":1,"st":"muted","text":"}"}]};
+  var here = document.currentScript;
   var host = document.createElement('div');
   host.setAttribute('data-evolve', '1');
-  var here = document.currentScript;
-  if (here && here.parentNode) here.parentNode.insertBefore(host, here);
-  else document.body.appendChild(host);
+  // 只有当宿主 script 本来就在 body 内时才就地插入；在 <head> 里（或 body 还没解析出来）
+  // 一律挂到 body，否则 canvas 会落进 head，页面看起来是空白（真实浏览器验收抓到的 bug）。
+  var parent = here && here.parentNode;
+  if (parent && parent.tagName !== 'HEAD') parent.insertBefore(host, here);
+  else (document.body || document.documentElement).appendChild(host);
   var sr = host.attachShadow({mode:'closed'});
   var style = document.createElement('style');
   style.textContent = ':host{all:initial;display:block}' +
-    '[data-evolve]{font:12px/1.4 monospace;color:#c9d1d9}' +
+    '[data-evolve]{font:12px/1.4 monospace;color:#c9d1d9;letter-spacing:normal;word-spacing:normal;' +
+    'text-transform:none;font-variant:normal;text-align:left}' +
     '[data-evolve] .evolve-canvas{display:block;background:#0d1117;border:1px solid #30363d}' +
     '[data-evolve] .evolve-bar{display:flex;gap:8px;align-items:center;margin-top:6px;color:#c9d1d9}' +
     '[data-evolve] .evolve-btn{font:inherit;cursor:pointer;background:#21262d;color:#c9d1d9;border:1px solid #30363d;border-radius:4px;padding:2px 8px}' +

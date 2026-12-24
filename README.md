@@ -2,7 +2,7 @@
 
 > 通用的「过程演进动画」编译器：把任意前后状态序列编译成可交互、零门槛、可嵌入的演示产物。
 
-**状态：M4 编译器侧通过（V1–V4 全 PASS，54/54 测试；MP4 为条件性承诺）· schema v1.3 · 本地优先 · 产物零第三方运行时依赖**
+**状态：M4 编译器侧通过 + P0 硬化完成（56/56 测试、真实浏览器 9/9；MP4 为条件性承诺）· schema v1.3 · 本地优先 · 产物零第三方运行时依赖**
 
 [![ci](https://github.com/xyykmkefke/evolve-compiler/actions/workflows/ci.yml/badge.svg)](https://github.com/xyykmkefke/evolve-compiler/actions/workflows/ci.yml)
 [![releases](https://img.shields.io/github/v/release/xyykmkefke/evolve-compiler?include_prereleases&label=release)](https://github.com/xyykmkefke/evolve-compiler/releases)
@@ -57,6 +57,8 @@ python -m unittest discover -s tests -v                       # M0–M3 全量�
 ### Demo：把「归因过程」编译成动画
 
 `examples/out/va-attribution.html` 把一份真实的视觉差异归因报告（visual-assert v1.0.0-rc.1，9 个区域 / 三类归因 / 判定 pass）编译成 3.2 秒的演进动画：差异先以灰色出现，再按 aa → font → drift 逐类落定，焦点随之迁移，最后给出结论。映射规则与数据来源见 [docs/demo-visual-assert-归因动画.md](docs/demo-visual-assert-归因动画.md)。
+
+真实浏览器验收：`node scripts/browser-verify.mjs`（自动找 Edge/Chrome，零 npm 依赖），结果与证据见 [docs/browser-verification.md](docs/browser-verification.md)；规模与性能上限见 [docs/scale-and-performance.md](docs/scale-and-performance.md)；测试策略见 [docs/test-policy.md](docs/test-policy.md)。
 
 Adapter 接入契约见 `docs/adapter-contract.md`；GIF / 视频条件性裁决见 `docs/decisions/0005-gif-backend.md`、`0006-video-export.md`；浏览器侧视频导出演示见 `examples/m4-export-demo.html`；M0–M4 实测结论见 `docs/research/M0-结论.md` ~ `M4-结论.md`，验证规格见 `docs/M0-验证.md` ~ `M4-验证.md`。
 

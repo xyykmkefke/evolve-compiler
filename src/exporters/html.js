@@ -34,15 +34,19 @@ function buildHTML(ir) {
   const runtime = `
 (function(){
   ${irInit}
+  var here = document.currentScript;
   var host = document.createElement('div');
   host.setAttribute('data-evolve', '1');
-  var here = document.currentScript;
-  if (here && here.parentNode) here.parentNode.insertBefore(host, here);
-  else document.body.appendChild(host);
+  // 只有当宿主 script 本来就在 body 内时才就地插入；在 <head> 里（或 body 还没解析出来）
+  // 一律挂到 body，否则 canvas 会落进 head，页面看起来是空白（真实浏览器验收抓到的 bug）。
+  var parent = here && here.parentNode;
+  if (parent && parent.tagName !== 'HEAD') parent.insertBefore(host, here);
+  else (document.body || document.documentElement).appendChild(host);
   var sr = host.attachShadow({mode:'closed'});
   var style = document.createElement('style');
   style.textContent = ':host{all:initial;display:block}' +
-    '[data-evolve]{font:12px/1.4 monospace;color:#c9d1d9}' +
+    '[data-evolve]{font:12px/1.4 monospace;color:#c9d1d9;letter-spacing:normal;word-spacing:normal;' +
+    'text-transform:none;font-variant:normal;text-align:left}' +
     '[data-evolve] .evolve-canvas{display:block;background:#0d1117;border:1px solid #30363d}' +
     '[data-evolve] .evolve-bar{display:flex;gap:8px;align-items:center;margin-top:6px;color:#c9d1d9}' +
     '[data-evolve] .evolve-btn{font:inherit;cursor:pointer;background:#21262d;color:#c9d1d9;border:1px solid #30363d;border-radius:4px;padding:2px 8px}' +
@@ -71,6 +75,7 @@ function buildHTML(ir) {
 `;
   return [
     '<!doctype html><meta charset="utf-8"' + (useBundle ? ' ' + BUNDLE_MARKER : '') + '>',
+    '<body>',
     '<script>', core.render, '</script>',
     '<script>', core.paint, '</script>',
     useBundle ? '<script>' + core.bundle + '</script>' : '',

@@ -10,10 +10,23 @@ on:
 permissions:
   contents: read
 
+# 同一分支/PR 只保留最新一次运行，旧的自动取消
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
+  # 主门禁：两个 OS 都跑完整六步。
+  # 「产物确定性校验」在 ubuntu 与 windows 上各自重建后都要与仓库提交版本逐字节一致，
+  # 因此该步骤同时就是跨平台逐字节一致性的证明。
   gates:
-    name: 门禁与测试
-    runs-on: ubuntu-latest
+    name: 门禁与测试（${{ matrix.os }}）
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
     steps:
       - uses: actions/checkout@v4
 
@@ -26,11 +39,14 @@ jobs:
           python-version: "3.11"
 
       - name: 环境信息
+        shell: bash
         run: |
           node --version
           python --version
+          git --version
 
       - name: IR 校验（5 份合法样例）
+        shell: bash
         run: |
           for f in examples/m0-minimal.json examples/m0-stress.json \
                    examples/m1-hierarchy.json examples/m1-link.json \
@@ -39,6 +55,7 @@ jobs:
           done
 
       - name: 非法 IR 必须被拒绝（6 例，失败即不写入）
+        shell: bash
         run: |
           failed=0
           for f in examples/m1-invalid/*.json; do
@@ -52,39 +69,86 @@ jobs:
           exit $failed
 
       - name: 构建（HTML + 静态 SVG + SMIL 动画 SVG）
+        shell: bash
         run: |
           for n in m0-minimal m1-hierarchy m1-link m2-handover va-attribution; do
             node scripts/build.js "examples/$n.json" examples/out --animated-svg
           done
 
       - name: 产物门禁（toy 档）
+        shell: bash
         run: |
           for n in m0-minimal m1-hierarchy m1-link m2-handover va-attribution; do
             python scripts/check-artifact.py "examples/out/$n.html" --tier toy
           done
 
       - name: 产物门禁（stress 档）
+        shell: bash
         run: |
           d=$(mktemp -d)
+          # Windows(Git Bash) 下把 MSYS 路径转成原生路径，避免 node/python 解析到别的盘符
+          if command -v cygpath >/dev/null 2>&1; then d=$(cygpath -w "$d"); fi
           node scripts/build.js examples/m0-stress.json "$d"
           python scripts/check-artifact.py "$d/m0-stress.html" --tier stress
 
-      - name: 提交的产物必须由当前内核生成（防手工篡改）
+      - name: 产物确定性校验（重建结果与仓库提交版本逐字节一致）
+        shell: bash
         run: |
           if ! git diff --quiet -- examples/out; then
-            echo "::error::examples/out 与当前内核构建结果不一致，产物可能被手工修改"
+            echo "::error::examples/out 与当前内核构建结果不一致，产物可能被手工修改或内核存在跨平台差异"
             git --no-pager diff --stat -- examples/out
             exit 1
           fi
-          echo "产物与内核一致"
+          echo "产物与内核一致（$(uname -s)）"
 
       - name: 单元测试（M0–M4 全量）
+        shell: bash
         run: python -m unittest discover -s tests -v
 
       - name: 归档产物（便于直接下载演示）
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: examples-out
+          name: examples-out-${{ matrix.os }}
           path: examples/out/
           if-no-files-found: warn
+
+  # 引擎版本兼容性：只跑「环境信息 + IR 校验 + 单测」，覆盖 Node 18/22。
+  # 产物字节一致性由上面的双 OS 矩阵负责，这里只验证语言层兼容。
+  compat:
+    name: 引擎兼容（node ${{ matrix.node }}）
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        node: ["18", "22"]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: 环境信息
+        shell: bash
+        run: |
+          node --version
+          python --version
+
+      - name: IR 校验（5 份合法样例）
+        shell: bash
+        run: |
+          for f in examples/m0-minimal.json examples/m0-stress.json \
+                   examples/m1-hierarchy.json examples/m1-link.json \
+                   examples/m2-handover.json; do
+            python scripts/check-ir.py "$f"
+          done
+
+      - name: 单元测试（M0–M4 全量）
+        shell: bash
+        run: python -m unittest discover -s tests -v

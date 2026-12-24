@@ -181,9 +181,15 @@ def check(ir: dict) -> list[str]:
             keys_by_unit.setdefault(kid, []).append(t)
 
     for uid in unit_ids:
-        ts = sorted(keys_by_unit.get(uid, []))
+        # schema 要求「同一 id 内 t 严格递增」，指 keys 数组里的**声明顺序**（不是排序后）。
+        # 早先只查了「重复」，逆序声明（如先 100 后 50）会被放行——fuzz 抓到的契约漏洞，此处补上。
+        ts = keys_by_unit.get(uid, [])
         require(len(ts) >= 1, f"unit {uid} 没有任何关键帧")
-        require(len(ts) == len(set(ts)), f"unit {uid} 存在重复时间戳的关键帧")
+        for i in range(len(ts) - 1):
+            if not (ts[i] < ts[i + 1]):
+                kind = "重复" if ts[i] == ts[i + 1] else "未严格递增（声明顺序）"
+                errors.append(f"unit {uid} 的关键帧时间戳{kind}: t={ts[i]} 后接 t={ts[i + 1]}")
+                break
 
     return errors
 

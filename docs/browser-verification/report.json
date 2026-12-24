@@ -1,0 +1,54 @@
+{
+  "browser": "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe",
+  "generatedAt": "2026-12-24T17:35:39.937Z",
+  "total": 9,
+  "passed": 9,
+  "failed": 0,
+  "results": [
+    {
+      "name": "m0-minimal.html 渲染",
+      "pass": true,
+      "detail": "3646 B"
+    },
+    {
+      "name": "m0-minimal.anim.svg 渲染+SMIL 结构",
+      "pass": true,
+      "detail": "2526 B｜帧组 61｜<set> 62"
+    },
+    {
+      "name": "va-attribution.html 渲染",
+      "pass": true,
+      "detail": "3116 B"
+    },
+    {
+      "name": "va-attribution.anim.svg 渲染+SMIL 结构",
+      "pass": true,
+      "detail": "2019 B｜帧组 97｜<set> 98"
+    },
+    {
+      "name": "m1-link.html 渲染",
+      "pass": true,
+      "detail": "10731 B"
+    },
+    {
+      "name": "m1-link.anim.svg 渲染+SMIL 结构",
+      "pass": true,
+      "detail": "8923 B｜帧组 31｜<set> 32"
+    },
+    {
+      "name": "m0-minimal 宿主 CSS 注入隔离",
+      "pass": true,
+      "detail": "注入前后截图逐字节一致"
+    },
+    {
+      "name": "va-attribution 宿主 CSS 注入隔离",
+      "pass": true,
+      "detail": "注入前后截图逐字节一致"
+    },
+    {
+      "name": "同页两个产物共存",
+      "pass": true,
+      "detail": "6873 B（两幅画面应上下排列）"
+    }
+  ]
+}

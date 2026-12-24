@@ -1,0 +1,124 @@
+name: release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "要发布并构建的 tag（须已推送到远端，例如 v0.3.0）"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+# 发布不取消进行中的运行（避免半个 release），同 tag 串行
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: 构建并发布 ${{ github.ref_name }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - name: 检出（tag 需要完整历史）
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: 环境信息
+        shell: bash
+        run: |
+          node --version
+          python --version
+          git --version
+
+      - name: 定位 tag 并切到该 tag 的代码
+        shell: bash
+        env:
+          INPUT_TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          if [ -n "${INPUT_TAG}" ]; then TAG="${INPUT_TAG}"; else TAG="${GITHUB_REF_NAME}"; fi
+          git rev-parse --verify "refs/tags/${TAG}^{commit}" > /dev/null
+          git checkout --detach "refs/tags/${TAG}"
+          test "$(git rev-parse HEAD)" = "$(git rev-parse "refs/tags/${TAG}^{commit}")"
+          echo "已在 tag ${TAG} 的代码上（HEAD=$(git rev-parse --short HEAD)）"
+          echo "TAG=${TAG}" >> "$GITHUB_ENV"
+
+      - name: 构建全部样例（样例列表自动发现，排除 m1-invalid）
+        shell: bash
+        run: |
+          set -euo pipefail
+          for f in examples/*.json; do
+            case "$f" in
+              examples/m1-invalid/*) continue ;;
+            esac
+            node scripts/build.js "$f" examples/out --animated-svg
+          done
+          ls -l examples/out
+
+      - name: 产物门禁（toy 档，stress 样例按 stress 档）
+        shell: bash
+        run: |
+          set -euo pipefail
+          for f in examples/out/*.html; do
+            n=$(basename "$f" .html)
+            if [ "$n" = "m0-stress" ]; then
+              python scripts/check-artifact.py "$f" --tier stress
+            else
+              python scripts/check-artifact.py "$f" --tier toy
+            fi
+          done
+
+      - name: 产物确定性校验（release 产物必须与仓库提交版本一致）
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! git diff --quiet -- examples/out; then
+            echo "::error::examples/out 与当前 tag 代码的构建结果不一致"
+            git --no-pager diff --stat -- examples/out
+            exit 1
+          fi
+          echo "产物与 tag 代码一致"
+
+      - name: 创建或更新 Release 并上传产物
+        shell: bash
+        run: |
+          set -euo pipefail
+          NOTES=$(cat <<EOF
+          evolve-compiler ${TAG}
+
+          - 产物由该 tag 自身代码构建（不可变快照，未使用任何缓存或外部二进制）：
+            \`git rev-parse HEAD\` = $(git rev-parse HEAD)
+          - 构建环境：Node $(node --version) / $(python --version 2>&1) / ubuntu-latest
+          - 内容：examples/*.json 全部合法样例（含 m0-stress）的 HTML、静态 SVG（t=0）与 SMIL 动画 SVG
+          - 体积门禁：toy 档（stress 样例按 stress 档）全部通过
+          - 源码归档请使用 GitHub 自动生成的 Source code 包
+          EOF
+          )
+          if gh release view "${TAG}" > /dev/null 2>&1; then
+            echo "Release ${TAG} 已存在，更新说明并覆盖同名产物"
+            gh release edit "${TAG}" --title "evolve-compiler ${TAG}" --notes "${NOTES}"
+          else
+            echo "创建 Release ${TAG}"
+            gh release create "${TAG}" \
+              --verify-tag \
+              --title "evolve-compiler ${TAG}" \
+              --notes "${NOTES}"
+          fi
+          gh release upload "${TAG}" examples/out/* --clobber
+          gh release view "${TAG}" --json url,tagName,assets
