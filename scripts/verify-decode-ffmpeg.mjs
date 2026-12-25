@@ -2,7 +2,10 @@
 /* evolve-compiler · 视频产物外部解码器回读核验（FFmpeg 独立解码，仓库零第三方依赖）
  *
  * 用法: node scripts/verify-decode-ffmpeg.mjs --file <video.webm|video.mp4>
- *            [--ffmpeg <ffmpeg(.exe) 路径>] [--expect-frames <N>]
+ *            [--ffmpeg <ffmpeg(.exe) 路径>] [--expect-frames <N>] [--import-ready]
+ *       --import-ready：额外要求容器是「剪辑软件友好」形态——非分片 MP4（无 moof/mfra）且 moov 在 mdat 前。
+ *       --shape-only：只读顶层 box 报容器形态，不调 FFmpeg（无 FFmpeg 也能跑；给测试与人工查形态用）。
+ *       实测：recordVideo(MediaRecorder) 的 MP4 是 fMP4（1 个 moof）→ 不过；WebCodecs+mediabunny 的是非分片 → 过。
  *
  * 目的：把「可播放」再往外推一格——用独立于浏览器的解码器（FFmpeg / libavcodec）
  *       完整解码落盘的视频：断言退出码 0、解码帧数 > 0，并在给了 --expect-frames 时
@@ -24,10 +27,61 @@ const file = opt('--file', null);
 const ffmpeg = opt('--ffmpeg', process.env.EVOLVE_FFMPEG || 'ffmpeg');
 const expectRaw = opt('--expect-frames', null);
 const expectFrames = expectRaw === null ? null : Number(expectRaw);
+const wantImportReady = process.argv.includes('--import-ready');
+
+// 容器形态：只看顶层 box（不引第三方库）。MP4 以第 4–8 字节 'ftyp' 起头；WebM 以 EBML 魔数起头。
+function containerShape(file) {
+  const b = fs.readFileSync(file);
+  if (b.length >= 8 && b.slice(4, 8).toString('latin1') === 'ftyp') {
+    const boxes = [];
+    let i = 0;
+    while (i + 8 <= b.length) {
+      let sz = b.readUInt32BE(i);
+      const typ = b.slice(i + 4, i + 8).toString('latin1');
+      if (sz === 1 && i + 16 <= b.length) sz = Number(b.readBigUInt64BE(i + 8));
+      if (sz === 0) sz = b.length - i;
+      boxes.push(typ);
+      if (sz < 8) break;
+      i += sz;
+    }
+    const moov = boxes.indexOf('moov');
+    const mdat = boxes.indexOf('mdat');
+    const fragmented = boxes.includes('moof') || boxes.includes('mfra');
+    return {
+      type: 'mp4',
+      brand: b.slice(8, 12).toString('latin1').trim(),
+      boxes: boxes.slice(0, 12),
+      fragmented,
+      moovBeforeMdat: moov >= 0 && (mdat < 0 || moov < mdat),
+    };
+  }
+  if (b.length >= 4 && b.readUInt32BE(0) === 0x1a45dfa3) return { type: 'webm' };
+  return { type: 'unknown' };
+}
 
 if (!file || !fs.existsSync(file)) {
-  console.error('用法: node scripts/verify-decode-ffmpeg.mjs --file <video> [--ffmpeg <ffmpeg>] [--expect-frames <N>]');
+  console.error('用法: node scripts/verify-decode-ffmpeg.mjs --file <video> [--ffmpeg <ffmpeg>] [--expect-frames <N>] [--import-ready]');
   process.exit(2);
+}
+const container = containerShape(file);
+const importReady = container.type === 'mp4' && container.fragmented === false && container.moovBeforeMdat === true;
+
+function importReadyWhy(c) {
+  if (c.type !== 'mp4') return `容器是 ${c.type}，不是 MP4`;
+  if (c.fragmented) return 'MP4 是分片形态（含 moof/mfra）';
+  if (!c.moovBeforeMdat) return 'moov 在 mdat 之后';
+  return null;
+}
+
+// 只看容器形态：不调 FFmpeg。给了 --import-ready 就按同一判据出 0/1。
+if (process.argv.includes('--shape-only')) {
+  console.log(JSON.stringify({ file, bytes: fs.statSync(file).size, container, importReady }, null, 2));
+  if (wantImportReady && !importReady) {
+    console.error(`--import-ready 未通过：${importReadyWhy(container)}`);
+    process.exit(1);
+  }
+  console.log(importReady ? '✓ 剪辑软件友好形态：非分片 MP4 / moov 在前' : '（非剪辑软件友好形态，或不适用）');
+  process.exit(0);
 }
 if (expectFrames !== null && (!Number.isInteger(expectFrames) || expectFrames < 1)) {
   console.error('--expect-frames 须为正整数');
@@ -69,6 +123,8 @@ const report = {
   ffmpeg: ffVersion,
   codec,
   resolution: size,
+  container,
+  importReady,
   decodeExit: dec.status,
   decodedFrames: frames,
   decodedSec,
@@ -84,9 +140,13 @@ if (decodedSec === null || decodedSec <= 0) problems.push('解码时长为 0');
 if (expectFrames !== null && frames !== expectFrames) {
   problems.push(`解码帧数 ${frames} 与期望 ${expectFrames} 不一致`);
 }
+if (wantImportReady && !importReady) {
+  problems.push(`--import-ready 未通过：${importReadyWhy(container)}`);
+}
 if (problems.length) {
   console.error('外部解码回读失败：' + problems.join('；'));
   process.exit(1);
 }
-console.log(`✓ 外部解码回读通过（${frames} 帧 / ${decodedSec} s${expectFrames !== null ? ` = 期望 ${expectFrames}` : ''}）`);
+console.log(`✓ 外部解码回读通过（${frames} 帧 / ${decodedSec} s${expectFrames !== null ? ` = 期望 ${expectFrames}` : ''}）`
+  + (wantImportReady ? '；剪辑软件友好形态：非分片 MP4 / moov 在前' : ''));
 process.exit(0);
