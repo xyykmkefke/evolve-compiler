@@ -53,7 +53,8 @@ runs:
         set +e
         args=("$INPUT_IR" "$INPUT_OUT" --tier "$INPUT_TIER")
         if [ "$INPUT_ANIMATED" = "true" ]; then args+=(--animated-svg); fi
-        node "$ACTION_ROOT/../../scripts/action-build.js" "${args[@]}"
+        # action.yml 位于 <repo>/.github/actions/evolve-build/，仓库根需向上退三级
+        node "$ACTION_ROOT/../../../scripts/action-build.js" "${args[@]}"
         echo "exit_code=$?" >> "$GITHUB_OUTPUT"
 
     - name: "透传退出码（0 / 1 / 2）"
