@@ -257,6 +257,42 @@ function checkSchemaVersion() {
     }
   }
   if (declared === 0) problems.push('README.md / CONTRIBUTING.md 未出现任何 `schema v1.x` 声明，无法与 schema.md 对齐');
+
+  // 6e. CLI `--help` 里的当前版本声明也是文档（消费者第一手看到的），此前只扫 .md 漏了它：
+  //     bin 里长期写着「符合 schema v1.3（兼容 v1.1/v1.2）」。真值取 check-ir.py 首部声明。
+  const cliPath = path.join(ROOT, 'bin', 'evolve-compiler.js');
+  const checkerPath = path.join(ROOT, 'scripts', 'check-ir.py');
+  if (fs.existsSync(cliPath) && fs.existsSync(checkerPath)) {
+    const truth = content(checkerPath).slice(0, 400)
+      .match(/schema\s*v(\d+\.\d+)\s*[，,]\s*兼容\s*([0-9./vV]+)/);
+    const cli = content(cliPath);
+    const CLI_RE = /符合\s*schema\s*v(\d+\.\d+)（兼容\s*([^）]*)）/g;
+    let mc;
+    let hits = 0;
+    while ((mc = CLI_RE.exec(cli)) !== null) {
+      hits++;
+      count++;
+      const at = lineNoAt(cli, mc.index);
+      const claimV = mc[1];
+      const claimCompat = mc[2].replace(/\s+/g, '');
+      if (claimV !== version) {
+        problems.push(`bin/evolve-compiler.js:${at} --help 写「符合 schema v${claimV}」，`
+          + `src/ir/schema.md 为 v${version}`);
+      }
+      if (truth) {
+        const truthCompat = truth[2].replace(/\s+/g, '');
+        if (claimCompat !== truthCompat) {
+          problems.push(`bin/evolve-compiler.js:${at} --help 兼容列表「${mc[2].trim()}」，`
+            + `scripts/check-ir.py 声明为「${truth[2]}」`);
+        }
+        if (claimV !== truth[1]) {
+          problems.push(`bin/evolve-compiler.js:${at} --help 版本 v${claimV} 与 check-ir.py 的 v${truth[1]} 不一致`);
+        }
+      }
+    }
+    if (hits === 0) problems.push('bin/evolve-compiler.js --help 未声明「符合 schema vX.Y（兼容 ...）」，CLI 版本无法核对');
+  }
+
   return { name, count, problems };
 }
 

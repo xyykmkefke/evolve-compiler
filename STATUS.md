@@ -9,6 +9,7 @@
 - **README 补 npm 版本徽章**（此前只有 ci / releases 徽章，npm 已发布却不显示版本）。
 - **CONTRIBUTING 新增第 6 节「发版顺序」**：把 v1.4.0 踩过的顺序坑写成六步，含「不要并发 dispatch 两次 release（`--clobber` 资产同名竞争）」。
 - 守卫有效性做过负向验证：注入 Action 版本、测试计数、`package.json` 版本、CONTRIBUTING 的 schema 版本四类漂移，均被精确报出（带行号）；还原后六项全过。产物未改动，`examples/out` 与 v1.4.0 tag 逐字节一致。
+- **同一轮追加（15:30）**：CLI `--help` 里写着「符合 schema v1.3（兼容 v1.1/v1.2）」——消费者第一手文档，因守卫只扫 `.md` 而长期漏检；已改为 v1.4 / 兼容 v1.1–v1.3，并把「schema 版本一致」的扫描面扩到 `bin/evolve-compiler.js`（真值取 `scripts/check-ir.py` 首部，同时核对版本与兼容列表，负向验证三条问题全部命中）。另做消费者视角端到端 10 项（`npm pack` → 干净目录安装 → `--help`/`--version`/`check` 合法·非法·缺参·无文件/`build` 到含空格与中文的路径·`--animated-svg`/嵌套不存在目录/未知命令/产物过 toy 门禁），全部通过，无缺陷。
 
 ## 阶段
 
