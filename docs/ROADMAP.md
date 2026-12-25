@@ -173,7 +173,7 @@ S 成本、**不碰 core** 的一批（全部过门禁、随 v1.4.4 上 npm）�
 | 1 · Agent 原生（阶段 1–3） | `llms.txt` · `.agents/skills/evolve-compiler/SKILL.md` · `evolve-compiler frames --json`（帧回喂） | `tests/test_agent_files.py`、`tests/test_cli_agent.py` |
 | 2 · Adapter 生态（阶段 1–3） | `docs/adapter-hello-world.md` · `docs/adapter-submit.md` · `scripts/adapter-conformance.mjs` | `tests/test_adapter_conformance.py`（5 项体检；外部语料 5/5） |
 | 8 · DX 部分 | `init` 模板 · `frames` 帧回喂 | `tests/test_cli_agent.py`（6 项） |
-| 10 · 分发（一部分） | `README.en.md`（npm 自动入包） | `pack-check` 17 文件 |
+| 10 · 分发（一部分） | `README.en.md`（npm 自动入包） · `docs/articles/table-diff-to-animation.md`（读者视角文章 1 篇） | `pack-check` 17 文件 |
 
 **没做的（留触发线）**：1 阶段 4（MCP server，M）、3 数据驱动（动 schema）、4 格式矩阵（GIF/OTIO/Lottie）、5 表达力扩容（动 core，需先腾 147 B + ADR）、
 6 跨浏览器（本机无 Firefox/Safari）、7 压缩层、9 工具链集成（VS Code 扩展 / playground）、11 容器化；10 的社区帖/文章待用户决定。
