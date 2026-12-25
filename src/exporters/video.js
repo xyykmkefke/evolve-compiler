@@ -312,8 +312,16 @@
         if (!codec) return fail('VideoEncoder.isConfigSupported 未确认可用编解码器');
         var d = deps();
         var encoderError = null;
+        var pendingWrites = [];
         var encoder = new VideoEncoder({
-          output: function (chunk, meta) { return muxer.addVideoChunk(chunk, meta); },
+          output: function (chunk, meta) {
+            // 宿主 muxer 的 addVideoChunk 可能是异步（如 mediabunny 的 source.add），
+            // VideoEncoder 的 output 回调不等待返回值，因此必须收集 Promise 并在 finalize 前 await，
+            // 否则高负载下最后一次写入可能未完成就 finalize，导致丢帧或容器损坏。
+            var p = muxer.addVideoChunk(chunk, meta);
+            if (p && typeof p.then === 'function') pendingWrites.push(p);
+            return p;
+          },
           error: function (e) { encoderError = e; }
         });
         encoder.configure({
@@ -334,6 +342,8 @@
           if (typeof vf.close === 'function') vf.close();
         }
         await encoder.flush();
+        // 等待所有异步 addVideoChunk 完成后再 finalize（同步宿主的 pendingWrites 为空，无副作用）
+        if (pendingWrites.length) await Promise.all(pendingWrites);
         if (encoderError) throw encoderError;
         var finalized = (typeof muxer.finalize === 'function') ? await muxer.finalize() : null;
         var blob = (finalized && typeof finalized.size === 'number') ? finalized
