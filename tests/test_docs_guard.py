@@ -4,7 +4,7 @@
 此前守卫抓漂移全靠手工 sed 注入再还原（做完就没了）；这里把它固化成回归测试：
   - 在一个「干净」的临时最小仓库上跑 `--root`，六项必须全过、exit 0
   - 分别注入漂移（package.json 版本 / 测试计数 / Action 版本 / CLI help schema /
-    CONTRIBUTING schema / 断链），守卫必须非零退出且输出点名问题
+    CONTRIBUTING schema / 断链 / STATUS 快照头计数 / ROADMAP 基线版本），守卫必须非零退出且输出点名问题
 
 断言锁契约（「能抓这类漂移」），不锁输出全文。
 运行：python -m unittest discover -s tests -v
@@ -37,7 +37,7 @@ def build_fixture(root: Path) -> None:
           json.dumps({"name": "evolve-compiler", "version": "1.4.0"}, indent=2) + "\n")
     write(root, "README.md", (
         "# evolve-compiler\n\n"
-        "状态：v1.4.0 · schema v1.4。\n\n"
+        "状态：v1.4.0 · schema v1.4（1/1 测试）。\n\n"
         "```yaml\n"
         "- uses: x/evolve-compiler/.github/actions/evolve-build@v1.4.0\n"
         "```\n\n"
@@ -49,7 +49,14 @@ def build_fixture(root: Path) -> None:
         "# 开发流程\n\n"
         "| 1 | IR 校验 | schema v1.4 |\n"
         "| 5 | 单元测试 | 当前 1 个用例 |\n"))
-    write(root, "STATUS.md", "# STATUS\n\n> 快照：tag `v1.4.0`\n")
+    write(root, "STATUS.md", (
+        "# STATUS\n\n"
+        "> 当前状态快照 · 2026-12-25（tag `v1.4.0` + npm `evolve-compiler@1.4.0`，"
+        "1/1 测试，CI 全绿，schema v1.4）\n"))
+    write(root, "docs/ROADMAP.md", (
+        "# ROADMAP\n\n"
+        "> 更新：2026-12-25 · 基线：`v1.4.0`（schema v1.4，1/1 测试，npm 已发布，CI 全绿）\n\n"
+        "正文：编译器侧已闭环，1 项测试、六项门禁。\n"))
     write(root, "docs/decisions/0001-fixture.md", "# ADR-0001 夹具\n\n正文。\n")
     write(root, "src/ir/schema.md", "# Keyed Frame Sequence IR · Schema v1.4\n\n> 契约\n")
     write(root, "bin/evolve-compiler.js", (
@@ -117,6 +124,28 @@ class DocsGuardTests(unittest.TestCase):
         p.write_text(p.read_text(encoding="utf-8").replace("schema v1.4", "schema v1.1"),
                      encoding="utf-8")
         self.assertDriftCaught("CONTRIBUTING.md")
+
+    def test_status_snapshot_count_drift_caught(self):
+        p = self.root / "STATUS.md"
+        p.write_text(p.read_text(encoding="utf-8").replace("1/1 测试", "7/7 测试"), encoding="utf-8")
+        self.assertDriftCaught("快照头测试计数 7/7")
+
+    def test_roadmap_baseline_tag_drift_caught(self):
+        p = self.root / "docs" / "ROADMAP.md"
+        p.write_text(p.read_text(encoding="utf-8").replace("基线：`v1.4.0`", "基线：`v1.3.0`"),
+                     encoding="utf-8")
+        self.assertDriftCaught("基线 v1.3.0")
+
+    def test_readme_status_line_drift_caught(self):
+        p = self.root / "README.md"
+        p.write_text(p.read_text(encoding="utf-8").replace("状态：v1.4.0", "状态：v1.3.0"),
+                     encoding="utf-8")
+        self.assertDriftCaught("状态行 v1.3.0")
+
+    def test_roadmap_prose_test_count_drift_caught(self):
+        p = self.root / "docs" / "ROADMAP.md"
+        p.write_text(p.read_text(encoding="utf-8").replace("1 项测试", "9 项测试"), encoding="utf-8")
+        self.assertDriftCaught("写作 9 项测试")
 
     def test_broken_relative_link_caught(self):
         p = self.root / "README.md"

@@ -9,7 +9,9 @@
  *   5. schema 版本一致（src/ir/schema.md 首行 vs README/CONTRIBUTING 的 `schema v1.x`
  *      与 bin/evolve-compiler.js `--help` 的「符合 schema vX.Y（兼容 …）」，真值取 check-ir.py）
  *   6. 版本与计数一致（package.json = 最新 tag；README 的 Action/npx 引用 = 最新 tag /
- *      package.json；「全量测试（N 项）」/「当前 N 个用例」= tests/ 里静态 `def test_` 数）
+ *      package.json；「全量测试（N 项）」/「当前 N 个用例」= tests/ 里静态 `def test_` 数；
+ *      STATUS.md 快照头与 docs/ROADMAP.md 基线行的 tag / npm 版本 / schema 版本 / 测试计数；
+ *      README 状态行（vX.Y.Z + N/N 测试）；ROADMAP 正文的「N 项测试」）
  *
  * 用法: node scripts/check-docs.mjs [--root <dir>]
  *       `--root` 供 tests/test_docs_guard.py 在临时最小仓库上验证守卫本身。
@@ -432,6 +434,82 @@ function checkReadmeDrift() {
     if (hits === 0) problems.push(`${relName} 未声明测试计数，无法核对`);
   }
   if (claimHits === 0) problems.push('README.md / CONTRIBUTING.md 均未声明测试计数');
+
+  // 6e. 快照头：STATUS.md 首部「tag `vX.Y.Z` + npm `evolve-compiler@X.Y.Z`，N/N 测试」
+  //     与 ROADMAP.md 首行「基线：`vX.Y.Z`（schema vX.Y，N/N 测试」。
+  //     这两处是「当前状态」的第一眼声明，v1.4.1 发版后双双漏改（仍写 v1.4.0 / 71 测试），
+  //     只蒟人工自觉不够，必须进守卫扫描面。
+  {
+    const statusPath = path.join(ROOT, 'STATUS.md');
+    const text = fs.existsSync(statusPath) ? content(statusPath) : '';
+    const re = /tag\s*`(v\d+\.\d+\.\d+)`\s*\+\s*npm\s*`evolve-compiler@(\d+\.\d+\.\d+)`，\s*(\d+)\s*\/\s*(\d+)\s*测试/;
+    const ms = text.match(re);
+    if (!ms) {
+      problems.push('STATUS.md 首部未出现「tag `vX.Y.Z` + npm `evolve-compiler@X.Y.Z`，N/N 测试」快照头，无法核对当前版本');
+    } else {
+      count++;
+      const at = lineNoAt(text, text.indexOf(ms[0]));
+      if (ms[1] !== latest.tag) problems.push(`STATUS.md:${at} 快照头 tag ${ms[1]}，最新 tag 为 ${latest.tag}`);
+      if (ms[2] !== pkgVersion) problems.push(`STATUS.md:${at} 快照头 npm 版本 ${ms[2]}，package.json 为 ${pkgVersion}`);
+      const n1 = Number(ms[3]);
+      const n2 = Number(ms[4]);
+      if (testCount !== null && (n1 !== testCount || n2 !== testCount)) {
+        problems.push(`STATUS.md:${at} 快照头测试计数 ${n1}/${n2}，tests/ 实际 ${testCount}`);
+      }
+    }
+  }
+  {
+    const roadmapPath = path.join(ROOT, 'docs', 'ROADMAP.md');
+    const text = fs.existsSync(roadmapPath) ? content(roadmapPath) : '';
+    const re = /基线：`(v\d+\.\d+\.\d+)`（schema v(\d+\.\d+)，(\d+)\s*\/\s*(\d+)\s*测试/;
+    const mr = text.match(re);
+    if (!mr) {
+      problems.push('docs/ROADMAP.md 首行未出现「基线：`vX.Y.Z`（schema vX.Y，N/N 测试」声明，无法核对当前版本');
+    } else {
+      count++;
+      const at = lineNoAt(text, text.indexOf(mr[0]));
+      if (mr[1] !== latest.tag) problems.push(`docs/ROADMAP.md:${at} 基线 ${mr[1]}，最新 tag 为 ${latest.tag}`);
+      const schemaPath = path.join(ROOT, 'src', 'ir', 'schema.md');
+      if (fs.existsSync(schemaPath)) {
+        const first = (content(schemaPath).split(/\r?\n/).find((l) => l.trim() !== '') || '').trim();
+        const sm = first.match(/[vV]\s*(\d+\.\d+)/);
+        if (sm && mr[2] !== sm[1]) problems.push(`docs/ROADMAP.md:${at} 基线写作 schema v${mr[2]}，schema.md 为 v${sm[1]}`);
+      }
+      const n1 = Number(mr[3]);
+      const n2 = Number(mr[4]);
+      if (testCount !== null && (n1 !== testCount || n2 !== testCount)) {
+        problems.push(`docs/ROADMAP.md:${at} 基线测试计数 ${n1}/${n2}，tests/ 实际 ${testCount}`);
+      }
+    }
+  }
+  // 6f. README 的「状态：vX.Y.Z …（N/N 测试」——第三处当前快照声明（v1.4.1 时它也跟着漏改）
+  {
+    const ms = readme.match(/状态：v(\d+\.\d+\.\d+)[^\n]*?（(\d+)\s*\/\s*(\d+)\s*测试/);
+    if (!ms) {
+      problems.push('README.md 未出现「状态：vX.Y.Z …（N/N 测试」声明，无法核对当前版本');
+    } else {
+      count++;
+      const at = lineNoAt(readme, readme.indexOf(ms[0]));
+      if (ms[1] !== latestVersion) problems.push(`README.md:${at} 状态行 v${ms[1]}，最新 tag 为 ${latest.tag}`);
+      const n1 = Number(ms[2]);
+      const n2 = Number(ms[3]);
+      if (testCount !== null && (n1 !== testCount || n2 !== testCount)) {
+        problems.push(`README.md:${at} 状态行测试计数 ${n1}/${n2}，tests/ 实际 ${testCount}`);
+      }
+    }
+  }
+  // 6g. ROADMAP 正文的「N 项测试」也是当前计数（§0 曾长期写着「64 项测试」）
+  if (testCount !== null && fs.existsSync(path.join(ROOT, 'docs', 'ROADMAP.md'))) {
+    const rtext = content(path.join(ROOT, 'docs', 'ROADMAP.md'));
+    const re = /(\d+)\s*项测试/g;
+    let mi;
+    while ((mi = re.exec(rtext)) !== null) {
+      count++;
+      if (Number(mi[1]) !== testCount) {
+        problems.push(`docs/ROADMAP.md:${lineNoAt(rtext, mi.index)} 写作 ${mi[1]} 项测试，tests/ 实际 ${testCount}`);
+      }
+    }
+  }
 
   return { name, count, problems };
 }
