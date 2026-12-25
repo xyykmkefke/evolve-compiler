@@ -1,9 +1,10 @@
 # STATUS
 
-> 当前状态快照 · 2026-12-25（tag `v1.4.2` + npm `evolve-compiler@1.4.2`，87/87 测试，CI 全绿，schema v1.4，文档守卫六项）
+> 当前状态快照 · 2026-12-25（tag `v1.4.3` + npm `evolve-compiler@1.4.3`，87/87 测试，CI 全绿，schema v1.4，文档守卫六项）
 
 ## 最近一次变更（2026-12-25 接手后更新）
 
+- **v1.4.3 发布（20:00）**：把两个真实代码改动带上 npm——① `html.js` HiDPI 后备缓冲（DPR-aware canvas，封顶 2×，1× 与旧行为一致）；② `kit.js` 第 4 个导出 `stepPlan`（步序列 transition+hold → 绝对时间表）。`package.json` 1.4.3、README 状态行 / Action `@v1.4.3` / npx `@1.4.3`、ROADMAP 基线 v1.4.3；`--help` 仍为 v1.4（兼容 v1.1–v1.3）；**87/87 测试**；`pack-check` 14 文件 / 35.3 KB tarball / 98.1 KB 解包。
 - **Adapter 侧 step 糖落实（19:35）**：落实同行学习候选②——`src/adapter/kit.js` 新增第 4 个导出 `stepPlan({steps, hold, transition, start})`：把「每步 transition + hold」累加成绝对时间表 `{dur, steps:[{index, enter, settle, end}]}`（`enter` 过渡开始 / `settle` 状态就位 / `end` 停留结束 = 下一步 `enter`）；缺省 hold 1000、transition 400、start 0，**首步 transition 缺省 0**；只做时间记账、不产 Key（IR 语义不变、schema 不动）。验收：`tests/test_m2_adapter.py` 新增 1 项（86 → 87，含累加/缺省/偏移/零时长/确定性/8 种非法输入带前缀）；kit 导出数 3 → 4 的纯度断言同步；`docs/adapter-contract.md` §4.4 补 API 片段。**未发版**。
 - **HiDPI 后备缓冲落实（19:20）**：落实同行学习候选 ①DPR-aware canvas——`src/exporters/html.js` 的播放器按 `Math.min(2, globalThis.devicePixelRatio||1)` 放大 canvas 后备缓冲并 `ctx.scale(dpr,dpr)` 回逻辑坐标、CSS 尺寸仍 = IR 的 w/h（1× 与旧行为一致；3× 封顶 2×）；同时把模板里两段随产物内联的中文注释移到源级（省 ~197 B gzip）。实测：stub 单测新增 1 项（85→86：dpr 1/2/3 → canvas 640×380 / 1280×760 / 封顶 1280×760、scale 只在 ≠1 时调）；`scripts/verify-dpr.mjs`（CDP，`--force-device-scale-factor=2`）实测 `va-attribution.html`：scale 2 → dpr=2、canvas 1280×760、CSS 640×380，scale 1 → 640×380。落地后 toy 全过（table-regression 9069 / 9216 仍最紧，余 147 B）、browser-verify 9/9、`examples/out` 全量重建（10 份 html）、unittest 86/86。**未发版**：npm 仍是 1.4.2（无此改动），要发 1.4.3 需凭据。
 - **同行机制层学习（19:05）**：新文档 `docs/research/同行学习.md` —— 对 4 个直接同行（diffreel / gitlogue / popkorn / shiki-magic-move）与 7 个相邻项目做 GitHub API + README + 源码目录核验（数据为当日快照），给出横向对照（输入 / IR / 对齐 / 求帧 / 输出 / 依赖 / 领域）与 5 条学到的东西：①时间轴要贴用户心智（diffreel 的 steps 步模型 vs 我们 keyed 关键帧；IR 不动）；②focus 压暗 30% 与 `DIM_FACTOR=0.35` 独立收敛；③用外部标准语料做回归（popkorn 160 文件 Lottie 语料、97.2% round-trip、meanDelta ≤ 5.72/765）—— 我们缺外部语料；④diffreel 2× 渲染 + Lanczos 下采样，而我们的 canvas 是 1×（`canvas.width = ir.w`）HiDPI 发虚；⑤render_frames 式「让 AI 自检帧」与我们的截图哈希断言同源。另列 3 条**候选不主动做**：Adapter 侧 step 糖 / 外部语料兼容回归 / DPR-aware canvas（toy 档 table-regression gzip 9192/9216，余 24 B，动前先谈预算）。**本轮不改能力**（ADR-0008 仍成立），只加文档；README「技术基线与尽调」补了指针。
@@ -40,7 +41,7 @@
 
 ## 下一步
 
-1. **npm 发布**（T3.1，已完成）：`evolve-compiler` 已发布并设为 `latest`（当前 `1.4.2`：14 文件 / 34.6 KB tarball / 95.8 KB 解包，零第三方依赖；以 `node tools/pack-check.mjs` 实测为准），`npx evolve-compiler build <ir> <out>` 从 registry 实测通过；CI 含 `tools/pack-check.mjs` 体检。注：`0.0.0-stage` 占位版**已 deprecate**，文案已改为「占位版本（仅用于首次发布授权），请使用 latest：npm i -g evolve-compiler」（2026-12-25 用当轮凭据改毕，未写盘；`npm view evolve-compiler@0.0.0-stage deprecated` 实测为该文案）。
+1. **npm 发布**（T3.1，已完成）：`evolve-compiler` 已发布并设为 `latest`（当前 `1.4.3`：14 文件 / 35.3 KB tarball / 98.1 KB 解包，零第三方依赖；以 `node tools/pack-check.mjs` 实测为准），`npx evolve-compiler build <ir> <out>` 从 registry 实测通过；CI 含 `tools/pack-check.mjs` 体检。注：`0.0.0-stage` 占位版**已 deprecate**，文案已改为「占位版本（仅用于首次发布授权），请使用 latest：npm i -g evolve-compiler」（2026-12-25 用当轮凭据改毕，未写盘；`npm view evolve-compiler@0.0.0-stage deprecated` 实测为该文案）。
 2. **1.0 正式版定版**：已完成（tag `v1.0.0`）。三条判据（三个领域 Adapter + 真实浏览器验收 + `npx` 可安装可用）全部达成，T3.2 / T3.4 亦已补齐。
 3. **真实视频录制**（T0.2，已完成 2026-12-25）：用 CDP 驱动 Edge headless（`Edg/159.0.4402.78`）执行 `recordVideo`，WebM（`video/webm;codecs=vp8`，110,010 B）与 MP4（`video/mp4;codecs=avc1.42001f`，24,966 B）均落盘于仓库外，97 帧 / 3200 ms，容器魔数与内部 box/EBML 结构完整（fMP4 形态）。证据见 `docs/research/T0.2-视频实测.md`。随后补测 `exportVideoWithWebCodecs` + mediabunny 1.66.8 注入链路：产出 MP4 71,902 B，mediabunny 解码读取器回读确认 97 packet / 3.2 s / `avc1.42c01e`（完整可解码），并顺带修复异步 `addVideoChunk` 未 await 的丢帧隐患。**至此 P0（T0.1–T0.4）及 MP4 条件性承诺的两条浏览器路径全部完成。** 独立解码器回读已补（FFmpeg 6.0，见 `docs/research/T0.2-视频实测.md` §7：帧数与浏览器回读一致）；尚未实测：真实剪辑软件对 fMP4 的导入兼容性。
 4. **P2 表达力取舍**：颜色插值已按 ADR-0008 落地（schema v1.4，`examples/color-transition.json`）；剩余候选（图像单元 / 旋转 / 1:1 拓扑以外重写）缺的是真实需求依据而非能力，按 ROADMAP「先写 ADR 且必须有真实 Adapter 用到」推进。

@@ -1,6 +1,6 @@
 {
   "name": "evolve-compiler",
-  "version": "1.4.2",
+  "version": "1.4.3",
   "description": "Generic process-evolution animation compiler: keyed frame IR -> deterministic renderFrame -> zero-dependency single-file HTML / SVG / SMIL SVG",
   "license": "MIT",
   "type": "commonjs",
