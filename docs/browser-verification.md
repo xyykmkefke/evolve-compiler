@@ -53,6 +53,6 @@ if (here && here.parentNode) here.parentNode.insertBefore(host, here);  // head 
 ## 仍未验证 / 已知限制
 
 1. **SMIL 时间推进未自动验证**：headless 下 `--virtual-time-budget` 不推进 SMIL 时钟（三档虚时画面完全相同，实测）。当前只验证「首帧渲染 + 结构完整」。**人工确认方法**：浏览器打开 `examples/out/*.anim.svg`，画面应在数秒内按帧切换。
-2. **真实视频编码未验证**：`video.js` 的 MediaRecorder 与 WebCodecs 路径需要交互式浏览器会话与文件下载通道，headless 一次性截图做不到，仍列为外部实测项。
+2. ~~**真实视频编码未验证**~~ —— 已补测（T0.2）：headless 下用 CDP 驱动 `recordVideo` 与 WebCodecs+mediabunny 两条路径真实编码并落盘，容器回读 + FFmpeg 外部解码见 `docs/research/T0.2-视频实测.md`（本页 9/9 的截图验收不包含视频）。
 3. 仅在 Edge(Chromium) 验证；Firefox/Safari 未测。
 4. 截图哈希相同 ≠ 像素级跨引擎一致（本就不作生死线，见 ADR-0002）。

@@ -1,11 +1,11 @@
 # ROADMAP · 长程方案
 
-> 更新：2026-12-25 · 基线：`v1.4.2`（schema v1.4，83/83 测试，npm 已发布，CI 全绿）
+> 更新：2026-12-25 · 基线：`v1.4.2`（schema v1.4，85/85 测试，npm 已发布，CI 全绿）
 > 原则：**先证伪再扩容**。每个阶段能用一句可证伪的话判定成败；做不动就停，不硬撑。
 
 ## 0. 现在的真实位置
 
-编译器侧已闭环：IR → 确定性帧内核 → 三种零依赖后端（HTML / 静态 SVG / SMIL 动画 SVG）+ 视频条件性桥接 + Adapter SDK + 字典 delta 编码，83 项测试、六项门禁（`CONTRIBUTING.md` §2）。
+编译器侧已闭环：IR → 确定性帧内核 → 三种零依赖后端（HTML / 静态 SVG / SMIL 动画 SVG）+ 视频条件性桥接 + Adapter SDK + 字典 delta 编码，85 项测试、六项门禁（`CONTRIBUTING.md` §2）。
 
 已有真实输入：`table-diff`（表格前后状态）、`visual-assert`（差异归因过程），以及 P1 三个领域 Adapter（内存堆 / 协议轨迹 / 表格回归，core 零改动）。
 
@@ -27,7 +27,7 @@
 | T0.1 | 真实浏览器验收：用 Playwright 打开 `examples/out/*.html`，逐项验证 SMIL 帧推进、同页两个产物的时间轴互不串扰、注入 `--var`/`rem`/全局 `@font-face` 后画面不变、`t=0` 帧与静态 SVG 一致 | 产出 `docs/browser-verification.md`，含逐项截图与控制台无错；任一项不过则修代码而非改判据 | ✅ 9/9（Edge headless；SMIL 在虚拟时钟下不推进，改为结构+首帧验证并标注需人工确认） |
 | T0.2 | 真实视频编码：浏览器里用 `recordVideo` 录一段 WebM，验证探测→录制→blob 落盘全链路 | 仓库外产出可播放的 `.webm`（附时长/体积/frames 数）；记录浏览器与版本 | ✅ Edge headless（`Edg/159.0.4402.78`）CDP 实测：WebM（VP8，110,010 B）与 MP4（`avc1.42001f`，24,966 B）均落盘于仓库外，97 帧 / 3200 ms，容器结构完整；见 `docs/research/T0.2-视频实测.md` |
 | T0.3 | 测试治理：列出所有"绑定易变常量"的断言（整帧哈希、±N 字节），定规：**断言只锁契约，不锁快照** | `docs/test-policy.md` + 全量测试仍绿；新增兼容字段时无需改测试 | ✅ |
-| T0.4 | 真实规模实测：构造 1 万 keys 的 IR，测求帧耗时与产物体积 | 记录 P50/P99 求帧耗时、产物 gzip；若超 stress 预算则给出真实分档依据 | ✅ |
+| T0.4 | 真实规模实测：构造 1 万 keys 的 IR，测求帧耗时与产物体积 | 记录 P50/P99 求帧耗时、产物 gzip；若超 stress 预算则给出真实分档依据 | ✅（`analyze.mjs --synthetic` 可复现 2000 / 10000 keys 两行；浏览器端绘制耗时由 `bench-paint.mjs` 补测，见 `docs/scale-and-performance.md`） |
 
 **止损**：若 T0.1 发现 Shadow DOM 隔离在真实浏览器确实漏（如全局 `@font-face` 穿透），按 ADR-0003 的 iframe 兜底方案实现，而不是把风险写成"已知边界"了事。
 

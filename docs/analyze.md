@@ -22,6 +22,8 @@
 node scripts/analyze.mjs                                   # 体积表 + 默认两份 IR 的求帧曲线
 node scripts/analyze.mjs --json                            # 机器可读（回归对比 / 喂给 CI）
 node scripts/analyze.mjs --ir examples/va-attribution.json # 指定 IR（--ir 可重复）
+node scripts/analyze.mjs --synthetic 2000:200 --synthetic 10000:500  # 合成 IR（keys:units，见 scale-and-performance.md 两行大样本）
+node scripts/analyze.mjs --synthetic 10000:500 --emit .tmp-ir        # 把合成 IR 落盘（可 python scripts/check-ir.py 校验）
 ```
 
 ### 体积是怎么拆的

@@ -5,6 +5,8 @@
  *   node scripts/analyze.mjs                 # 体积表 + 默认两份 IR 的求帧曲线
  *   node scripts/analyze.mjs --json          # 机器可读结果（回归对比用）
  *   node scripts/analyze.mjs --ir examples/va-attribution.json   # 指定 IR（可重复）
+ *   node scripts/analyze.mjs --synthetic 2000:200 --synthetic 10000:500  # 合成 IR（keys:units）
+ *   node scripts/analyze.mjs --synthetic 10000:500 --emit .tmp-ir       # 把合成 IR 落盘（可 check-ir.py 校验）
  *
  * 体积拆分方式：产物是「按顺序拼接的 <script> 块」，逐块按已知标记定位：
  *   root.EvolveCore  -> 帧内核
@@ -34,9 +36,20 @@ const SAMPLES = 200;
 const argv = process.argv.slice(2);
 let asJson = false;
 const irPaths = [];
+const synthSpecs = [];
+let emitDir = null;
 for (let i = 0; i < argv.length; i++) {
   const a = argv[i];
   if (a === '--json') asJson = true;
+  else if (a === '--synthetic') {
+    const v = argv[++i] || '';
+    const m = /^(\d+):(\d+)$/.exec(v);
+    if (!m) die('--synthetic 需要 keys:units（如 2000:200）');
+    synthSpecs.push([Number(m[1]), Number(m[2])]);
+  } else if (a === '--emit') {
+    emitDir = argv[++i];
+    if (!emitDir) die('--emit 需要一个目录');
+  }
   else if (a === '--ir') {
     const v = argv[++i];
     if (!v) die('--ir 需要一个文件路径');
@@ -44,7 +57,7 @@ for (let i = 0; i < argv.length; i++) {
   } else if (a.startsWith('--ir=')) {
     irPaths.push(a.slice(5));
   } else if (a === '-h' || a === '--help') {
-    console.log('用法: node scripts/analyze.mjs [--json] [--ir <file>]');
+    console.log('用法: node scripts/analyze.mjs [--json] [--ir <file>]... [--synthetic keys:units]... [--emit <dir>]');
     process.exit(0);
   } else {
     die('未知参数: ' + a);
@@ -181,6 +194,36 @@ function measure(ir) {
   };
 }
 
+// 合成 IR：units 个单元、keys 个关键帧，均摊在 ceil(keys/units) 个时间点上，线性/缓动交替、两套样式。
+// 与 docs/scale-and-performance.md 的 2000 / 10000 keys 两行同口径；产出过 check-ir.py（--emit 可自行验证）。
+function synthIR(keys, units) {
+  const W = 960, H = 540, DUR = 4200, FPS = 30;
+  const ease = [{ id: 'e_lin', type: 'linear' }, { id: 'e_eio', type: 'cubic-bezier', args: [0.42, 0, 0.58, 1] }];
+  const styles = [
+    { id: 's_base', fill: '#e6edf3', fontFamily: 'monospace', fontSize: 14 },
+    { id: 's_hot', fill: '#4ec9b0', fontFamily: 'monospace', fontSize: 14 },
+  ];
+  const us = [];
+  for (let i = 0; i < units; i++) us.push({ id: 'u' + i, kind: i % 3 === 0 ? 'text' : 'rect' });
+  const ks = [];
+  const stops = Math.max(1, Math.ceil(keys / units));
+  for (let k = 0; k < keys; k++) {
+    const u = k % units;
+    const stop = Math.floor(k / units);
+    const t = stops > 1 ? Math.round((stop / (stops - 1)) * DUR) : 0;
+    const col = u % 8, row = Math.floor(u / 8);
+    const key = {
+      id: 'u' + u, t: t,
+      x: 24 + col * 112 + stop * 3, y: 18 + row * 46 + (stop % 2) * 2,
+      a: 1, s: 1 + 0.02 * stop, focus: stop !== 0, z: stop === 0 ? 2 : 0,
+      st: stop % 2 === 0 ? 's_base' : 's_hot', e: stop % 2 === 0 ? 'e_lin' : 'e_eio',
+    };
+    if (us[u].kind === 'text') key.text = 'key ' + k + ' unit ' + u;
+    ks.push(key);
+  }
+  return { v: 1, w: W, h: H, fps: FPS, dur: DUR, ease: ease, styles: styles, units: us, keys: ks };
+}
+
 function analyzeFrames() {
   const userGiven = irPaths.length > 0;
   const targets = userGiven ? irPaths : DEFAULT_IRS;
@@ -202,6 +245,19 @@ function analyzeFrames() {
     const keys = Array.isArray(ir.keys) ? ir.keys.length : 0;
     const units = Array.isArray(ir.units) ? ir.units.length : 0;
     out.push({ file: rel, path: full, w: ir.w, h: ir.h, dur: ir.dur, units, keys, ...measure(ir) });
+  }
+  for (const spec of synthSpecs) {
+    const keys = spec[0], units = spec[1];
+    const ir = synthIR(keys, units);
+    const label = 'synthetic ' + keys + ' keys / ' + units + ' units';
+    if (emitDir) {
+      fs.mkdirSync(emitDir, { recursive: true });
+      const f = path.join(emitDir, 'synthetic-' + keys + 'x' + units + '.json');
+      fs.writeFileSync(f, JSON.stringify(ir));
+      out.push({ file: label, path: f, w: ir.w, h: ir.h, dur: ir.dur, units, keys, ...measure(ir) });
+    } else {
+      out.push({ file: label, w: ir.w, h: ir.h, dur: ir.dur, units, keys, ...measure(ir) });
+    }
   }
   return out;
 }
