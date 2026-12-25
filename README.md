@@ -56,7 +56,7 @@
 python scripts/check-ir.py examples/m0-minimal.json          # IR 校验（v1.4 兼容 v1.1/v1.2/v1.3）
 node scripts/build.js examples/m2-handover.json examples/out --animated-svg  # HTML + 静态 SVG + SMIL 动画 SVG
 python scripts/check-artifact.py examples/out/m2-handover.html
-python -m unittest discover -s tests -v                       # M0–M4 全量测试（71 项）
+python -m unittest discover -s tests -v                       # M0–M4 全量测试（78 项）
 ```
 
 安装为 CLI（需 Node ≥ 18 与 Python 3，均仅用标准库；`npm pack --dry-run` 14 文件，体积以 `npm run pack-check` 实测为准）：

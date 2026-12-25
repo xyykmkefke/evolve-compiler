@@ -6,11 +6,13 @@
  *   2. ADR 编号从 0001 起连续且首标题含编号
  *   3. 文档提到的 examples/... 路径真实存在
  *   4. STATUS.md 提到的 tag 在 `git tag -l` 中存在
- *   5. schema 版本一致（src/ir/schema.md 首行 vs README.md 的 `schema v1.x`）
- *   6. README 的版本与计数不漂移（Action/npx 版本引用 = 最新 tag / package.json；
- *      「全量测试（N 项）」= tests/ 里静态 `def test_` 数；package.json = 最新 tag）
+ *   5. schema 版本一致（src/ir/schema.md 首行 vs README/CONTRIBUTING 的 `schema v1.x`
+ *      与 bin/evolve-compiler.js `--help` 的「符合 schema vX.Y（兼容 …）」，真值取 check-ir.py）
+ *   6. 版本与计数一致（package.json = 最新 tag；README 的 Action/npx 引用 = 最新 tag /
+ *      package.json；「全量测试（N 项）」/「当前 N 个用例」= tests/ 里静态 `def test_` 数）
  *
- * 用法: node scripts/check-docs.mjs
+ * 用法: node scripts/check-docs.mjs [--root <dir>]
+ *       `--root` 供 tests/test_docs_guard.py 在临时最小仓库上验证守卫本身。
  * 失败逐条打印并非零退出；--fix 不实现（只报告）。
  *
  * 跨平台：内部一律用 path.posix 展示、path.relative 解析，不硬编码 '/'。
@@ -21,7 +23,15 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const ROOT = path.resolve(__dirname, '..');
+// 默认以本脚本所在仓库为根；`--root <dir>` 让测试能在临时最小仓库上验证守卫本身
+// （判据自己也要有判据：tests/test_docs_guard.py 用它做正例/负例）。
+function resolveRoot() {
+  const argv = process.argv.slice(2);
+  const i = argv.indexOf('--root');
+  if (i !== -1 && argv[i + 1]) return path.resolve(argv[i + 1]);
+  return path.resolve(__dirname, '..');
+}
+const ROOT = resolveRoot();
 const toPosix = (p) => p.split(path.sep).join('/');
 const rel = (p) => toPosix(path.relative(ROOT, p));
 
