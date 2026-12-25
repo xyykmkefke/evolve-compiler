@@ -1,8 +1,10 @@
 # STATUS
 
-> 当前状态快照 · 2026-12-25（tag `v1.4.3` + npm `evolve-compiler@1.4.3`，98/98 测试，CI 全绿，schema v1.4，文档守卫六项）
+> 当前状态快照 · 2026-12-25（tag `v1.4.3` + npm `evolve-compiler@1.4.3`，112/112 测试，CI 全绿，schema v1.4，文档守卫六项）
 
 ## 最近一次变更（2026-12-25 接手后更新）
+
+- **自主批：Agent 入口 + DX + Adapter 脚手架（2026-12-26 02:10）**：用户「都做，自主工作」，把备选池里 **S 成本、不碰 core** 的一批先落了：① `llms.txt`（一页索引：命令 / 退出码 / 边界 / schema 与样例链接）＋ `.agents/skills/evolve-compiler/SKILL.md`（skill 式分步指南，YAML frontmatter）；② CLI 两个新命令：`frames <ir.json> [--at 0,500,1000] [--json]`（**帧回喂**：FrameDesc → JSON，与 `renderFrame` 同一真相源，`--json` 输出逐字节等于直接求帧）与 `init [dir]`（写最小 `my-first.json` 模板；已存在不覆盖）；③ `scripts/adapter-conformance.mjs`（Adapter 产出 IR 的 5 项体检：校验 / 幂等 / 构建三件 / 产物门禁 / 确定性——table-diff 外部语料与 m0-minimal 均 5/5，坏 IR 停在 IR 校验 exit 1）；④ `README.en.md`（英文 README，被 npm 自动打进包）＋ `docs/adapter-hello-world.md`（20 行 hello-world Adapter，实测 4 units / 8 keys / dur 2100 过 5/5）＋ `docs/adapter-submit.md`（外部 IR 语料投稿指南：4 件交付物 + 六项标准）。测试 +14（test_cli_agent 6 / test_adapter_conformance 4 / test_agent_files 4）→ **112/112**；npm 包 14 → **17 文件**（＋`scripts/frames.js`、`llms.txt`、`README.en.md` 自动入包），`pack-check` 通过；`files` 白名单与 `tools/pack-check.mjs` 的 REQUIRED 同补 `frames.js` / `llms.txt`。
 
 - **长程方案备选池（2026-12-26 01:20）**：新文档 `docs/research/长程方案备选池.md` + ROADMAP §8.6 —— 12 个方案卡（Agent 原生 / Adapter 生态 / 数据驱动模板化 / 多后端格式矩阵 / 表达力扩容 / 质量硬化 / 性能预算 / DX / 工具链集成 / 分发增长 / 容器化 / 收尾止损）＋ 长尾候选 30 余条（每条带 S/M/L 成本与触发）＋ 三套打包剧本（α 守成 / β Agent 一步 / γ 生态）。全部受 ROADMAP §8 触发线与 2027-06-24 止损时钟约束；备选池不是承诺，本轮未动 `src/`。
 - **未来方向 · 网络文章调研（2026-12-26 01:05）**：新文档 `docs/research/未来方向-网络文章.md`（联网检索 2026 年文章 + GitHub API 当日核数）——信号：**agent 原生**（`remotion-dev/skills` 10233★、`heygen-com/hyperframes` 113734★ 建仓 2026-03-10「Built for agents」、snapcn 的「给上下文 / 给组件 / 让 agent 看渲染帧」）、**扩展点最高杠杆**（Tabularis 插件系统复盘）、**500 星前不推广没增长**（lerd）、**OTIO 互操作**（Remotion 4.0.544）、dotLottie 的 data binding / motion tokens。据此 ROADMAP §8.5 新增四条候选（都进触发线、不主动做）：**A Agent 入口**（`llms.txt` + skill 式文档 + 帧回喂；成本低）> B Adapter 脚手架 > C 参数化 > D OTIO。本轮只写文档，未动 `src/`。

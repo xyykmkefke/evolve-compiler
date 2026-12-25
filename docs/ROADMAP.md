@@ -1,11 +1,11 @@
 # ROADMAP · 长程方案
 
-> 更新：2026-12-26 · 基线：`v1.4.3`（schema v1.4，98/98 测试，npm 已发布，CI 全绿）
+> 更新：2026-12-26 · 基线：`v1.4.3`（schema v1.4，112/112 测试，npm 已发布，CI 全绿）
 > 原则：**先证伪再扩容**。每个阶段能用一句可证伪的话判定成败；做不动就停，不硬撑。
 
 ## 0. 现在的真实位置
 
-编译器侧已闭环：IR → 确定性帧内核 → 三种零依赖后端（HTML / 静态 SVG / SMIL 动画 SVG）+ 视频条件性桥接 + Adapter SDK + 字典 delta 编码，98 项测试、六项门禁（`CONTRIBUTING.md` §2）。
+编译器侧已闭环：IR → 确定性帧内核 → 三种零依赖后端（HTML / 静态 SVG / SMIL 动画 SVG）+ 视频条件性桥接 + Adapter SDK + 字典 delta 编码，112 项测试、六项门禁（`CONTRIBUTING.md` §2）。
 
 已有真实输入：`table-diff`（表格前后状态）、`visual-assert`（差异归因过程），以及 P1 三个领域 Adapter（内存堆 / 协议轨迹 / 表格回归，core 零改动）。
 
@@ -114,7 +114,7 @@ P4 贯穿始终（判据文化 + 止损）
 
 - **不改就守**：动 `src/` 前先跑 `node scripts/check-docs.mjs`、`python -m unittest discover -s tests`、`node tools/pack-check.mjs`；CI 5 job 全绿才算完。
 - **版本纪律**：先升 `package.json` 并提交 → 门禁全绿 → 标注 tag → `release.yml`；npm 凭据由用户当轮提供，不写盘。
-- **已知的文档漂移（可择机收）**：npm `1.4.3` 包内 README 仍是 87/87 测试计数、且不含「必剪实测」那一句（仓库已是 98/98）——发一个纯文档的 `1.4.4` 即可对齐，或接受。
+- **已知的文档漂移（可择机收）**：npm `1.4.3` 包内 README 仍是 87/87 测试计数、且不含「必剪实测」那一句（仓库已是 112/112）——发一个纯文档的 `1.4.4` 即可对齐，或接受。
 - **清理**：必剪实测留下的草稿（`Documents/Bcut Drafts/ED8B29A8-…`）与导出物（`Videos/202612260018.mp4`）可删。
 
 ### 8.2 线二 · 触发式（条件满足才动手；判据见 ADR-0008）
@@ -163,3 +163,17 @@ P4 贯穿始终（判据文化 + 止损）
 见 `docs/research/长程方案备选池.md`：**12 个方案卡**（Agent 原生 / Adapter 生态 / 数据驱动模板化 / 多后端格式矩阵 / 表达力扩容 / 质量硬化 / 性能预算 / DX / 工具链集成 / 分发增长 / 容器化 / 收尾止损）
 + **长尾候选 30 余条**（每项带成本 S/M/L 与触发）+ **三套打包剧本**（α 守成 / β Agent 一步 / γ 生态）。
 所有方案都受 §8 的触发线与 2027-06-24 止损时钟约束；**本池不是承诺**，选哪套由用户定。
+
+### 8.7 已落实（2026-12-26 自主批，用户「都做」）
+
+S 成本、**不碰 core** 的一批（全部过门禁、随 v1.4.4 上 npm）：
+
+| 方案 | 落实 | 证据 |
+| --- | --- | --- |
+| 1 · Agent 原生（阶段 1–3） | `llms.txt` · `.agents/skills/evolve-compiler/SKILL.md` · `evolve-compiler frames --json`（帧回喂） | `tests/test_agent_files.py`、`tests/test_cli_agent.py` |
+| 2 · Adapter 生态（阶段 1–3） | `docs/adapter-hello-world.md` · `docs/adapter-submit.md` · `scripts/adapter-conformance.mjs` | `tests/test_adapter_conformance.py`（5 项体检；外部语料 5/5） |
+| 8 · DX 部分 | `init` 模板 · `frames` 帧回喂 | `tests/test_cli_agent.py`（6 项） |
+| 10 · 分发（一部分） | `README.en.md`（npm 自动入包） | `pack-check` 17 文件 |
+
+**没做的（留触发线）**：1 阶段 4（MCP server，M）、3 数据驱动（动 schema）、4 格式矩阵（GIF/OTIO/Lottie）、5 表达力扩容（动 core，需先腾 147 B + ADR）、
+6 跨浏览器（本机无 Firefox/Safari）、7 压缩层、9 工具链集成（VS Code 扩展 / playground）、11 容器化；10 的社区帖/文章待用户决定。

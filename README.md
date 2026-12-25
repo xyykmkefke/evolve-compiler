@@ -6,7 +6,7 @@
 
 > 通用的「过程演进动画」编译器：把任意前后状态序列编译成可交互、零门槛、可嵌入的演示产物。
 
-**状态：v1.4.3 · P0 硬化 + P1 三领域 Adapter + P3 分发 + P2 颜色插值（ADR-0008）全部完成（98/98 测试、真实浏览器 9/9、CI 双 OS 全绿；MP4 为条件性承诺）· schema v1.4 · 本地优先 · 产物零第三方运行时依赖 · [npm 已发布](https://www.npmjs.com/package/evolve-compiler)**
+**状态：v1.4.3 · P0 硬化 + P1 三领域 Adapter + P3 分发 + P2 颜色插值（ADR-0008）全部完成（112/112 测试、真实浏览器 9/9、CI 双 OS 全绿；MP4 为条件性承诺）· schema v1.4 · 本地优先 · 产物零第三方运行时依赖 · [npm 已发布](https://www.npmjs.com/package/evolve-compiler)**
 
 [![ci](https://github.com/xyykmkefke/evolve-compiler/actions/workflows/ci.yml/badge.svg)](https://github.com/xyykmkefke/evolve-compiler/actions/workflows/ci.yml)
 [![releases](https://img.shields.io/github/v/release/xyykmkefke/evolve-compiler?include_prereleases&label=release)](https://github.com/xyykmkefke/evolve-compiler/releases)
@@ -56,18 +56,24 @@
 python scripts/check-ir.py examples/m0-minimal.json          # IR 校验（v1.4 兼容 v1.1/v1.2/v1.3）
 node scripts/build.js examples/m2-handover.json examples/out --animated-svg  # HTML + 静态 SVG + SMIL 动画 SVG
 python scripts/check-artifact.py examples/out/m2-handover.html
-python -m unittest discover -s tests -v                       # M0–M4 全量测试（98 项）
+python -m unittest discover -s tests -v                       # M0–M4 全量测试（112 项）
 ```
 
-安装为 CLI（需 Node ≥ 18 与 Python 3，均仅用标准库；`npm pack --dry-run` 14 文件，体积以 `npm run pack-check` 实测为准）：
+安装为 CLI（需 Node ≥ 18 与 Python 3，均仅用标准库；`npm pack --dry-run` 16 文件，体积以 `npm run pack-check` 实测为准）：
 
 ```bash
 npx evolve-compiler@1.4.3 build examples/m0-minimal.json out --animated-svg  # 直接从 npm 运行
 npm install -g evolve-compiler                         # 或全局安装
 evolve-compiler build examples/m0-minimal.json out --animated-svg
 evolve-compiler check examples/m0-minimal.json
+evolve-compiler init my-work                           # 写一份最小 my-first.json 模板
+evolve-compiler frames examples/m0-minimal.json --at 0,500,1000 --json   # 帧回喂：FrameDesc → JSON
 npm run pack-check                                     # 包体检：白名单 / 体积 / 零依赖
 ```
+
+给人和 AI agent 的入口：[llms.txt](llms.txt)（一页索引：schema 在哪、命令与退出码、边界）·
+[.agents/skills/evolve-compiler/SKILL.md](.agents/skills/evolve-compiler/SKILL.md)（skill 式分步指南）·
+[README.en.md](README.en.md)（English）。
 
 ### 写你自己的第一份动画（5 分钟）
 
@@ -150,7 +156,7 @@ npx evolve-compiler@1.4.3 build my-first.json out --animated-svg
 
 全部样例的索引页见 [examples/out/index.html](examples/out/index.html)（`node scripts/build-index.mjs` 从 `examples/` 自动生成，含首帧缩略图与交互版/动画版链接；体积与求帧测量见 [docs/analyze.md](docs/analyze.md)）。
 
-Adapter 接入契约见 `docs/adapter-contract.md`；GIF / 视频条件性裁决见 `docs/decisions/0005-gif-backend.md`、`0006-video-export.md`；浏览器侧视频导出演示见 `examples/m4-export-demo.html`；**要把视频交给剪辑软件（剪映 / DaVinci / Premiere），请走 WebCodecs + mediabunny 那条路径**（本仓库已用 必剪 3.3.9 实测通过：导入 → 预览 → 上轨 → 导出，见 T0.2 §8.1）——它产的是标准非分片 MP4（`moov` 在前），而 `recordVideo` 那条是 fMP4（含 `moof`）；不确定时用 `node scripts/verify-decode-ffmpeg.mjs --file <mp4> --import-ready` 查一下，细节与兜底（FFmpeg `-c copy -movflags +faststart` 零重编码重封装）见 `docs/research/T0.2-视频实测.md` §8；M0–M4 实测结论见 `docs/research/M0-结论.md` ~ `M4-结论.md`，验证规格见 `docs/M0-验证.md` ~ `M4-验证.md`。
+Adapter 接入契约见 `docs/adapter-contract.md`（入门：[docs/adapter-hello-world.md](docs/adapter-hello-world.md)、外部语料投稿：[docs/adapter-submit.md](docs/adapter-submit.md)、一致性体检：`node scripts/adapter-conformance.mjs <ir.json>`）；GIF / 视频条件性裁决见 `docs/decisions/0005-gif-backend.md`、`0006-video-export.md`；浏览器侧视频导出演示见 `examples/m4-export-demo.html`；**要把视频交给剪辑软件（剪映 / DaVinci / Premiere），请走 WebCodecs + mediabunny 那条路径**（本仓库已用 必剪 3.3.9 实测通过：导入 → 预览 → 上轨 → 导出，见 T0.2 §8.1）——它产的是标准非分片 MP4（`moov` 在前），而 `recordVideo` 那条是 fMP4（含 `moof`）；不确定时用 `node scripts/verify-decode-ffmpeg.mjs --file <mp4> --import-ready` 查一下，细节与兜底（FFmpeg `-c copy -movflags +faststart` 零重编码重封装）见 `docs/research/T0.2-视频实测.md` §8；M0–M4 实测结论见 `docs/research/M0-结论.md` ~ `M4-结论.md`，验证规格见 `docs/M0-验证.md` ~ `M4-验证.md`。
 
 ## 开发流程
 
@@ -160,7 +166,7 @@ Adapter 接入契约见 `docs/adapter-contract.md`；GIF / 视频条件性裁决
 
 四路独立调研（开源项目 / 论文 / 技术可行性 / 生态位）见 `docs/research/技术基线.md`；四路**对抗性复核**挖出的 5 个致命前提错误、6 处事实误引与生态位结论订正，见 `docs/research/无盲区尽调.md`（本仓库 v1.1 已据此修订）。
 
-同行机制层学习（diffreel / gitlogue / popkorn / shiki-magic-move 等 11 个项目的当日核验）见 `docs/research/同行学习.md`：学到 5 条、明确不学的 3 条；3 条候选里 DPR-aware canvas（`scripts/verify-dpr.mjs`）与 Adapter 侧 `stepPlan` 糖已落实，另 1 条（外部语料兼容回归）仍按 ADR-0008 条件触发。
+同行机制层学习（diffreel / gitlogue / popkorn / shiki-magic-move 等 11 个项目的当日核验）见 `docs/research/同行学习.md`：学到 5 条、明确不学的 3 条；3 条候选已全部落实（DPR-aware canvas `scripts/verify-dpr.mjs`、Adapter 侧 `stepPlan`、外部语料回归 `tests/test_external_corpus.py`）。
 
 ## License
 

@@ -1,0 +1,41 @@
+# evolve-compiler
+
+> Generic "process evolution animation" compiler: a Keyed Frame Sequence IR (JSON, schema v1.4) is turned by a pure `renderFrame(ir, t) -> FrameDesc` kernel into a single self-contained interactive HTML file, a static SVG and (optionally) a SMIL-animated SVG. Zero third-party runtime dependencies; Node >= 18 + Python 3 (stdlib only) to build. Animated process steps (code/table/heap/protocol diff) become embeddable 30 KB artifacts.
+
+Non-English readers: the main documentation is in Chinese; this file and `README.en.md` are the English entry points.
+
+## Install / run
+
+- `npx evolve-compiler@1.4.3 build <ir.json> <outdir> [--animated-svg]`
+- `npx evolve-compiler@1.4.3 check <ir.json>`   (validate against schema v1.4; exit != 0 on error)
+- `npx evolve-compiler@1.4.3 init [dir]`        (write a minimal `my-first.json` template)
+- `npx evolve-compiler@1.4.3 frames <ir.json> [--at 0,500,1000] [--json]`  (dump the FrameDesc JSON at given times — "let the agent see the frame")
+- npm package: https://www.npmjs.com/package/evolve-compiler ; GitHub Action: `.github/actions/evolve-build@v1.4.3`
+
+## Contract (read these first)
+
+- [src/ir/schema.md](src/ir/schema.md) — the only contract: top-level fields, `units` (text / rect / link), `keys` (sparse keyframes), `styles`, `ease`, v1.3 `w`/`h`, v1.4 `fill`/`stroke` interpolation
+- [docs/adapter-contract.md](docs/adapter-contract.md) — how an Adapter (outside this repo) turns domain data into IR: `stableKeys`, `gridLayout`, `handover`, `stepPlan`
+- [examples/m0-minimal.json](examples/m0-minimal.json) — the smallest valid IR (5 units / 8 keys)
+- [examples/color-transition.json](examples/color-transition.json) — v1.4 `fill`/`stroke` interpolation
+- [llms.txt](llms.txt) — this file
+
+## Agent guide
+
+- [.agents/skills/evolve-compiler/SKILL.md](.agents/skills/evolve-compiler/SKILL.md) — step-by-step: write IR → `check` → `build` → `frames` → self-check
+- [README.md](README.md) (Chinese, full) · [README.en.md](README.en.md) (English)
+- [STATUS.md](STATUS.md) — current state snapshot, every measured number
+- [docs/ROADMAP.md](docs/ROADMAP.md) — roadmap, trigger conditions, stop-loss clock
+- [docs/scale-and-performance.md](docs/scale-and-performance.md) — limits: ~2000 keys per HTML file (budget 30 KB raw / 9 KB gzip), render p99 ~2-7 ms, paint total p50 ~2 ms
+
+## Limits (honest)
+
+- No image units, no rotation, no 1:N operators (use Adapter-side `handover`); no GIF; MP4 only inside a browser (MediaRecorder / WebCodecs)
+- Deterministic: same IR → byte-identical artifacts; cross-OS pixel identity is explicitly NOT a goal (FrameDesc hashes are)
+- Real video (MP4) is a conditional promise; the WebCodecs + mediabunny path produces a standard non-fragmented MP4 (verified import in 必剪 3.3.9)
+
+## Optional
+
+- [CONTRIBUTING.md](CONTRIBUTING.md) — gates (6) and release order
+- [docs/decisions/](docs/decisions/) — ADR-0001 … ADR-0008
+- [docs/research/](docs/research/) — research notes (prior art, field review, future direction)

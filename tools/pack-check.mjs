@@ -36,7 +36,9 @@ const REQUIRED = [
   'src/ir/schema.md',
   'scripts/build.js',
   'scripts/check-ir.py',
+  'scripts/frames.js',
   'README.md',
+  'llms.txt',
   'LICENSE'
 ];
 
