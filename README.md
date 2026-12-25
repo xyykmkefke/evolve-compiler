@@ -160,6 +160,8 @@ Adapter 接入契约见 `docs/adapter-contract.md`；GIF / 视频条件性裁决
 
 四路独立调研（开源项目 / 论文 / 技术可行性 / 生态位）见 `docs/research/技术基线.md`；四路**对抗性复核**挖出的 5 个致命前提错误、6 处事实误引与生态位结论订正，见 `docs/research/无盲区尽调.md`（本仓库 v1.1 已据此修订）。
 
+同行机制层学习（diffreel / gitlogue / popkorn / shiki-magic-move 等 11 个项目的当日核验）见 `docs/research/同行学习.md`：学到 5 条、明确不学的 3 条、3 条候选按 ADR-0008 条件触发。
+
 ## License
 
 MIT
