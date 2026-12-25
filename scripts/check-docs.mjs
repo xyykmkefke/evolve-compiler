@@ -7,6 +7,8 @@
  *   3. 文档提到的 examples/... 路径真实存在
  *   4. STATUS.md 提到的 tag 在 `git tag -l` 中存在
  *   5. schema 版本一致（src/ir/schema.md 首行 vs README.md 的 `schema v1.x`）
+ *   6. README 的版本与计数不漂移（Action/npx 版本引用 = 最新 tag / package.json；
+ *      「全量测试（N 项）」= tests/ 里静态 `def test_` 数；package.json = 最新 tag）
  *
  * 用法: node scripts/check-docs.mjs
  * 失败逐条打印并非零退出；--fix 不实现（只报告）。
@@ -235,20 +237,156 @@ function checkSchemaVersion() {
   if (!sv) return { name, count: 0, problems: [`src/ir/schema.md 首行未声明版本: ${firstLine}`] };
   const version = sv[1];
 
-  const readmePath = path.join(ROOT, 'README.md');
-  if (!fs.existsSync(readmePath)) return { name, count: 1, problems: ['README.md 不存在'] };
-  const readme = content(readmePath);
-  const RE = /schema\s*v(\d+\.\d+)/gi;
-  let m;
+  // schema 版本声明可能在 README（架构段）与 CONTRIBUTING（门禁表）各写一次，逐处核对
+  const targets = ['README.md', 'CONTRIBUTING.md'];
   let count = 0;
-  while ((m = RE.exec(readme)) !== null) {
-    count++;
-    if (m[1] !== version) {
-      problems.push(`README.md:${lineNoAt(readme, m.index)} 写作 schema v${m[1]}，`
-        + `与 src/ir/schema.md 的 v${version} 不一致`);
+  let declared = 0;
+  for (const relName of targets) {
+    const p = path.join(ROOT, relName);
+    if (!fs.existsSync(p)) continue;
+    const text = content(p);
+    const RE = /schema\s*v(\d+\.\d+)/gi;
+    let m;
+    while ((m = RE.exec(text)) !== null) {
+      count++;
+      declared++;
+      if (m[1] !== version) {
+        problems.push(`${relName}:${lineNoAt(text, m.index)} 写作 schema v${m[1]}，`
+          + `与 src/ir/schema.md 的 v${version} 不一致`);
+      }
     }
   }
-  if (count === 0) problems.push('README.md 未出现任何 `schema v1.x` 声明，无法与 schema.md 对齐');
+  if (declared === 0) problems.push('README.md / CONTRIBUTING.md 未出现任何 `schema v1.x` 声明，无法与 schema.md 对齐');
+  return { name, count, problems };
+}
+
+// ---------- 检查项 6：README 的版本与计数不漂移 ----------
+// 三类漂移都真实发生过或被 review 抓到过：
+//   · Action 示例写 @v1.0.0 而最新 tag 已是 v1.4.0（照抄即用旧版）
+//   · README 写「64 项」而实际 71 项（测试数只增不减，极易过期）
+//   · tag 先推、package.json 后升，导致 npm 1.4.0 已占用而包内仍是 1.0.0
+const STABLE_TAG_RE = /^v(\d+)\.(\d+)\.(\d+)$/;
+
+function gitTags() {
+  const inside = spawnSync('git', ['rev-parse', '--is-inside-work-tree'], { cwd: ROOT, encoding: 'utf8' });
+  if (inside.error || inside.status !== 0 || (inside.stdout || '').trim() !== 'true') return null;
+  const res = spawnSync('git', ['tag', '-l'], { cwd: ROOT, encoding: 'utf8' });
+  if (res.error || res.status !== 0) return null;
+  return (res.stdout || '').split(/\r?\n/).map((s) => s.trim()).filter(Boolean);
+}
+
+function latestStableTag(tags) {
+  const parsed = tags.map((t) => {
+    const m = t.match(STABLE_TAG_RE);
+    return m ? { tag: t, parts: [Number(m[1]), Number(m[2]), Number(m[3])] } : null;
+  }).filter(Boolean);
+  if (parsed.length === 0) return null;
+  parsed.sort((a, b) => (a.parts[0] - b.parts[0]) || (a.parts[1] - b.parts[1]) || (a.parts[2] - b.parts[2]));
+  return parsed[parsed.length - 1];
+}
+
+function countTests() {
+  const dir = path.join(ROOT, 'tests');
+  let n = 0;
+  let files = [];
+  try {
+    files = fs.readdirSync(dir).filter((f) => f.endsWith('.py'));
+  } catch (e) {
+    return null;
+  }
+  for (const f of files) {
+    const text = content(path.join(dir, f));
+    const m = text.match(/^[ \t]*def test_[A-Za-z0-9_]+/gm);
+    if (m) n += m.length;
+  }
+  return n;
+}
+
+function checkReadmeDrift() {
+  const name = '版本与计数一致';
+  const problems = [];
+  let count = 0;
+
+  const pkgPath = path.join(ROOT, 'package.json');
+  const readmePath = path.join(ROOT, 'README.md');
+  if (!fs.existsSync(pkgPath)) return { name, count: 0, problems: ['package.json 不存在'] };
+  if (!fs.existsSync(readmePath)) return { name, count: 0, problems: ['README.md 不存在'] };
+
+  let pkgVersion = '';
+  try {
+    pkgVersion = JSON.parse(content(pkgPath)).version || '';
+  } catch (e) {
+    return { name, count: 0, problems: [`package.json 无法解析: ${e.message}`] };
+  }
+
+  const tags = gitTags();
+  if (tags === null) return { name, count: 0, problems: [], skipped: '不在 git 仓库中，无法核对 tag' };
+  const latest = latestStableTag(tags);
+  if (!latest) return { name, count: 0, problems: [], skipped: '没有任何 vX.Y.Z 形式的稳定 tag' };
+  const latestVersion = latest.tag.slice(1);
+
+  // 6a. package.json 与最新 tag 必须同一版本（防「tag 先推、版本后升」重演）
+  count++;
+  if (pkgVersion !== latestVersion) {
+    problems.push(`package.json version=${pkgVersion || '(空)'}，最新 tag=${latest.tag}`
+      + ' —— 发版顺序应为「先升 package.json 并提交，再打 tag」');
+  }
+
+  const readme = content(readmePath);
+
+  // 6b. README 里 Action 引用的版本 = 最新 tag
+  const actionRe = /evolve-build@v(\d+\.\d+\.\d+)/g;
+  let m;
+  let actionHits = 0;
+  while ((m = actionRe.exec(readme)) !== null) {
+    actionHits++;
+    count++;
+    if (m[1] !== latestVersion) {
+      problems.push(`README.md:${lineNoAt(readme, m.index)} Action 引用 @v${m[1]}，最新 tag 为 ${latest.tag}`);
+    }
+  }
+  if (actionHits === 0) problems.push('README.md 未出现 `evolve-build@vX.Y.Z` 引用，无法核对 Action 版本');
+
+  // 6c. README 里 npx 引用的版本 = package.json version
+  const npxRe = /evolve-compiler@(\d+\.\d+\.\d+)/g;
+  let npxHits = 0;
+  while ((m = npxRe.exec(readme)) !== null) {
+    npxHits++;
+    count++;
+    if (m[1] !== pkgVersion) {
+      problems.push(`README.md:${lineNoAt(readme, m.index)} npx 引用 @${m[1]}，package.json 为 ${pkgVersion}`);
+    }
+  }
+  if (npxHits === 0) problems.push('README.md 未出现 `evolve-compiler@X.Y.Z` 引用，无法核对 CLI 版本');
+
+  // 6d. 测试计数声明（README 的「全量测试（N 项）」/ CONTRIBUTING 的「当前 N 个用例」）
+  //     = tests/ 静态 `def test_` 数
+  const testCount = countTests();
+  const claimFiles = ['README.md', 'CONTRIBUTING.md'];
+  let claimHits = 0;
+  for (const relName of claimFiles) {
+    const p = path.join(ROOT, relName);
+    if (!fs.existsSync(p)) {
+      problems.push(`${relName} 不存在，无法核对测试计数`);
+      continue;
+    }
+    const text = content(p);
+    const claimRe = /(?:全量测试（\s*(\d+)\s*项|当前\s*(\d+)\s*个用例)/g;
+    let hits = 0;
+    while ((m = claimRe.exec(text)) !== null) {
+      hits++;
+      claimHits++;
+      count++;
+      const claimed = Number(m[1] || m[2]);
+      if (testCount !== null && claimed !== testCount) {
+        problems.push(`${relName}:${lineNoAt(text, m.index)} 声称 ${claimed} 个测试用例，`
+          + `tests/ 实际 ${testCount} 个`);
+      }
+    }
+    if (hits === 0) problems.push(`${relName} 未声明测试计数，无法核对`);
+  }
+  if (claimHits === 0) problems.push('README.md / CONTRIBUTING.md 均未声明测试计数');
+
   return { name, count, problems };
 }
 
@@ -258,7 +396,7 @@ function main() {
   if (args.includes('--fix')) out('  · --fix 未实现：本守卫只报告，不自动改写文档');
 
   out(`文档一致性守卫 · ${rel(ROOT) || '.'} · 扫描 ${docFiles.length} 份文档`);
-  const results = [checkLinks(), checkAdr(), checkExamplePaths(), checkTags(), checkSchemaVersion()];
+  const results = [checkLinks(), checkAdr(), checkExamplePaths(), checkTags(), checkSchemaVersion(), checkReadmeDrift()];
   const failed = [];
 
   for (const r of results) {

@@ -1,6 +1,14 @@
 # STATUS
 
-> 当前状态快照 · 2026-12-25（tag `v1.4.0` + npm `evolve-compiler@1.4.0`，71/71 测试，CI 全绿，schema v1.4）
+> 当前状态快照 · 2026-12-25（tag `v1.4.0` + npm `evolve-compiler@1.4.0`，71/71 测试，CI 全绿，schema v1.4，文档守卫六项）
+
+## 最近一次变更（2026-12-25 接手复核）
+
+- **文档守卫从五项扩到六项**：新增「版本与计数一致」——查 ① `package.json` 版本 = 最新 `vX.Y.Z` tag（直接防 v1.4.0 那次「tag 先推、版本后升」重演）；② README 的 Action 引用 `@vX.Y.Z` = 最新 tag；③ README 的 `npx evolve-compiler@X.Y.Z` = `package.json`；④ README/CONTRIBUTING 声明的测试计数 = `tests/` 里静态 `def test_` 数。同时把「schema 版本一致」的扫描面从 README 扩到 CONTRIBUTING。
+- **修掉四处真实漂移**：README 测试数「64 项」→ 71、Action 示例 `@v1.0.0` → `@v1.4.0`、过期的 tarball 体积写死值改为「以 `pack-check` 实测为准」、CONTRIBUTING 门禁表写 `schema v1.1` → v1.4 且测试数「56 个」→ 71（明细不再枚举，只留总数交守卫核对）。
+- **README 补 npm 版本徽章**（此前只有 ci / releases 徽章，npm 已发布却不显示版本）。
+- **CONTRIBUTING 新增第 6 节「发版顺序」**：把 v1.4.0 踩过的顺序坑写成六步，含「不要并发 dispatch 两次 release（`--clobber` 资产同名竞争）」。
+- 守卫有效性做过负向验证：注入 Action 版本、测试计数、`package.json` 版本、CONTRIBUTING 的 schema 版本四类漂移，均被精确报出（带行号）；还原后六项全过。产物未改动，`examples/out` 与 v1.4.0 tag 逐字节一致。
 
 ## 阶段
 
@@ -10,7 +18,7 @@
 - **M1 表达力扩展**：完成（ADR-0004、schema v1.2、层级容器 `parent` + 连接线 `link`、L1–L5 全 PASS、17/17 测试；`docs/research/M1-结论.md`）
 - **P0 硬化**：完成（2026-12-25）——① 真实浏览器验收 9/9（Edge headless 截图，抓并修掉两个真 bug：产物缺 `<body>` 导致 canvas 落进 head 而全白；`letter-spacing` 等可继承属性穿透组件）；② 测试治理（`docs/test-policy.md`：断言只锁契约不锁快照）；③ 1 万 keys 实测（p99 12.3 ms、raw 586 KB / gzip 52.9 KB，反推单文件实用上限约 2000 keys，见 `docs/scale-and-performance.md`）；④ 随机化测试（合法/非法各 120 例，抓到校验器未校验 t 严格递增的漏洞并修复）；⑤ CI 双 OS 矩阵 + Node 18/20/22 兼容 job + tag→Release 自动化。56/56 测试。T0.2 真实视频编码于 2026-12-25 后补实测通过（`docs/research/T0.2-视频实测.md`），P0 四项全部完成。
 - **P1 通用性证明**：完成（2026-12-25，`v0.7.0`）——三个领域共用一个 IR 且 `git diff src/core` 为空：内存堆（Python 真实对象图，`parent` 5 层 + `link` + rect 宽高）、协议轨迹（本地真实 HTTP 请求，302/404/慢响应）、表格回归（v1.3 rect 画网格，按需拆分单元格）。规则见 `docs/adapter-*.md`。
-- **P3 分发**：完成（2026-12-25，随 `v1.0.0`）——`scripts/analyze.mjs`（体积构成）、`scripts/build-index.mjs`（样例索引页）、`examples/edge`（8 合法 + 4 非法边界样例）、`scripts/check-docs.mjs`（五项文档守卫）已在 `v0.7.0` 落地；本次补齐：**T3.1 npm 包**（`evolve-compiler` 已发布，`tools/pack-check.mjs` 纳入 CI）、**T3.2 composite Action**（`.github/actions/evolve-build`，pass/warn/block 三态由 CI `action-smoke` 实跑验证）、**T3.4 README 顶部自动播放 banner**（由真实产物生成循环 SMIL，CDP 实测推进）。双 OS 矩阵验证跨平台逐字节一致；tag→Release 自动化。
+- **P3 分发**：完成（2026-12-25，随 `v1.0.0`）——`scripts/analyze.mjs`（体积构成）、`scripts/build-index.mjs`（样例索引页）、`examples/edge`（8 合法 + 4 非法边界样例）、`scripts/check-docs.mjs`（当时五项，2026-12-25 扩为六项）已在 `v0.7.0` 落地；本次补齐：**T3.1 npm 包**（`evolve-compiler` 已发布，`tools/pack-check.mjs` 纳入 CI）、**T3.2 composite Action**（`.github/actions/evolve-build`，pass/warn/block 三态由 CI `action-smoke` 实跑验证）、**T3.4 README 顶部自动播放 banner**（由真实产物生成循环 SMIL，CDP 实测推进）。双 OS 矩阵验证跨平台逐字节一致；tag→Release 自动化。
 - **schema v1.3（rect 宽高）**：完成（2026-12-25，ADR-0007）——`Key` 增可选可插值 `w`/`h`（仅 `rect`），FrameDesc 输出 `w`/`h`（text/link 为 null），缺省退化 `8*s` 保持旧 IR 与旧产物逐字节不变；锚点包围盒改读真实尺寸，link 端点随之变准。54/54 测试（新增 7 项 v1.3 用例）；`test_m2_bundle` 的整帧哈希基线改为「剔除新增字段后比对」，并把 ±64B 脆弱断言换成「余量 ≥1KB」。
 - **schema v1.4（颜色插值）**：完成（2026-12-25，ADR-0008）——按三个真实 Adapter 缺口裁决后仅采纳颜色插值：`Key` 增可选 `fill`/`stroke`（`#RGB`/`#RRGGBB`，不带 alpha），sRGB 通道线性插值、受 `e`/`hold` 控制、稀疏继承，任一端点未声明退化为离散样式色；`check-ir.py` 拒绝非法色，bundle extras 无损透传，两后端复用同一 FrameDesc。71/71 测试（新增 7 项 v1.4 用例，含全量旧样例 FrameDesc 与 v1.3 逐字节比对）；新增 `examples/color-transition.json` 演示状态渐变，真实浏览器 canvas 读像素确认蓝→橙→绿渐变。内核增量使 `test_m2_bundle` 余量断言由 ≥1KB 调整为 ≥512B（实测最紧余量 826/876B；硬门禁 raw≤30720 / gzip≤9216 未放宽）。
 - **跨界 demo**：完成（2026-12-24）——把 visual-assert 的真实归因报告（corpus/font-011，9 区域 / aa+font+drift / pass）编译成 3.2 s 演进动画：`examples/va-attribution.json`（21 units / 79 keys）+ 单文件 HTML（gzip 7642 B）+ 97 帧 SMIL SVG（gzip 3010 B）；暴露能力缺口「`rect` 无任意宽高」已记入 `docs/demo-visual-assert-归因动画.md`。

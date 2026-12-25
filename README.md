@@ -10,6 +10,7 @@
 
 [![ci](https://github.com/xyykmkefke/evolve-compiler/actions/workflows/ci.yml/badge.svg)](https://github.com/xyykmkefke/evolve-compiler/actions/workflows/ci.yml)
 [![releases](https://img.shields.io/github/v/release/xyykmkefke/evolve-compiler?include_prereleases&label=release)](https://github.com/xyykmkefke/evolve-compiler/releases)
+[![npm](https://img.shields.io/npm/v/evolve-compiler?label=npm)](https://www.npmjs.com/package/evolve-compiler)
 
 ---
 
@@ -55,10 +56,10 @@
 python scripts/check-ir.py examples/m0-minimal.json          # IR 校验（v1.4 兼容 v1.1/v1.2/v1.3）
 node scripts/build.js examples/m2-handover.json examples/out --animated-svg  # HTML + 静态 SVG + SMIL 动画 SVG
 python scripts/check-artifact.py examples/out/m2-handover.html
-python -m unittest discover -s tests -v                       # M0–M4 全量测试（64 项）
+python -m unittest discover -s tests -v                       # M0–M4 全量测试（71 项）
 ```
 
-安装为 CLI（需 Node ≥ 18 与 Python 3，均仅用标准库；`npm pack --dry-run` 14 文件 / 31.5 KB tarball）：
+安装为 CLI（需 Node ≥ 18 与 Python 3，均仅用标准库；`npm pack --dry-run` 14 文件，体积以 `npm run pack-check` 实测为准）：
 
 ```bash
 npx evolve-compiler@1.4.0 build examples/m0-minimal.json out --animated-svg  # 直接从 npm 运行
@@ -80,7 +81,7 @@ npm run pack-check                                     # 包体检：白名单 /
   with: { python-version: "3.11" }
 - id: build
   continue-on-error: true          # warn(1)/block(2) 不立即终止，便于读取 status 分支处理
-  uses: xyykmkefke/evolve-compiler/.github/actions/evolve-build@v1.0.0
+  uses: xyykmkefke/evolve-compiler/.github/actions/evolve-build@v1.4.0
   with:
     ir: examples/m0-minimal.json
     out: dist
