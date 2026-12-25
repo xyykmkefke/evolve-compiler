@@ -1,6 +1,6 @@
 # STATUS
 
-> 当前状态快照 · 2026-12-25（tag `v1.4.0` + npm `evolve-compiler@1.4.0`，78/78 测试，CI 全绿，schema v1.4，文档守卫六项）
+> 当前状态快照 · 2026-12-25（tag `v1.4.1` + npm `evolve-compiler@1.4.1`，78/78 测试，CI 全绿，schema v1.4，文档守卫六项）
 
 ## 最近一次变更（2026-12-25 接手复核）
 
@@ -10,6 +10,7 @@
 - **CONTRIBUTING 新增第 6 节「发版顺序」**：把 v1.4.0 踩过的顺序坑写成六步，含「不要并发 dispatch 两次 release（`--clobber` 资产同名竞争）」。
 - 守卫有效性做过负向验证：注入 Action 版本、测试计数、`package.json` 版本、CONTRIBUTING 的 schema 版本四类漂移，均被精确报出（带行号）；还原后六项全过。产物未改动，`examples/out` 与 v1.4.0 tag 逐字节一致。
 - **同一轮追加（15:30）**：CLI `--help` 里写着「符合 schema v1.3（兼容 v1.1/v1.2）」——消费者第一手文档，因守卫只扫 `.md` 而长期漏检；已改为 v1.4 / 兼容 v1.1–v1.3，并把「schema 版本一致」的扫描面扩到 `bin/evolve-compiler.js`（真值取 `scripts/check-ir.py` 首部，同时核对版本与兼容列表，负向验证三条问题全部命中）。另做消费者视角端到端 10 项（`npm pack` → 干净目录安装 → `--help`/`--version`/`check` 合法·非法·缺参·无文件/`build` 到含空格与中文的路径·`--animated-svg`/嵌套不存在目录/未知命令/产物过 toy 门禁），全部通过，无缺陷。
+- **v1.4.1 发布（16:18）**：纯文档/守卫修正版（代码行为与 1.4.0 相同）——把 `--help` 的 schema 声明修正（schema v1.3 → v1.4，此前 npm 1.4.0 里仍是旧文案）、README/CONTRIBUTING 四处漂移、npm 徽章、CONTRIBUTING §6 发版顺序、文档守卫六项 + 自测 7 项一起带上 npm。`package.json` 1.4.1、README 的 Action/npx 引用同步为 `@v1.4.1` / `@1.4.1`、`--help` 显示 v1.4（兼容 v1.1–v1.3）；**78/78 测试**。
 - **守卫自己也有判据了（16:10）**：`scripts/check-docs.mjs` 增 `--root <dir>`（默认行为不变，供测试指向临时仓库），新增 `tests/test_docs_guard.py` 7 项——临时最小仓库正例须六项全过，六类漂移分别注入须被点名（package.json 版本 / README 测试计数 / Action 版本 / CLI help schema / CONTRIBUTING schema / 断链）。**测试数 71 → 78，守卫立刻自指报错要求 README 与 CONTRIBUTING 改数字**——上一轮靠手工 sed 做的负向验证至此固化。全量 78/78 通过。
 
 ## 阶段
