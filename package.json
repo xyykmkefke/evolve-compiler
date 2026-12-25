@@ -1,0 +1,38 @@
+{
+  "name": "evolve-compiler",
+  "version": "0.7.0",
+  "description": "Generic process-evolution animation compiler: keyed frame IR -> deterministic renderFrame -> zero-dependency single-file HTML / SVG / SMIL SVG",
+  "license": "MIT",
+  "type": "commonjs",
+  "engines": {
+    "node": ">=18"
+  },
+  "bin": {
+    "evolve-compiler": "./bin/evolve-compiler.js"
+  },
+  "files": [
+    "bin/",
+    "src/",
+    "scripts/build.js",
+    "scripts/check-ir.py",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "test": "python -m unittest discover -s tests -v",
+    "pack-check": "node tools/pack-check.mjs"
+  },
+  "keywords": [
+    "animation",
+    "compiler",
+    "keyed",
+    "svg",
+    "smil",
+    "ir",
+    "single-file"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/xyykmkefke/evolve-compiler.git"
+  }
+}

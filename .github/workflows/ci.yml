@@ -122,6 +122,9 @@ jobs:
       - name: 文档一致性守卫
         run: node scripts/check-docs.mjs
 
+      - name: npm 包体检（白名单 / 体积 / 零依赖）
+        run: node tools/pack-check.mjs
+
       - name: 单元测试（M0–M4 全量）
         shell: bash
         run: python -m unittest discover -s tests -v

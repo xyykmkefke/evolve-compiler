@@ -2,7 +2,7 @@
 
 > 通用的「过程演进动画」编译器：把任意前后状态序列编译成可交互、零门槛、可嵌入的演示产物。
 
-**状态：M4 编译器侧通过 + P0 硬化完成（56/56 测试、真实浏览器 9/9；MP4 为条件性承诺）· schema v1.3 · 本地优先 · 产物零第三方运行时依赖**
+**状态：v0.7.0 · P0 硬化 + P1 三领域 Adapter + P3 分发完成（64/64 测试、真实浏览器 9/9、CI 双 OS 全绿；MP4 为条件性承诺）· schema v1.3 · 本地优先 · 产物零第三方运行时依赖**
 
 [![ci](https://github.com/xyykmkefke/evolve-compiler/actions/workflows/ci.yml/badge.svg)](https://github.com/xyykmkefke/evolve-compiler/actions/workflows/ci.yml)
 [![releases](https://img.shields.io/github/v/release/xyykmkefke/evolve-compiler?include_prereleases&label=release)](https://github.com/xyykmkefke/evolve-compiler/releases)
@@ -48,10 +48,19 @@
 ## 快速开始
 
 ```bash
-python scripts/check-ir.py examples/m0-minimal.json          # IR 校验（v1.2 兼容 v1.1）
+python scripts/check-ir.py examples/m0-minimal.json          # IR 校验（v1.3 兼容 v1.1/v1.2）
 node scripts/build.js examples/m2-handover.json examples/out --animated-svg  # HTML + 静态 SVG + SMIL 动画 SVG
 python scripts/check-artifact.py examples/out/m2-handover.html
-python -m unittest discover -s tests -v                       # M0–M3 全量测试
+python -m unittest discover -s tests -v                       # M0–M4 全量测试（64 项）
+```
+
+安装为 CLI（需 Node ≥ 18 与 Python 3，均仅用标准库；`npm pack --dry-run` 14 文件 / 31.5 KB tarball）：
+
+```bash
+npm install -g .                                       # 或发布后 npx evolve-compiler
+evolve-compiler build examples/m0-minimal.json out --animated-svg
+evolve-compiler check examples/m0-minimal.json
+npm run pack-check                                     # 包体检：白名单 / 体积 / 零依赖
 ```
 
 ### Demo：把「归因过程」编译成动画
