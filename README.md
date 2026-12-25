@@ -69,6 +69,38 @@ evolve-compiler check examples/m0-minimal.json
 npm run pack-check                                     # 包体检：白名单 / 体积 / 零依赖
 ```
 
+### 写你自己的第一份动画（5 分钟）
+
+把下面这段存成 `my-first.json` —— 一个方块从 20px 长到 80px、颜色由蓝渐变到绿，下方说明文字跟着右移并换词：
+
+```json
+{
+  "v": 1, "w": 480, "h": 220, "fps": 30, "dur": 1200,
+  "ease": [{ "id": "eio", "type": "cubic-bezier", "args": [0.42, 0, 0.58, 1] }],
+  "styles": [
+    { "id": "box", "fill": "#1f6feb", "fontFamily": "monospace", "fontSize": 14 },
+    { "id": "cap", "fill": "#e6e6e6", "fontFamily": "monospace", "fontSize": 14 }
+  ],
+  "units": [
+    { "id": "u_box", "kind": "rect" },
+    { "id": "u_cap", "kind": "text" }
+  ],
+  "keys": [
+    { "id": "u_box", "t": 0,    "x": 60,  "y": 100, "w": 20, "h": 20, "a": 1, "s": 1, "fill": "#1f6feb", "st": "box", "e": "eio" },
+    { "id": "u_box", "t": 1200, "x": 360, "y": 100, "w": 80, "h": 20, "a": 1, "s": 1, "fill": "#3fb950" },
+    { "id": "u_cap", "t": 0,    "x": 60,  "y": 140, "a": 1, "s": 1, "st": "cap", "text": "start", "e": "eio" },
+    { "id": "u_cap", "t": 1200, "x": 360, "y": 140, "a": 1, "s": 1, "st": "cap", "text": "done" }
+  ]
+}
+```
+
+```bash
+npx evolve-compiler@1.4.2 build my-first.json out --animated-svg
+# -> out/my-first.html（单文件，双击即播）· my-first.svg（t=0 静态帧）· my-first.anim.svg（SMIL 动画 SVG）
+```
+
+读法：`units` 声明稳定身份（`rect` / `text` / `link`），`keys` 是每个 id 的稀疏关键帧（`t` 为 ms、同 id 严格递增；缺省属性继承上一关键帧），`styles` 是共享样式表，`ease` 是共享缓动；`w`/`h` 与 `fill`/`stroke` 要在 Key 上声明才参与插值。全部字段与语义见 [src/ir/schema.md](src/ir/schema.md)，更多真实样例见 `examples/`。
+
 ### 作为 GitHub Action 使用（T3.2）
 
 仓库内置 composite Action `.github/actions/evolve-build`，输入 IR、输出产物，退出码按 **pass(0) / warn(1) / block(2)** 三态：
