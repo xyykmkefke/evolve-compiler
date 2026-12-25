@@ -147,6 +147,13 @@ class DocsGuardTests(unittest.TestCase):
         p.write_text(p.read_text(encoding="utf-8").replace("1 项测试", "9 项测试"), encoding="utf-8")
         self.assertDriftCaught("写作 9 项测试")
 
+    def test_control_char_in_body_caught(self):
+        p = self.root / "STATUS.md"
+        # 模拟「路径里的反斜杠被转义写坏」：写进一个换页符
+        p.write_text(p.read_text(encoding="utf-8").replace("当前状态快照", "当前" + chr(12) + "状态快照", 1),
+                     encoding="utf-8")
+        self.assertDriftCaught("含不可见控制字符 U+000C")
+
     def test_broken_relative_link_caught(self):
         p = self.root / "README.md"
         p.write_text(p.read_text(encoding="utf-8") + "\n见 [文档](docs/nope.md)。\n",

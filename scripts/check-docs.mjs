@@ -2,7 +2,8 @@
 /* evolve-compiler · 文档一致性守卫（Node，零第三方依赖）
  *
  * 检查项：
- *   1. 相对链接有效（README.md / STATUS.md / docs/**\/*.md）
+ *   1. 相对链接有效（README.md / STATUS.md / docs/**\/*.md），且文档正文无不可见控制字符
+ *      （制表符 / 换页符等被转义写坏的字节；扫 README / STATUS / CONTRIBUTING / docs）
  *   2. ADR 编号从 0001 起连续且首标题含编号
  *   3. 文档提到的 examples/... 路径真实存在
  *   4. STATUS.md 提到的 tag 在 `git tag -l` 中存在
@@ -91,6 +92,24 @@ function lineNoAt(text, index) {
 function checkLinks() {
   const problems = [];
   let count = 0;
+  // 控制字符扫描：被转义写坏的字节（制表符 / 换页符等）在 Markdown 里看不见，但正文已经坏了
+  // （实例：`E:\tools\ffmpeg\ffmpeg.exe` 被写成 E:<TAB>ools<FF>fmpeg…）。
+  {
+    const targets = docFiles.concat([path.join(ROOT, 'CONTRIBUTING.md')]);
+    const BAD = /[\u0000-\u0008\u000B\u000C\u000E-\u001F]/;
+    for (const file of targets) {
+      if (!fs.existsSync(file)) continue;
+      const lines = read(file).split('\n');
+      for (let i = 0; i < lines.length; i++) {
+        const m = BAD.exec(lines[i]);
+        if (m) {
+          const cp = 'U+' + m[0].charCodeAt(0).toString(16).toUpperCase().padStart(4, '0');
+          problems.push(`${rel(file)}:${i + 1} 含不可见控制字符 ${cp}（疑似转义被写坏）`);
+          break;
+        }
+      }
+    }
+  }
   const LINK_RE = /!?\[[^\]]*\]\(\s*(<[^>]*>|[^)]*?)\s*\)/g;
 
   for (const file of docFiles) {
@@ -124,7 +143,7 @@ function checkLinks() {
   for (const p of problems.slice()) {
     if (p.includes('..')) { /* 已在 existsSync 中体现，无需额外处理 */ }
   }
-  return { name: '相对链接有效', count, problems };
+  return { name: '相对链接有效（含正文无控制字符）', count, problems };
 }
 
 // ---------- 检查项 2：ADR 编号连续 ----------

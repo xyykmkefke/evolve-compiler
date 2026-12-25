@@ -1,11 +1,11 @@
 # ROADMAP · 长程方案
 
-> 更新：2026-12-25 · 基线：`v1.4.2`（schema v1.4，82/82 测试，npm 已发布，CI 全绿）
+> 更新：2026-12-25 · 基线：`v1.4.2`（schema v1.4，83/83 测试，npm 已发布，CI 全绿）
 > 原则：**先证伪再扩容**。每个阶段能用一句可证伪的话判定成败；做不动就停，不硬撑。
 
 ## 0. 现在的真实位置
 
-编译器侧已闭环：IR → 确定性帧内核 → 三种零依赖后端（HTML / 静态 SVG / SMIL 动画 SVG）+ 视频条件性桥接 + Adapter SDK + 字典 delta 编码，82 项测试、六项门禁（`CONTRIBUTING.md` §2）。
+编译器侧已闭环：IR → 确定性帧内核 → 三种零依赖后端（HTML / 静态 SVG / SMIL 动画 SVG）+ 视频条件性桥接 + Adapter SDK + 字典 delta 编码，83 项测试、六项门禁（`CONTRIBUTING.md` §2）。
 
 已有真实输入：`table-diff`（表格前后状态）、`visual-assert`（差异归因过程），以及 P1 三个领域 Adapter（内存堆 / 协议轨迹 / 表格回归，core 零改动）。
 
