@@ -161,7 +161,7 @@ jobs:
       - name: pass（合法 IR + toy 档）
         id: pass
         continue-on-error: true
-        uses: ./.github/actions/build
+        uses: ./.github/actions/evolve-build
         with:
           ir: examples/m0-minimal.json
           out: ${{ runner.temp }}/evolve-pass
@@ -179,7 +179,7 @@ jobs:
       - name: warn（合法 IR 但体积超 toy 档）
         id: warn
         continue-on-error: true
-        uses: ./.github/actions/build
+        uses: ./.github/actions/evolve-build
         with:
           ir: examples/m0-stress.json
           out: ${{ runner.temp }}/evolve-warn
@@ -195,7 +195,7 @@ jobs:
       - name: block（非法 IR，拒绝写入）
         id: block
         continue-on-error: true
-        uses: ./.github/actions/build
+        uses: ./.github/actions/evolve-build
         with:
           ir: examples/m1-invalid/t-decreasing.json
           out: ${{ runner.temp }}/evolve-block

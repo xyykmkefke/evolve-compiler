@@ -9,6 +9,8 @@ venv/
 node_modules/
 dist/
 build/
+# 防止 build/ 等规则误伤 composite action 目录（已踩过一次）
+!.github/actions/**
 
 # 产物与临时
 *.log

@@ -1,0 +1,67 @@
+name: "evolve-compiler build"
+description: "校验 IR 并编译为零依赖单文件 HTML / SVG；退出码按 pass(0) / warn(1) / block(2)"
+author: "xyykmkefke"
+
+inputs:
+  ir:
+    description: "输入 IR JSON 路径（相对 checkout 根目录）"
+    required: true
+  out:
+    description: "产物输出目录"
+    required: false
+    default: "dist"
+  tier:
+    description: "体积门禁档位：toy | stress"
+    required: false
+    default: "toy"
+  animated-svg:
+    description: "是否同时产出 SMIL 动画 SVG（true / false）"
+    required: false
+    default: "true"
+
+outputs:
+  status:
+    description: "pass | warn | block"
+    value: ${{ steps.build.outputs.status }}
+  exit-code:
+    description: "0=pass, 1=warn, 2=block"
+    value: ${{ steps.build.outputs.exit_code }}
+  html:
+    description: "单文件 HTML 产物路径"
+    value: ${{ steps.build.outputs.html }}
+  static-svg:
+    description: "t=0 静态 SVG 产物路径"
+    value: ${{ steps.build.outputs.static_svg }}
+  animated-svg:
+    description: "SMIL 动画 SVG 产物路径（未启用时为空）"
+    value: ${{ steps.build.outputs.animated_svg }}
+
+runs:
+  using: composite
+  steps:
+    - name: "校验并构建（pass=0 / warn=1 / block=2）"
+      id: build
+      shell: bash
+      continue-on-error: true
+      env:
+        INPUT_IR: ${{ inputs.ir }}
+        INPUT_OUT: ${{ inputs.out }}
+        INPUT_TIER: ${{ inputs.tier }}
+        INPUT_ANIMATED: ${{ inputs.animated-svg }}
+        ACTION_ROOT: ${{ github.action_path }}
+      run: |
+        set +e
+        args=("$INPUT_IR" "$INPUT_OUT" --tier "$INPUT_TIER")
+        if [ "$INPUT_ANIMATED" = "true" ]; then args+=(--animated-svg); fi
+        node "$ACTION_ROOT/../../scripts/action-build.js" "${args[@]}"
+        echo "exit_code=$?" >> "$GITHUB_OUTPUT"
+
+    - name: "透传退出码（0 / 1 / 2）"
+      id: relay
+      shell: bash
+      env:
+        CODE: ${{ steps.build.outputs.exit_code }}
+        STATUS: ${{ steps.build.outputs.status }}
+      run: |
+        echo "evolve-compiler action: ${STATUS:-unknown} (exit ${CODE:-2})"
+        exit "${CODE:-2}"

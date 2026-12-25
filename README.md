@@ -66,7 +66,7 @@ npm run pack-check                                     # 包体检：白名单 /
 
 ### 作为 GitHub Action 使用（T3.2）
 
-仓库内置 composite Action `.github/actions/build`，输入 IR、输出产物，退出码按 **pass(0) / warn(1) / block(2)** 三态：
+仓库内置 composite Action `.github/actions/evolve-build`，输入 IR、输出产物，退出码按 **pass(0) / warn(1) / block(2)** 三态：
 
 ```yaml
 - uses: actions/checkout@v4
@@ -76,7 +76,7 @@ npm run pack-check                                     # 包体检：白名单 /
   with: { python-version: "3.11" }
 - id: build
   continue-on-error: true          # warn(1)/block(2) 不立即终止，便于读取 status 分支处理
-  uses: xyykmkefke/evolve-compiler/.github/actions/build@v1.0.0
+  uses: xyykmkefke/evolve-compiler/.github/actions/evolve-build@v1.0.0
   with:
     ir: examples/m0-minimal.json
     out: dist
