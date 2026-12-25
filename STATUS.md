@@ -29,10 +29,10 @@
 
 ## 下一步
 
-1. **npm 发布**（T3.1，已完成）：`evolve-compiler` 已发布并设为 `latest`（14 文件 / 31.7 KB tarball / 88.3 KB 解包，零第三方依赖），`npx evolve-compiler build <ir> <out>` 从 registry 实测通过；CI 含 `tools/pack-check.mjs` 体检。注：为授权 granular token 预建的 `0.0.0-stage` 占位版可择机 `npm deprecate` 清理。
+1. **npm 发布**（T3.1，已完成）：`evolve-compiler` 已发布并设为 `latest`（当前 `1.4.0`：14 文件 / 34.6 KB tarball / 95.8 KB 解包，零第三方依赖；以 `node tools/pack-check.mjs` 实测为准），`npx evolve-compiler build <ir> <out>` 从 registry 实测通过；CI 含 `tools/pack-check.mjs` 体检。注：`0.0.0-stage` 占位版**已 deprecate**，但文案仍写「请改用 latest（1.0.0）」——latest 现为 1.4.0，改文案需 npm 凭据（本机无 `.npmrc`、无 token 环境变量），待有凭据时 `npm deprecate evolve-compiler@0.0.0-stage "…latest（1.4.0）"` 一句即可。
 2. **1.0 正式版定版**：已完成（tag `v1.0.0`）。三条判据（三个领域 Adapter + 真实浏览器验收 + `npx` 可安装可用）全部达成，T3.2 / T3.4 亦已补齐。
 3. **真实视频录制**（T0.2，已完成 2026-12-25）：用 CDP 驱动 Edge headless（`Edg/159.0.4402.78`）执行 `recordVideo`，WebM（`video/webm;codecs=vp8`，110,010 B）与 MP4（`video/mp4;codecs=avc1.42001f`，24,966 B）均落盘于仓库外，97 帧 / 3200 ms，容器魔数与内部 box/EBML 结构完整（fMP4 形态）。证据见 `docs/research/T0.2-视频实测.md`。随后补测 `exportVideoWithWebCodecs` + mediabunny 1.66.8 注入链路：产出 MP4 71,902 B，mediabunny 解码读取器回读确认 97 packet / 3.2 s / `avc1.42c01e`（完整可解码），并顺带修复异步 `addVideoChunk` 未 await 的丢帧隐患。**至此 P0（T0.1–T0.4）及 MP4 条件性承诺的两条浏览器路径全部完成。** 尚未实测：跨播放器对 fMP4 的解码兼容性（本机无 ffmpeg）。
-4. **P2 表达力取舍**：图像单元 / 颜色插值 / 1:N 拓扑重写，缺的是真实需求依据而非能力；按 ROADMAP「先写 ADR 且必须有真实 Adapter 用到」推进。
+4. **P2 表达力取舍**：颜色插值已按 ADR-0008 落地（schema v1.4，`examples/color-transition.json`）；剩余候选（图像单元 / 旋转 / 1:1 拓扑以外重写）缺的是真实需求依据而非能力，按 ROADMAP「先写 ADR 且必须有真实 Adapter 用到」推进。
 5. **外部内容仓库侧**：已完成一次真实接入验收——table-diff v0.1.0 的 `--format json` 输出经外部 Adapter 转为 schema v1.2 IR，全链路门禁通过（18 units / 55 keys，toy 档 25353 B / 7611 B）；记录见 `docs/research/M2-外部Adapter接入.md`，Adapter 与夹具在外部目录，本仓库仍零领域代码。
 
 ## 已知边界与风险
@@ -42,8 +42,8 @@
 - `mp4-muxer` 已弃用，MP4 后端用 `mediabunny`（exporter 侧宿主导出注入）、能力探测 + 降级；"MP4"为条件性承诺（ADR-0006）；`video.js` 不进单文件产物；MediaRecorder 与 mediabunny 注入两条路径均已在 Edge headless 实测通过并经容器回读（`docs/research/T0.2-视频实测.md`）；mediabunny 1.66 已无 `addVideoChunk`，须宿主写薄适配层，跨播放器解码兼容性仍待实测。
 - GIF 按 ADR-0005 改为条件性 exporter 侧后端（Node 无原生 Canvas 2D、零依赖位图字体不支持 CJK）；M3 默认交付静态 + SMIL 动画 SVG，部分静态渲染器不播放 SMIL 时以静态 SVG 兜底。
 - 生态位为**部分重叠**：代码/git 赛道已有 gitlogue / diffreel，差异化在领域无关 IR + 表格/内存/协议 Adapter + 单文件可嵌入播放器。
-- 表达力边界：v1.2 支持 1:1 keyed + 层级容器 + 连接线；1:N/N:1 由 Adapter 侧显式身份交接，若证明不足由 ADR-0005 裁决；颜色插值/旋转推迟至 M2 后阶段评估。
-- 体积优化：M3 按 `BUNDLE_THRESHOLD=100` 条件启用编码，toy 档 gzip 回到 M1 基线、余量 2018–2245 B，stress 档 13657 B（较 M1 净省 2272 B），详见 `docs/research/M3-结论.md`。
+- 表达力边界：v1.2 支持 1:1 keyed + 层级容器 + 连接线；v1.3 补 `rect` 任意 `w`/`h`；v1.4 补 `fill`/`stroke` 颜色插值；1:N/N:1 由 Adapter 侧显式身份交接；旋转仍属「有真实场景才做」的候选（ADR-0008 条件触发清单）。
+- 体积优化：M3 按 `BUNDLE_THRESHOLD=100` 条件启用编码；v1.4 内核内联后 toy 档 gzip 8161–8390 B（硬预算 9216，余量 826–1055 B，未放宽预算），stress 档 14900 B（< M1 基线 15929 B）；`test_m2_bundle` 的余量断言随之由 ≥1KB 调为 ≥512B（见 `docs/research/M3-结论.md` 与 v1.4 变更记录）。
 - CJK 锚点度量：`text.length * fontSize * 0.6 * s` 为等宽近似，全角字符会低估宽度（详见 `docs/research/M1-结论.md` 第 4 节）。
 
 ## 原则提醒
