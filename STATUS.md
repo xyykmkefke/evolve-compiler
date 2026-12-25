@@ -1,6 +1,6 @@
 # STATUS
 
-> 当前状态快照 · 2026-12-25（tag `v0.7.0` + npm `evolve-compiler@0.7.0`，64/64 测试，CI 四 job 全绿，Release 28 附件）
+> 当前状态快照 · 2026-12-25（tag `v1.0.0` + npm `evolve-compiler@1.0.0`，64/64 测试，CI 全绿）
 
 ## 阶段
 
@@ -10,7 +10,7 @@
 - **M1 表达力扩展**：完成（ADR-0004、schema v1.2、层级容器 `parent` + 连接线 `link`、L1–L5 全 PASS、17/17 测试；`docs/research/M1-结论.md`）
 - **P0 硬化**：完成（2026-12-25）——① 真实浏览器验收 9/9（Edge headless 截图，抓并修掉两个真 bug：产物缺 `<body>` 导致 canvas 落进 head 而全白；`letter-spacing` 等可继承属性穿透组件）；② 测试治理（`docs/test-policy.md`：断言只锁契约不锁快照）；③ 1 万 keys 实测（p99 12.3 ms、raw 586 KB / gzip 52.9 KB，反推单文件实用上限约 2000 keys，见 `docs/scale-and-performance.md`）；④ 随机化测试（合法/非法各 120 例，抓到校验器未校验 t 严格递增的漏洞并修复）；⑤ CI 双 OS 矩阵 + Node 18/20/22 兼容 job + tag→Release 自动化。56/56 测试。
 - **P1 通用性证明**：完成（2026-12-25，`v0.7.0`）——三个领域共用一个 IR 且 `git diff src/core` 为空：内存堆（Python 真实对象图，`parent` 5 层 + `link` + rect 宽高）、协议轨迹（本地真实 HTTP 请求，302/404/慢响应）、表格回归（v1.3 rect 画网格，按需拆分单元格）。规则见 `docs/adapter-*.md`。
-- **P3 分发（部分）**：完成（2026-12-25，`v0.7.0`）——`scripts/analyze.mjs`（体积构成）、`scripts/build-index.mjs`（样例索引页）、`examples/edge`（8 合法 + 4 非法边界样例）、`scripts/check-docs.mjs`（五项文档守卫）；双 OS 矩阵验证跨平台逐字节一致；tag→Release 自动化（28 附件）。64/64 测试、CI 四 job 全绿。
+- **P3 分发**：完成（2026-12-25，随 `v1.0.0`）——`scripts/analyze.mjs`（体积构成）、`scripts/build-index.mjs`（样例索引页）、`examples/edge`（8 合法 + 4 非法边界样例）、`scripts/check-docs.mjs`（五项文档守卫）已在 `v0.7.0` 落地；本次补齐：**T3.1 npm 包**（`evolve-compiler` 已发布，`tools/pack-check.mjs` 纳入 CI）、**T3.2 composite Action**（`.github/actions/evolve-build`，pass/warn/block 三态由 CI `action-smoke` 实跑验证）、**T3.4 README 顶部自动播放 banner**（由真实产物生成循环 SMIL，CDP 实测推进）。双 OS 矩阵验证跨平台逐字节一致；tag→Release 自动化。
 - **schema v1.3（rect 宽高）**：完成（2026-12-25，ADR-0007）——`Key` 增可选可插值 `w`/`h`（仅 `rect`），FrameDesc 输出 `w`/`h`（text/link 为 null），缺省退化 `8*s` 保持旧 IR 与旧产物逐字节不变；锚点包围盒改读真实尺寸，link 端点随之变准。54/54 测试（新增 7 项 v1.3 用例）；`test_m2_bundle` 的整帧哈希基线改为「剔除新增字段后比对」，并把 ±64B 脆弱断言换成「余量 ≥1KB」。
 - **跨界 demo**：完成（2026-12-24）——把 visual-assert 的真实归因报告（corpus/font-011，9 区域 / aa+font+drift / pass）编译成 3.2 s 演进动画：`examples/va-attribution.json`（21 units / 79 keys）+ 单文件 HTML（gzip 7642 B）+ 97 帧 SMIL SVG（gzip 3010 B）；暴露能力缺口「`rect` 无任意宽高」已记入 `docs/demo-visual-assert-归因动画.md`。
 - **M2 编译器侧**：完成（导出层字典/delta 编码、领域无关 Adapter SDK 与接入契约、1:N 身份交接样例；N1–N5 全 PASS、29/29 测试；`docs/research/M2-结论.md`）
@@ -19,8 +19,8 @@
 
 ## 下一步
 
-1. **npm 发布**（T3.1，已完成 2026-12-25）：`evolve-compiler@0.7.0` 已发布为 `latest`（14 文件 / 31.7 KB tarball / 88.3 KB 解包，零第三方依赖），`npx evolve-compiler@0.7.0 build <ir> <out>` 从 registry 实测通过；CI 含 `tools/pack-check.mjs` 体检。注：为授权 granular token 预建了 `0.0.0-stage` 占位版，可择机 `npm deprecate`。
-2. **1.0 正式版定版**：三条判据（三个领域 Adapter ✅ + 真实浏览器验收 ✅ + `npx` 可安装可用 ✅）已全部达成，是否发 1.0 由用户决定。
+1. **npm 发布**（T3.1，已完成）：`evolve-compiler` 已发布并设为 `latest`（14 文件 / 31.7 KB tarball / 88.3 KB 解包，零第三方依赖），`npx evolve-compiler build <ir> <out>` 从 registry 实测通过；CI 含 `tools/pack-check.mjs` 体检。注：为授权 granular token 预建的 `0.0.0-stage` 占位版可择机 `npm deprecate` 清理。
+2. **1.0 正式版定版**：已完成（tag `v1.0.0`）。三条判据（三个领域 Adapter + 真实浏览器验收 + `npx` 可安装可用）全部达成，T3.2 / T3.4 亦已补齐。
 3. **真实视频录制**（T0.2）：headless 下 MediaRecorder 落盘需交互式会话，待有交互环境时实测真实 WebM/MP4 编码与 mediabunny 注入链路。
 4. **P2 表达力取舍**：图像单元 / 颜色插值 / 1:N 拓扑重写，缺的是真实需求依据而非能力；按 ROADMAP「先写 ADR 且必须有真实 Adapter 用到」推进。
 5. **外部内容仓库侧**：已完成一次真实接入验收——table-diff v0.1.0 的 `--format json` 输出经外部 Adapter 转为 schema v1.2 IR，全链路门禁通过（18 units / 55 keys，toy 档 25353 B / 7611 B）；记录见 `docs/research/M2-外部Adapter接入.md`，Adapter 与夹具在外部目录，本仓库仍零领域代码。
