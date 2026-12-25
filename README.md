@@ -6,7 +6,7 @@
 
 > 通用的「过程演进动画」编译器：把任意前后状态序列编译成可交互、零门槛、可嵌入的演示产物。
 
-**状态：v1.0.0 · P0 硬化 + P1 三领域 Adapter + P3 分发全部完成（64/64 测试、真实浏览器 9/9、CI 双 OS 全绿；MP4 为条件性承诺）· schema v1.3 · 本地优先 · 产物零第三方运行时依赖 · [npm 已发布](https://www.npmjs.com/package/evolve-compiler)**
+**状态：v1.4.0 · P0 硬化 + P1 三领域 Adapter + P3 分发 + P2 颜色插值（ADR-0008）全部完成（71/71 测试、真实浏览器 9/9、CI 双 OS 全绿；MP4 为条件性承诺）· schema v1.4 · 本地优先 · 产物零第三方运行时依赖 · [npm 已发布](https://www.npmjs.com/package/evolve-compiler)**
 
 [![ci](https://github.com/xyykmkefke/evolve-compiler/actions/workflows/ci.yml/badge.svg)](https://github.com/xyykmkefke/evolve-compiler/actions/workflows/ci.yml)
 [![releases](https://img.shields.io/github/v/release/xyykmkefke/evolve-compiler?include_prereleases&label=release)](https://github.com/xyykmkefke/evolve-compiler/releases)
@@ -44,7 +44,7 @@
                                     player/（嵌入运行时）
 ```
 
-- `src/ir` — Keyed Frame Sequence schema（v1.3）与校验器（唯一契约）
+- `src/ir` — Keyed Frame Sequence schema（v1.4）与校验器（唯一契约）
 - `src/core` — `renderFrame(ir, t) → FrameDesc` 纯函数帧内核 + keyed 插值 / 聚焦（不直接画像素）
 - `src/exporters` — `paintCanvas` / `paintSVG` 等薄发射器，消费同一 `FrameDesc`
 - `src/player` — 可嵌入 `<script>` 运行时，只带 IR 数据
@@ -52,7 +52,7 @@
 ## 快速开始
 
 ```bash
-python scripts/check-ir.py examples/m0-minimal.json          # IR 校验（v1.3 兼容 v1.1/v1.2）
+python scripts/check-ir.py examples/m0-minimal.json          # IR 校验（v1.4 兼容 v1.1/v1.2/v1.3）
 node scripts/build.js examples/m2-handover.json examples/out --animated-svg  # HTML + 静态 SVG + SMIL 动画 SVG
 python scripts/check-artifact.py examples/out/m2-handover.html
 python -m unittest discover -s tests -v                       # M0–M4 全量测试（64 项）
@@ -61,7 +61,7 @@ python -m unittest discover -s tests -v                       # M0–M4 全量�
 安装为 CLI（需 Node ≥ 18 与 Python 3，均仅用标准库；`npm pack --dry-run` 14 文件 / 31.5 KB tarball）：
 
 ```bash
-npx evolve-compiler@1.0.0 build examples/m0-minimal.json out --animated-svg  # 直接从 npm 运行
+npx evolve-compiler@1.4.0 build examples/m0-minimal.json out --animated-svg  # 直接从 npm 运行
 npm install -g evolve-compiler                         # 或全局安装
 evolve-compiler build examples/m0-minimal.json out --animated-svg
 evolve-compiler check examples/m0-minimal.json
@@ -110,6 +110,8 @@ npm run pack-check                                     # 包体检：白名单 /
 `examples/out/memory-heap.html` 把一次**真实的 Python 堆快照**（12 个对象 / 2.0 KB，真实 `id()` 地址与 `sys.getsizeof` 字节数）编译成 3.6 秒演进动画：对象先以灰色出现，再按容器层级逐层展开，引用边（共享引用 + 环）逐条画出，焦点收束到最大的 `shared` 对象，最后给出 `heap: 12 objects / 1.96 KB`。映射规则与能力缺口见 [docs/adapter-memory.md](docs/adapter-memory.md)。
 
 `examples/out/protocol-trace.html` 把一段**真实运行的 HTTP 轨迹**（3 条连接 / 6 个请求，含一次 302 重定向、一次 404、一次 433ms 慢响应；真实时间戳、状态码、耗时）编译成 3.5 秒演进动画：连接按行出现，事件沿时间轴逐条点亮，302 跳转边画出，404 触发焦点高亮压暗其余连接，最后给出 `6 events · 3 conns · 1 redirect · 1 error`。数据来源与 sha256、映射规则、能力缺口见 [docs/adapter-protocol.md](docs/adapter-protocol.md)。
+
+`examples/out/color-transition.html` 演示 v1.4 的 **Key 级颜色插值**（ADR-0008）：`fill`/`stroke` 在相邻关键帧间按 sRGB 通道线性插值，主色块从 active 蓝（`#1f6feb`）经 warn 橙（`#d29922`）平滑过渡到 healthy 绿（`#3fb950`），供协议/表格类 Adapter 表达「状态渐变」而非突变；旧 IR 未声明该属性时恒走离散样式色，逐帧兼容 v1.3。
 
 真实浏览器验收：`node scripts/browser-verify.mjs`（自动找 Edge/Chrome，零 npm 依赖），结果与证据见 [docs/browser-verification.md](docs/browser-verification.md)；规模与性能上限见 [docs/scale-and-performance.md](docs/scale-and-performance.md)；测试策略见 [docs/test-policy.md](docs/test-policy.md)。
 

@@ -1,6 +1,6 @@
 # STATUS
 
-> 当前状态快照 · 2026-12-25（tag `v1.0.0` + npm `evolve-compiler@1.0.0`，64/64 测试，CI 全绿）
+> 当前状态快照 · 2026-12-25（tag `v1.4.0` + npm `evolve-compiler@1.4.0`，71/71 测试，CI 全绿，schema v1.4）
 
 ## 阶段
 
@@ -12,6 +12,7 @@
 - **P1 通用性证明**：完成（2026-12-25，`v0.7.0`）——三个领域共用一个 IR 且 `git diff src/core` 为空：内存堆（Python 真实对象图，`parent` 5 层 + `link` + rect 宽高）、协议轨迹（本地真实 HTTP 请求，302/404/慢响应）、表格回归（v1.3 rect 画网格，按需拆分单元格）。规则见 `docs/adapter-*.md`。
 - **P3 分发**：完成（2026-12-25，随 `v1.0.0`）——`scripts/analyze.mjs`（体积构成）、`scripts/build-index.mjs`（样例索引页）、`examples/edge`（8 合法 + 4 非法边界样例）、`scripts/check-docs.mjs`（五项文档守卫）已在 `v0.7.0` 落地；本次补齐：**T3.1 npm 包**（`evolve-compiler` 已发布，`tools/pack-check.mjs` 纳入 CI）、**T3.2 composite Action**（`.github/actions/evolve-build`，pass/warn/block 三态由 CI `action-smoke` 实跑验证）、**T3.4 README 顶部自动播放 banner**（由真实产物生成循环 SMIL，CDP 实测推进）。双 OS 矩阵验证跨平台逐字节一致；tag→Release 自动化。
 - **schema v1.3（rect 宽高）**：完成（2026-12-25，ADR-0007）——`Key` 增可选可插值 `w`/`h`（仅 `rect`），FrameDesc 输出 `w`/`h`（text/link 为 null），缺省退化 `8*s` 保持旧 IR 与旧产物逐字节不变；锚点包围盒改读真实尺寸，link 端点随之变准。54/54 测试（新增 7 项 v1.3 用例）；`test_m2_bundle` 的整帧哈希基线改为「剔除新增字段后比对」，并把 ±64B 脆弱断言换成「余量 ≥1KB」。
+- **schema v1.4（颜色插值）**：完成（2026-12-25，ADR-0008）——按三个真实 Adapter 缺口裁决后仅采纳颜色插值：`Key` 增可选 `fill`/`stroke`（`#RGB`/`#RRGGBB`，不带 alpha），sRGB 通道线性插值、受 `e`/`hold` 控制、稀疏继承，任一端点未声明退化为离散样式色；`check-ir.py` 拒绝非法色，bundle extras 无损透传，两后端复用同一 FrameDesc。71/71 测试（新增 7 项 v1.4 用例，含全量旧样例 FrameDesc 与 v1.3 逐字节比对）；新增 `examples/color-transition.json` 演示状态渐变，真实浏览器 canvas 读像素确认蓝→橙→绿渐变。内核增量使 `test_m2_bundle` 余量断言由 ≥1KB 调整为 ≥512B（实测最紧余量 826/876B；硬门禁 raw≤30720 / gzip≤9216 未放宽）。
 - **跨界 demo**：完成（2026-12-24）——把 visual-assert 的真实归因报告（corpus/font-011，9 区域 / aa+font+drift / pass）编译成 3.2 s 演进动画：`examples/va-attribution.json`（21 units / 79 keys）+ 单文件 HTML（gzip 7642 B）+ 97 帧 SMIL SVG（gzip 3010 B）；暴露能力缺口「`rect` 无任意宽高」已记入 `docs/demo-visual-assert-归因动画.md`。
 - **M2 编译器侧**：完成（导出层字典/delta 编码、领域无关 Adapter SDK 与接入契约、1:N 身份交接样例；N1–N5 全 PASS、29/29 测试；`docs/research/M2-结论.md`）
 - **M3 SVG 后端**：完成（SMIL 动画 SVG、GIF 条件性裁决 ADR-0005、条件 bundle 回收 toy 余量；S1–S5 全 PASS、34/34 测试；`docs/research/M3-结论.md`）

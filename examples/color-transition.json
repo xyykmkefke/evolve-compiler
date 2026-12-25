@@ -1,0 +1,30 @@
+{
+  "v": 1,
+  "w": 480,
+  "h": 220,
+  "fps": 30,
+  "dur": 3000,
+  "ease": [
+    { "id": "lin", "type": "linear" },
+    { "id": "soft", "type": "cubic-bezier", "args": [0.42, 0, 0.58, 1] }
+  ],
+  "styles": [
+    { "id": "base", "fill": "#0d1117", "fontFamily": "monospace", "fontSize": 14 },
+    { "id": "label", "fill": "#c9d1d9", "fontFamily": "monospace", "fontSize": 13 }
+  ],
+  "units": [
+    { "id": "title", "kind": "text" },
+    { "id": "box", "kind": "rect" },
+    { "id": "caption", "kind": "text" },
+    { "id": "dot", "kind": "rect" }
+  ],
+  "keys": [
+    { "id": "title", "t": 0, "x": 24, "y": 28, "text": "v1.4 · 状态渐变（sRGB 颜色插值）", "st": "label" },
+    { "id": "box", "t": 0, "x": 24, "y": 60, "w": 260, "h": 110, "fill": "#1f6feb", "stroke": "#58a6ff", "e": "soft" },
+    { "id": "box", "t": 1500, "fill": "#d29922", "stroke": "#f0883e", "e": "soft" },
+    { "id": "box", "t": 3000, "fill": "#3fb950", "stroke": "#56d364" },
+    { "id": "caption", "t": 0, "x": 24, "y": 196, "text": "active (蓝) → warn (橙) → healthy (绿)", "st": "label" },
+    { "id": "dot", "t": 0, "x": 320, "y": 100, "w": 28, "h": 28, "fill": "#ff7b72", "e": "lin" },
+    { "id": "dot", "t": 3000, "fill": "#a371f7" }
+  ]
+}

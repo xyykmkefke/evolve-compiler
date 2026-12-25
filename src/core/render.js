@@ -1,6 +1,6 @@
 /* evolve-compiler · 确定性帧内核（唯一真相源）
  * renderFrame(ir, t) -> FrameDesc（纯数据，不画像素）
- * 契约见 src/ir/schema.md v1.3 与 ADR-0002 / ADR-0004。
+ * 契约见 src/ir/schema.md v1.4 与 ADR-0002 / ADR-0004 / ADR-0008。
  * 纯函数：无 Date.now / 随机 / 可变状态 / 绘图 API。
  * 同一份文件用于构建期与嵌入产物，消除双实现分叉。
  */
@@ -57,10 +57,35 @@
     return u;
   }
 
-  // w/h（v1.3）：可选矩形宽高（px）。缺省 null，仅输出时退化为 8*s，保持旧行为逐字段不变。
-  var DEFAULTS = { x: 0, y: 0, a: 1, s: 1, w: null, h: null, focus: true, z: 0, st: null, text: '' };
+  // w/h（v1.3）：可选矩形宽高（px），缺省 null 时退化为 8*s。
+  // fill/stroke（v1.4，ADR-0008）：可选 Key 级颜色，sRGB 插值，缺省回退离散样式色。
+  var DEFAULTS = {
+    x: 0, y: 0, a: 1, s: 1, w: null, h: null, fill: null, stroke: null,
+    focus: true, z: 0, st: null, text: ''
+  };
   var CONTINUOUS = ['x', 'y', 'a', 's', 'w', 'h'];
+  var COLORS = ['fill', 'stroke'];
   var DISCRETE = ['focus', 'z', 'st', 'text'];
+
+  // #RGB / #RRGGBB -> [r,g,b]；非法返回 null
+  function parseHex(s) {
+    if (typeof s !== 'string') return null;
+    var m = /^#([\da-f]{3}|[\da-f]{6})$/i.exec(s);
+    if (!m) return null;
+    var h = m[1].length === 3 ? m[1].replace(/./g, '$&$&') : m[1];
+    return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)];
+  }
+  function hex(rgb) {
+    return '#' + rgb.map(function (v) {
+      var n = Math.round(Math.max(0, Math.min(255, v)));
+      return (n < 16 ? '0' : '') + n.toString(16);
+    }).join('');
+  }
+  function normColor(s) { var r = parseHex(s); return r ? hex(r) : null; }
+  function mixColor(a, b, u) {
+    var c0 = parseHex(a), c1 = parseHex(b);
+    return (c0 && c1) ? hex(c0.map(function (v, i) { return v + (c1[i] - v) * u; })) : null;
+  }
 
   // 按 (id, t) 分组并排序
   function indexKeys(keys) {
@@ -123,6 +148,11 @@
     for (var j = 0; j < DISCRETE.length; j++) {
       var d = DISCRETE[j];
       state[d] = k0.hold ? k0[d] : (u < 1 ? k0[d] : k1[d]);
+    }
+    // v1.4：颜色插值（任一端点 null 则不插值）
+    for (var ci = 0; ci < COLORS.length; ci++) {
+      var cp = COLORS[ci];
+      state[cp] = mixColor(k0[cp], k1[cp], eased);
     }
     state.e = k0.e;
     state.hold = k0.hold;
@@ -192,10 +222,11 @@
         text: u.kind === 'text' ? st.text : '',
         w: null,
         h: null,
-        fill: style.fill || '#ffffff',
+        // v1.4：Key 级插值色优先，缺省时回退离散样式色（旧 IR 恒为 null，逐字节兼容）
+        fill: normColor(st.fill) || style.fill || '#ffffff',
         fontFamily: style.fontFamily || 'monospace',
         fontSize: style.fontSize || 16,
-        stroke: style.stroke || null,
+        stroke: normColor(st.stroke) || style.stroke || null,
         strokeWidth: style.strokeWidth || 0,
         // 压暗唯一由 core 依 focus 推导，发射器不得自行解释
         opacity: 0,

@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
-"""IR 校验门禁（schema v1.3，兼容 v1.1/v1.2）。失败即非零退出，遵循「失败即不写入」原则。
+"""IR 校验门禁（schema v1.4，兼容 v1.1/v1.2/v1.3）。失败即非零退出，遵循「失败即不写入」原则。
 
 用法：python scripts/check-ir.py <ir.json>
 依赖：Python 标准库，零第三方依赖。
 """
 
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -26,6 +27,8 @@ UNIT_FIELDS = {
     "link": {"id", "kind", "parent", "from", "to", "fromAnchor", "toAnchor", "arrow"},
 }
 LINK_FORBIDDEN_KEYS = ("x", "y", "s")  # text 由下方统一检查并给出带类型的报错
+# v1.4：Key 级颜色仅接受不带 alpha 的 #RGB / #RRGGBB（alpha 沿用 a / opacity）
+HEX_COLOR = re.compile(r"^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$")
 
 
 def check(ir: dict) -> list[str]:
@@ -174,6 +177,11 @@ def check(ir: dict) -> list[str]:
             require(isinstance(k["z"], int), f"key {kid} 的 z 类型错误")
         if "st" in k:
             require(k["st"] in style_ids, f"key {kid} 引用了不存在的样式: {k['st']}")
+        # v1.4：Key 级可选颜色插值 fill/stroke（#RGB / #RRGGBB，不带 alpha）
+        for f in ("fill", "stroke"):
+            if f in k:
+                require(isinstance(k[f], str) and bool(HEX_COLOR.match(k[f])),
+                        f"key {kid} 的 {f} 非法（须为不带 alpha 的 #RGB / #RRGGBB）: {k[f]!r}")
         if unit_ids.get(kid) == "link":
             for f in LINK_FORBIDDEN_KEYS:
                 require(f not in k, f"key {kid} 为 link 单元不应有 {f}")

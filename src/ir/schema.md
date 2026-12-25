@@ -1,9 +1,10 @@
-# Keyed Frame Sequence IR · Schema v1.3
+# Keyed Frame Sequence IR · Schema v1.4
 
 > 唯一契约。所有 Adapter 产出符合本 schema 的 JSON；`src/core` 只消费本结构。
 > v1.1 修订（2026-12-24）：依据 `docs/research/无盲区尽调.md` 修复自洽性漏洞（F3 / A2 / A3）。
 > v1.2 兼容修订（2026-12-24）：顶层 `v` 仍为 `1`，新增 `parent` 层级与 `link` 连接单元，落地 ADR-0004；v1.1 已成立的 M0 结论与语义全部保持。
 > v1.3 兼容修订（2026-12-25）：顶层 `v` 仍为 `1`，`rect` 单元可通过 Key 的可选 `w` / `h` 指定任意宽高（可插值）；未声明时逐字段退化为 v1.2 的 `8 * s`。v1.0~v1.2 的 IR 与 FrameDesc 旧字段语义全部保持。
+> v1.4 兼容修订（2026-12-25，ADR-0008）：顶层 `v` 仍为 `1`，Key 新增可选 `fill` / `stroke` 颜色（`##RGB` / `#RRGGBB`，不带 alpha），sRGB 通道线性插值；未声明时回退离散样式色。v1.0~v1.3 的 IR 与 FrameDesc 逐字段保持。
 
 ## 顶层
 
@@ -53,15 +54,17 @@
 | `a` | number? | **可见性** `[0,1]`：`0→1` 淡入（enter），`1→0` 淡出（exit）。**仅表可见性，不承担压暗**（修复 A2） |
 | `s` | number? | 缩放，默认 `1`；**link 禁用** |
 | `w`, `h` | number? | **（v1.3 新增）** 该帧矩形的宽 / 高（**px**，`> 0`），可随时间插值。**仅 `kind="rect"` 允许**，`text` / `link` 出现即校验失败；缺省继承前帧，首帧缺省退化 `8 * s` |
+| `fill`, `stroke` | string? | **（v1.4 新增）** 该帧的填充 / 描边颜色（`#RGB` 或 `#RRGGBB`，**不带 alpha**），可随时间做 sRGB 通道线性插值；任意单元可用（含 `link`）。缺省继承前帧，首帧缺省为 `null`（回退离散 `st` 样式色） |
 | `focus` | bool? | 是否焦点；**压暗唯一由 core 依 focus 推导**（非焦点整体压暗系数），禁止用 `a` 手模拟 |
 | `z` | int? | 绘制层级，默认 `0` |
 | `st` | string? | 引用的 `styles[].id`，离散切换 |
 | `text` | string? | `kind=text` 的文本内容，离散切换（配合 `hold`）；**link 禁用** |
-| `e` | string? | 引用的 `ease[].id`，作用于**全部连续属性**（x/y/a/s，v1.3 起含 w/h）到下一关键帧 |
+| `e` | string? | 引用的 `ease[].id`，作用于**全部连续属性**（x/y/a/s，v1.3 起含 w/h，v1.4 起含 fill/stroke）到下一关键帧 |
 | `hold` | bool? | `true` 表示到下一关键帧对**全属性做 step 切换**，且**优先于 `e`**（修复 A3） |
 
 > `kind="link"` 的 Key 只支持 `a` / `focus` / `z` / `st` / `e` / `hold`（及 `id` / `t`），不得含 `x` / `y` / `s` / `text`；对 `text` / `rect` 规则不变。
 > v1.3 追加：`w` / `h` 只属于 `kind="rect"` 的 Key（`text` / `link` 出现即校验失败，报 `key <id> 为 <kind> 单元不应有 w/h`）；取值须为 `> 0` 的数值。
+> v1.4 追加：`fill` / `stroke` 须为不带 alpha 的 `#RGB` / `#RRGGBB`（`#RRGGBBAA` 等 8 位色非法，alpha 沿用 `a` / `opacity`）；任意 `kind` 可用。
 
 ## 语义规则（v1.1 明确）
 
@@ -87,6 +90,15 @@
 
 > **v1.3 向后兼容**：未声明 `w` / `h` 的旧 IR，其 FrameDesc 除新增的 `w` / `h` 两字段外，与 v1.2 输出**逐字段一致**（`tests/test_v13.py` 以 v1.2 内核输出的 sha256 基线守护）；`v` 仍为 `1`。
 
+## 语义规则（v1.4 新增，ADR-0008）
+
+14. **Key 级颜色插值**：`fill` / `stroke` 与 `x`/`y`/`a`/`s`/`w`/`h` 同等参与稀疏继承（缺省取该 id 上一关键帧的声明值，首帧缺省 `null`）；在相邻两关键帧间，若两端该颜色均非 `null`，按 `e` 缓动在 **sRGB 通道做线性插值**，每通道四舍五入到 `[0,255]` 整数并输出规范化小写 `#rrggbb`；`hold=true` 时取 `k0` 色到下一关键帧做 step 切换。
+15. **null 退化（离散样式色）**：当相邻两关键帧中任一帧的 `fill`（或 `stroke`）未声明时，该区间**不做算术插值**，输出 `null`，由 `renderFrame` 回退到离散 `st` 样式表的 `style.fill` / `style.stroke`（维持 v1.3 的离散切换语义）。因此旧 IR 恒走离散样式色，FrameDesc 与 v1.3 **逐字段一致**。
+16. **FrameDesc 覆盖**：`item.fill` = `state.fill ?? (style.fill || '#ffffff')`；`item.stroke` = `state.stroke ?? (style.stroke || null)`。颜色本身不带 alpha，透明度仍唯一由 `a` / `focus` 推导的 `opacity` 表达；压暗语义（DIM_FACTOR=0.35）不受颜色插值影响。
+17. **导出层透传**：`src/exporters/bundle.js` 的 extras 机制无损透传 Key 级 `fill`/`stroke`；两后端（`paintCanvas` / `paintSVG`）复用同一 `FrameDesc`，无需解释 IR。
+
+> **v1.4 向后兼容**：未声明 `fill` / `stroke` 的旧 IR（含 v1.1~v1.3 全量样例），其 FrameDesc 与 v1.3 输出**逐字段一致**（以 v1.3 内核逐帧比对守护）；`v` 仍为 `1`。
+
 ## 锚点包围盒契约（v1.3，v1.2 规则的超集）
 
 端点位置由端点 FrameDesc 的已求值几何决定；端点的 `text` 取该端点 FrameDesc 的求值 `text`。
@@ -105,8 +117,9 @@
 - **v1.1（M0 已成立的历史结论）**：仅支持 1:1 keyed 实体的平移、缩放、淡入淡出、焦点压暗、文本/样式离散切换。
 - **v1.2（ADR-0004 决策落地）**：新增 `parent` 层级容器与 `link` 连接线/箭头；仍保持 1:1 keyed 身份模型。
 - **v1.3**：`rect` 可声明任意宽高（`w` / `h`，可插值），补齐"矩形只能 8×8 正方形"的表达力缺口；仍不引入圆角、纹理或路径形变。
+- **v1.4（ADR-0008）**：`fill` / `stroke` 可按帧做 sRGB 线性插值，满足协议/表格两个 Adapter 的「状态渐变 / 计数过渡」需求；仍为离散 `st` 样式表 + Key 级可选覆盖，不做颜色空间转换（linear-light / OKLCH）、不做 alpha 通道插值。
 - **不引入 1:N 拓扑重写**：1:N 分裂 / N:1 合并不在 IR 中设专门算子，改由 **Adapter 侧身份交接**实现（由 Adapter 在分裂/合并处分配或回收稳定 `id`，IR 只表达 enter/update/exit 与连线）。
-- **推迟到 M2**：颜色插值、旋转（以及路径形变）；v1.2 `st` 仍为离散切换。
+- **v1.4 已落地**：颜色插值（见上）；旋转与路径形变仍推迟，见 ADR-0008 的条件触发清单。
 
 ## 体积策略
 

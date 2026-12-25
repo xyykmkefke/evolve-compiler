@@ -1,0 +1,693 @@
+<!doctype html><meta charset="utf-8" data-evolve-bundle="1">
+<body>
+<script>
+/* evolve-compiler · 确定性帧内核（唯一真相源）
+ * renderFrame(ir, t) -> FrameDesc（纯数据，不画像素）
+ * 契约见 src/ir/schema.md v1.4 与 ADR-0002 / ADR-0004 / ADR-0008。
+ * 纯函数：无 Date.now / 随机 / 可变状态 / 绘图 API。
+ * 同一份文件用于构建期与嵌入产物，消除双实现分叉。
+ */
+(function (root, factory) {
+  var api = factory();
+  root.EvolveCore = api;
+  if (typeof module === 'object' && module.exports) module.exports = api;
+})(typeof globalThis !== 'undefined' ? globalThis : this, function () {
+  'use strict';
+
+  var DIM_FACTOR = 0.35;   // 非焦点压暗系数（由 core 依 focus 唯一推导）
+  var PRECISION = 4;       // 定点量化，消除跨引擎浮点抖动
+
+  function q(v) {
+    var p = Math.pow(10, PRECISION);
+    return Math.round(v * p) / p;
+  }
+
+  // cubic-bezier(x1,y1,x2,y2) 在 u∈[0,1] 的 y 值求解：Newton-Raphson + 二分兜底
+  function bezier(args, u) {
+    if (!args || args.length !== 4) return u;
+    var x1 = args[0], y1 = args[1], x2 = args[2], y2 = args[3];
+    if (x1 === y1 && x2 === y2) return u;
+    function cx(t) { return 3 * (1 - t) * (1 - t) * t * x1 + 3 * (1 - t) * t * t * x2 + t * t * t; }
+    function cy(t) { return 3 * (1 - t) * (1 - t) * t * y1 + 3 * (1 - t) * t * t * y2 + t * t * t; }
+    function dx(t) { return 3 * (1 - t) * (1 - t) * x1 + 6 * (1 - t) * t * (x2 - x1) + 3 * t * t * (1 - x2); }
+    var t = u;
+    for (var i = 0; i < 8; i++) {
+      var err = cx(t) - u;
+      if (Math.abs(err) < 1e-6) break;
+      var d = dx(t);
+      if (Math.abs(d) < 1e-6) break;
+      t -= err / d;
+      if (t < 0 || t > 1) break;
+    }
+    if (t < 0 || t > 1 || Math.abs(cx(t) - u) > 1e-5) {
+      var lo = 0, hi = 1;
+      t = u;
+      for (var j = 0; j < 24; j++) {
+        t = (lo + hi) / 2;
+        if (cx(t) < u) lo = t; else hi = t;
+      }
+    }
+    return cy(t);
+  }
+
+  function easeValue(easeTable, id, u) {
+    if (!id) return u;
+    var e = easeTable[id];
+    if (!e) return u;
+    if (e.type === 'step') return 0;
+    if (e.type === 'linear') return u;
+    if (e.type === 'cubic-bezier') return bezier(e.args, u);
+    return u;
+  }
+
+  // w/h（v1.3）：可选矩形宽高（px），缺省 null 时退化为 8*s。
+  // fill/stroke（v1.4，ADR-0008）：可选 Key 级颜色，sRGB 插值，缺省回退离散样式色。
+  var DEFAULTS = {
+    x: 0, y: 0, a: 1, s: 1, w: null, h: null, fill: null, stroke: null,
+    focus: true, z: 0, st: null, text: ''
+  };
+  var CONTINUOUS = ['x', 'y', 'a', 's', 'w', 'h'];
+  var COLORS = ['fill', 'stroke'];
+  var DISCRETE = ['focus', 'z', 'st', 'text'];
+
+  // #RGB / #RRGGBB -> [r,g,b]；非法返回 null
+  function parseHex(s) {
+    if (typeof s !== 'string') return null;
+    var m = /^#([\da-f]{3}|[\da-f]{6})$/i.exec(s);
+    if (!m) return null;
+    var h = m[1].length === 3 ? m[1].replace(/./g, '$&$&') : m[1];
+    return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)];
+  }
+  function hex(rgb) {
+    return '#' + rgb.map(function (v) {
+      var n = Math.round(Math.max(0, Math.min(255, v)));
+      return (n < 16 ? '0' : '') + n.toString(16);
+    }).join('');
+  }
+  function normColor(s) { var r = parseHex(s); return r ? hex(r) : null; }
+  function mixColor(a, b, u) {
+    var c0 = parseHex(a), c1 = parseHex(b);
+    return (c0 && c1) ? hex(c0.map(function (v, i) { return v + (c1[i] - v) * u; })) : null;
+  }
+
+  // 按 (id, t) 分组并排序
+  function indexKeys(keys) {
+    var byId = Object.create(null);
+    for (var i = 0; i < keys.length; i++) {
+      var k = keys[i];
+      (byId[k.id] || (byId[k.id] = [])).push(k);
+    }
+    for (var id in byId) {
+      if (Object.prototype.hasOwnProperty.call(byId, id)) {
+        byId[id].sort(function (a, b) { return a.t - b.t; });
+      }
+    }
+    return byId;
+  }
+
+  // 稀疏继承：把每个关键帧补全为该 id 的完整状态
+  // defaultSt 由 ir.styles[0].id 提供（schema v1.1：首帧 st 缺省取首样式）
+  function resolveKeys(sequence, defaultSt) {
+    var prev = Object.assign({}, DEFAULTS, { st: defaultSt });
+    var out = [];
+    for (var i = 0; i < sequence.length; i++) {
+      var k = sequence[i];
+      var cur = Object.assign({}, prev);
+      for (var p in DEFAULTS) {
+        if (Object.prototype.hasOwnProperty.call(k, p)) cur[p] = k[p];
+      }
+      cur.id = k.id;
+      cur.t = k.t;
+      cur.e = k.e || null;
+      cur.hold = k.hold === true;
+      out.push(cur);
+      prev = cur;
+    }
+    return out;
+  }
+
+  // 求某 id 在时刻 t 的完整状态
+  function evalUnit(resolved, t, easeTable) {
+    if (resolved.length === 0) return null;
+    if (t <= resolved[0].t) return resolved[0];          // hold-before
+    var last = resolved[resolved.length - 1];
+    if (t >= last.t) return last;                          // hold-after
+    var lo = 0, hi = resolved.length - 1;
+    while (lo + 1 < hi) {
+      var mid = (lo + hi) >> 1;
+      if (resolved[mid].t <= t) lo = mid; else hi = mid;
+    }
+    var k0 = resolved[lo], k1 = resolved[hi];
+    var span = k1.t - k0.t;
+    var u = span > 0 ? (t - k0.t) / span : 0;
+    var eased = (k0.hold) ? 0 : easeValue(easeTable, k0.e, u);
+    var state = { t: q(t), id: k0.id, kind: k0.kind };
+    for (var i = 0; i < CONTINUOUS.length; i++) {
+      var p = CONTINUOUS[i];
+      // w/h 未声明时 null 不参与算术，交由 renderFrame 退化为 8*s 常量
+      var hole = (p === 'w' || p === 'h') && (k0[p] == null || k1[p] == null);
+      state[p] = hole ? null : q(k0[p] + (k1[p] - k0[p]) * eased);
+    }
+    for (var j = 0; j < DISCRETE.length; j++) {
+      var d = DISCRETE[j];
+      state[d] = k0.hold ? k0[d] : (u < 1 ? k0[d] : k1[d]);
+    }
+    // v1.4：颜色插值（任一端点 null 则不插值）
+    for (var ci = 0; ci < COLORS.length; ci++) {
+      var cp = COLORS[ci];
+      state[cp] = mixColor(k0[cp], k1[cp], eased);
+    }
+    state.e = k0.e;
+    state.hold = k0.hold;
+    return state;
+  }
+
+  function byIdTable(arr) {
+    var tbl = Object.create(null);
+    if (!Array.isArray(arr)) return tbl;
+    for (var i = 0; i < arr.length; i++) {
+      if (arr[i] && typeof arr[i].id === 'string') tbl[arr[i].id] = arr[i];
+    }
+    return tbl;
+  }
+
+  // 锚点包围盒（v1.3）：rect 读 FrameDesc 的 (w, h)（缺省退化 8*s）；
+  // text 保持 v1.2 契约 (x, y, text.length * fontSize * 0.6 * s, fontSize * s)。
+  // 以字号/缩放计算，center 取中点，top/bottom/left/right 取对应边中点。
+  function anchorPoint(u, anchor) {
+    var w, h;
+    if (u.kind === 'rect') {
+      w = u.w != null ? u.w : 8 * u.s;
+      h = u.h != null ? u.h : 8 * u.s;
+    } else {
+      w = u.text.length * u.fontSize * 0.6 * u.s;
+      h = u.fontSize * u.s;
+    }
+    var x = u.x, y = u.y;
+    if (anchor === 'top') return { x: q(x + w / 2), y: q(y) };
+    if (anchor === 'bottom') return { x: q(x + w / 2), y: q(y + h) };
+    if (anchor === 'left') return { x: q(x), y: q(y + h / 2) };
+    if (anchor === 'right') return { x: q(x + w), y: q(y + h / 2) };
+    return { x: q(x + w / 2), y: q(y + h / 2) }; // center（含缺省兜底）
+  }
+
+  function renderFrame(ir, t) {
+    var easeTable = byIdTable(ir.ease);
+    var styleTable = byIdTable(ir.styles);
+    var defaultSt = (Array.isArray(ir.styles) && ir.styles.length > 0 &&
+      ir.styles[0] && typeof ir.styles[0].id === 'string') ? ir.styles[0].id : null;
+    var units = ir.units || [];
+    var unitTable = byIdTable(units);
+    var byId = indexKeys(ir.keys || []);
+    var resolved = Object.create(null);
+    for (var i = 0; i < units.length; i++) {
+      resolved[units[i].id] = resolveKeys(byId[units[i].id] || [], defaultSt);
+    }
+    var items = Object.create(null);
+    var states = Object.create(null);
+    var out = [];
+    for (var j = 0; j < units.length; j++) {
+      var u = units[j];
+      var st = evalUnit(resolved[u.id], t, easeTable);
+      if (!st) continue;
+      var style = styleTable[st.st] || {};
+      var isLink = u.kind === 'link';
+      var item = {
+        id: st.id,
+        kind: u.kind,
+        x: isLink ? 0 : q(st.x),
+        y: isLink ? 0 : q(st.y),
+        a: q(st.a),
+        s: isLink ? 1 : q(st.s),
+        focus: st.focus !== false,
+        z: st.z,
+        st: st.st,
+        text: u.kind === 'text' ? st.text : '',
+        w: null,
+        h: null,
+        // v1.4：Key 级插值色优先，缺省时回退离散样式色（旧 IR 恒为 null，逐字节兼容）
+        fill: normColor(st.fill) || style.fill || '#ffffff',
+        fontFamily: style.fontFamily || 'monospace',
+        fontSize: style.fontSize || 16,
+        stroke: normColor(st.stroke) || style.stroke || null,
+        strokeWidth: style.strokeWidth || 0,
+        // 压暗唯一由 core 依 focus 推导，发射器不得自行解释
+        opacity: 0,
+        visible: false,
+        depth: 0,
+        parent: typeof u.parent === 'string' ? u.parent : null
+      };
+      if (isLink) {
+        item.x1 = 0;
+        item.y1 = 0;
+        item.x2 = 0;
+        item.y2 = 0;
+        item.arrow = u.arrow === true;
+      }
+      items[st.id] = item;
+      states[st.id] = st;
+      out.push(item);
+    }
+
+    // 递归合成父链：绝对坐标、有效缩放、有效 a、有效 focus、深度
+    var composed = Object.create(null);
+    function compose(id, seen) {
+      if (composed[id]) return composed[id];
+      var st = states[id];
+      if (!st) return null;
+      seen = seen || Object.create(null);
+      if (seen[id]) return null; // 防御非法环（由 check-ir.py 拒绝）
+      seen[id] = true;
+      var parentId = items[id].parent;
+      var p = (parentId && parentId !== id && items[parentId])
+        ? compose(parentId, seen) : null;
+      var ownX = q(st.x), ownY = q(st.y), ownS = q(st.s), ownA = q(st.a);
+      var ownFocus = st.focus !== false;
+      var res;
+      if (p) {
+        res = {
+          absX: q(p.absX + ownX * p.effS),
+          absY: q(p.absY + ownY * p.effS),
+          effS: q(p.effS * ownS),
+          effA: q(p.effA * ownA),
+          effFocus: p.effFocus && ownFocus,
+          depth: p.depth + 1
+        };
+      } else {
+        res = {
+          absX: ownX,
+          absY: ownY,
+          effS: ownS,
+          effA: ownA,
+          effFocus: ownFocus,
+          depth: 0
+        };
+      }
+      composed[id] = res;
+      return res;
+    }
+
+    // 先合成并落定普通单元，供 link 端点按已求值的 FrameDesc 计算包围盒
+    for (var c = 0; c < out.length; c++) {
+      if (out[c].kind === 'link') continue;
+      var cc = compose(out[c].id);
+      if (!cc) continue;
+      out[c].x = cc.absX;
+      out[c].y = cc.absY;
+      out[c].s = cc.effS;
+      out[c].a = cc.effA;
+      out[c].focus = cc.effFocus;
+      out[c].depth = cc.depth;
+      out[c].opacity = q(cc.effA * (cc.effFocus ? 1 : DIM_FACTOR));
+      out[c].visible = cc.effA > 0;
+      if (out[c].kind === 'rect') {
+        // w/h 为 px 绝对值（不随父链缩放）；缺省退化为 8 * 有效缩放
+        var stc = states[out[c].id];
+        out[c].w = stc.w != null ? q(stc.w) : q(8 * cc.effS);
+        out[c].h = stc.h != null ? q(stc.h) : q(8 * cc.effS);
+      }
+    }
+
+    for (var l = 0; l < out.length; l++) {
+      var link = out[l];
+      if (link.kind !== 'link') continue;
+      var def = unitTable[link.id] || {};
+      var from = items[def.from] || null;
+      var to = items[def.to] || null;
+      var p1 = from ? anchorPoint(from, def.fromAnchor || 'center') : { x: 0, y: 0 };
+      var p2 = to ? anchorPoint(to, def.toAnchor || 'center') : { x: 0, y: 0 };
+      link.x1 = p1.x; link.y1 = p1.y;
+      link.x2 = p2.x; link.y2 = p2.y;
+      var cFrom = from ? compose(from.id) : null;
+      var cTo = to ? compose(to.id) : null;
+      var lc = compose(link.id);
+      link.depth = Math.max(cFrom ? cFrom.depth : 0, cTo ? cTo.depth : 0);
+      link.a = lc ? lc.effA : link.a;
+      link.focus = lc ? lc.effFocus : link.focus;
+      link.opacity = q(link.a * (link.focus ? 1 : DIM_FACTOR));
+      link.visible = link.a > 0;
+    }
+
+    // 确定性排序：z 升序 → depth 升序 → id 字典序
+    out.sort(function (a, b) {
+      if (a.z !== b.z) return a.z - b.z;
+      if (a.depth !== b.depth) return a.depth - b.depth;
+      return a.id < b.id ? -1 : (a.id > b.id ? 1 : 0);
+    });
+    return {
+      v: ir.v,
+      t: q(t),
+      w: ir.w,
+      h: ir.h,
+      dimFactor: DIM_FACTOR,
+      units: out
+    };
+  }
+
+  // 规范化序列化（用于哈希 / golden 比对）
+  function canonical(frame) {
+    return JSON.stringify(frame);
+  }
+
+  return {
+    renderFrame: renderFrame,
+    canonical: canonical,
+    DIM_FACTOR: DIM_FACTOR
+  };
+});
+
+</script>
+<script>
+/* evolve-compiler · 薄发射器（消费同一 FrameDesc，不解释 IR、不求帧）
+ * paintCanvas / paintSVG 共享 drawList(frame)，保证零重复求帧（ADR-0002 / F4）。
+ * schema v1.3：透传 depth/parent/x1/y1/x2/y2/arrow 与 w/h，并一致绘制 link；
+ * rect 几何取 FrameDesc 的 w/h（缺省退化为 8*s），两后端字段等价。
+ */
+(function (root, factory) {
+  var api = factory();
+  root.EvolvePaint = api;
+  if (typeof module === 'object' && module.exports) module.exports = api;
+})(typeof globalThis !== 'undefined' ? globalThis : this, function () {
+  'use strict';
+
+  // 从 FrameDesc 派生规范化绘制指令（唯一映射，两后端共用）
+  function drawList(frame) {
+    var out = [];
+    for (var i = 0; i < frame.units.length; i++) {
+      var u = frame.units[i];
+      if (!u.visible || u.opacity <= 0) continue;
+      out.push({
+        kind: u.kind,
+        depth: u.depth,
+        parent: u.parent,
+        x: u.x, y: u.y, s: u.s,
+        w: u.w, h: u.h,
+        opacity: u.opacity,
+        fill: u.fill,
+        fontFamily: u.fontFamily,
+        fontSize: u.fontSize,
+        stroke: u.stroke,
+        strokeWidth: u.strokeWidth,
+        text: u.text,
+        x1: u.x1,
+        y1: u.y1,
+        x2: u.x2,
+        y2: u.y2,
+        arrow: u.arrow
+      });
+    }
+    return out;
+  }
+
+  // 两后端共享的绘制几何与描边判定（保证同一 FrameDesc 语义等价）
+  function hasStroke(d) {
+    return !!d.stroke && d.strokeWidth > 0;
+  }
+
+  function scaledFontSize(d) {
+    return d.fontSize * d.s;
+  }
+
+  // link 的颜色与线宽：stroke 优先、否则用 fill；线宽缺省 1
+  function linkColor(d) {
+    return d.stroke || d.fill;
+  }
+
+  function linkWidth(d) {
+    return d.strokeWidth || 1;
+  }
+
+  function q4(v) {
+    return Math.round(v * 10000) / 10000;
+  }
+
+  // 两后端共享的箭头翼点几何（以终点为顶点，返回两条短线/三角形另两点）
+  function arrowWings(d) {
+    var ang = Math.atan2(d.y2 - d.y1, d.x2 - d.x1);
+    var len = Math.max(6, linkWidth(d) * 3);
+    var spread = 0.45;
+    return [
+      [q4(d.x2 - len * Math.cos(ang - spread)), q4(d.y2 - len * Math.sin(ang - spread))],
+      [q4(d.x2 - len * Math.cos(ang + spread)), q4(d.y2 - len * Math.sin(ang + spread))]
+    ];
+  }
+
+  function paintCanvas(ctx, frame) {
+    ctx.clearRect(0, 0, frame.w, frame.h);
+    var list = drawList(frame);
+    for (var i = 0; i < list.length; i++) {
+      var d = list[i];
+      ctx.save();
+      ctx.globalAlpha = d.opacity;
+      ctx.fillStyle = d.fill;
+      var stroke = hasStroke(d);
+      if (stroke) {
+        ctx.strokeStyle = d.stroke;
+        ctx.lineWidth = d.strokeWidth;
+      }
+      if (d.kind === 'text') {
+        ctx.font = scaledFontSize(d) + 'px ' + d.fontFamily;
+        ctx.textBaseline = 'top';
+        ctx.fillText(d.text, d.x, d.y);
+        if (stroke) ctx.strokeText(d.text, d.x, d.y);
+      } else if (d.kind === 'rect') {
+        var rw = d.w == null ? 8 * d.s : d.w, rh = d.h == null ? 8 * d.s : d.h;
+        ctx.fillRect(d.x, d.y, rw, rh);
+        if (stroke) ctx.strokeRect(d.x, d.y, rw, rh);
+      } else if (d.kind === 'link') {
+        ctx.strokeStyle = linkColor(d);
+        ctx.lineWidth = linkWidth(d);
+        ctx.beginPath();
+        ctx.moveTo(d.x1, d.y1);
+        ctx.lineTo(d.x2, d.y2);
+        if (d.arrow) {
+          var wings = arrowWings(d);
+          ctx.moveTo(wings[0][0], wings[0][1]);
+          ctx.lineTo(d.x2, d.y2);
+          ctx.moveTo(wings[1][0], wings[1][1]);
+          ctx.lineTo(d.x2, d.y2);
+        }
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+  }
+
+  function esc(s) {
+    return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+
+  function paintSVG(frame) {
+    var list = drawList(frame);
+    // 深色底板与 HTML canvas 的 CSS 背景 #0d1117 一致，保证独立 SVG 可读
+    var parts = ['<svg xmlns="http://www.w3.org/2000/svg" width="' + frame.w +
+      '" height="' + frame.h + '" viewBox="0 0 ' + frame.w + ' ' + frame.h + '">',
+      '<rect x="0" y="0" width="' + frame.w + '" height="' + frame.h +
+      '" fill="#0d1117"/>'];
+    for (var i = 0; i < list.length; i++) {
+      var d = list[i];
+      var stroke = hasStroke(d);
+      var strokeAttrs = stroke
+        ? ' stroke="' + esc(d.stroke) + '" stroke-width="' + d.strokeWidth +
+          '" stroke-opacity="' + d.opacity + '"'
+        : '';
+      if (d.kind === 'text') {
+        var fs = scaledFontSize(d);
+        parts.push('<text x="' + d.x + '" y="' + (d.y + fs) +
+          '" fill="' + esc(d.fill) + '" fill-opacity="' + d.opacity +
+          '" font-family="' + esc(d.fontFamily) + '" font-size="' + fs + '"' +
+          strokeAttrs + '>' + esc(d.text) + '</text>');
+      } else if (d.kind === 'rect') {
+        var rw = d.w == null ? 8 * d.s : d.w, rh = d.h == null ? 8 * d.s : d.h;
+        parts.push('<rect x="' + d.x + '" y="' + d.y + '" width="' + rw +
+          '" height="' + rh + '" fill="' + esc(d.fill) +
+          '" fill-opacity="' + d.opacity + '"' + strokeAttrs + '/>');
+      } else if (d.kind === 'link') {
+        var color = linkColor(d);
+        var lw = linkWidth(d);
+        parts.push('<line x1="' + d.x1 + '" y1="' + d.y1 + '" x2="' + d.x2 +
+          '" y2="' + d.y2 + '" stroke="' + esc(color) + '" stroke-width="' + lw +
+          '" stroke-opacity="' + d.opacity + '" fill="none"/>');
+        if (d.arrow) {
+          var w = arrowWings(d);
+          parts.push('<polygon points="' + d.x2 + ',' + d.y2 + ' ' +
+            w[0][0] + ',' + w[0][1] + ' ' + w[1][0] + ',' + w[1][1] +
+            '" fill="' + esc(color) + '" fill-opacity="' + d.opacity + '"/>');
+        }
+      }
+    }
+    parts.push('</svg>');
+    return parts.join('');
+  }
+
+  return { drawList: drawList, paintCanvas: paintCanvas, paintSVG: paintSVG };
+});
+
+</script>
+<script>/* evolve-compiler · 导出层 IR bundle 编解码（零第三方依赖）
+ * text 去重字典 + styles/ease 索引 + 按 unit id 分组 t delta + 稀疏列存；
+ * 无损确定性，仅在导出 HTML 时编码，不改 IR 契约与帧内核。
+ */
+(function (root, factory) {
+  var api = factory();
+  root.EvolveBundle = api;
+  if (typeof module === 'object' && module.exports) module.exports = api;
+})(typeof globalThis !== 'undefined' ? globalThis : this, function () {
+  'use strict';
+  var S = ['x','y','a','s','focus','z','st','text','e','hold'], A = 1 << S.length;
+  var H = Object.prototype.hasOwnProperty;
+  function has(o, k) { return H.call(o, k); }
+  function any(o) { for (var k in o) return true; return false; }
+  function idx(t) {
+    var m = Object.create(null);
+    for (var i = 0; i < t.length; i++)
+      if (t[i] && typeof t[i].id === 'string' && !has(m, t[i].id)) m[t[i].id] = i;
+    return m;
+  }
+
+  // 组：[idRef, dts, masks, c0..c9, extras?]；c6/c7/c8 为 delta 索引列
+  function encodeIR(ir) {
+    ir = ir || {};
+    var E = ir.ease || [], T = ir.styles || [], U = ir.units || [], K = ir.keys || [];
+    var ei = idx(E), si = idx(T), ui = idx(U), meta = {}, p, i, v;
+    for (p in ir)
+      if (has(ir, p) && p !== 'ease' && p !== 'styles' && p !== 'units' && p !== 'keys') meta[p] = ir[p];
+    var X = [], ti = Object.create(null);
+    for (i = 0; i < K.length; i++) {
+      v = K[i] && K[i].text;
+      if (typeof v === 'string' && !has(ti, v)) { ti[v] = X.length; X.push(v); }
+    }
+    var byId = Object.create(null), order = [];
+    for (i = 0; i < K.length; i++) {
+      var id = K[i].id;
+      if (!has(byId, id)) { byId[id] = []; order.push(id); }
+      byId[id].push(K[i]);
+    }
+    var G = [];
+    for (var g = 0; g < order.length; g++) {
+      var gid = order[g], seq = byId[gid], dts = [], masks = [], cols = [], extras = {};
+      var last = [0, 0, 0], prev = 0, c;
+      for (c = 0; c < S.length; c++) cols.push([]);
+      for (var j = 0; j < seq.length; j++) {
+        var k = seq[j] || {}, t = k.t, dt = t - prev;
+        var mask = (prev + dt === t) ? 0 : A;
+        if (mask) dt = t;
+        dts.push(dt);
+        var vals = [], plain = true;
+        for (var q in k) {
+          if (!has(k, q) || q === 'id' || q === 't') continue;
+          var n = S.indexOf(q), val = k[q];
+          if (n < 0) { plain = false; break; }
+          if (n === 4 || n === 9) {
+            if (typeof val !== 'boolean') { plain = false; break; }
+            val = val ? 1 : 0;
+          } else if (n === 6 || n === 8) {
+            var tb = n === 6 ? si : ei;
+            if (typeof val !== 'string' || !has(tb, val)) { plain = false; break; }
+            val = tb[val];
+          } else if (n === 7) {
+            if (typeof val !== 'string') { plain = false; break; }
+            val = ti[val];
+          }
+          vals[n] = val; mask |= 1 << n;
+        }
+        if (!plain) { mask = 0; vals = []; extras[j] = k; }
+        else for (c = 0; c < S.length; c++) {
+          if (!(mask & (1 << c))) continue;
+          var v = vals[c];
+          if (c > 5 && c < 9) { var ci = c - 6, d = v - last[ci]; last[ci] = v; v = d; }
+          cols[c].push(v);
+        }
+        masks.push(mask); prev = t;
+      }
+      var grp = [has(ui, gid) ? ui[gid] : gid, dts, masks].concat(cols);
+      if (any(extras)) grp.push(extras);
+      G.push(grp);
+    }
+    return { m: meta, e: E, s: T, u: U, x: X, k: G };
+  }
+
+  function decodeIR(b) {
+    b = b || {};
+    var E = b.e || [], T = b.s || [], U = b.u || [], X = b.x || [], G = b.k || [];
+    var ir = {}, m = b.m || {}, p;
+    for (p in m) if (has(m, p)) ir[p] = m[p];
+    ir.ease = E; ir.styles = T; ir.units = U;
+    var K = [], cur, at = [], g, j, n, c, v;
+    for (g = 0; g < G.length; g++) {
+      var z = G[g], idRef = z[0], dts = z[1], masks = z[2], ex = z[13] || {};
+      var id = typeof idRef === 'number' ? (U[idRef] ? U[idRef].id : idRef) : idRef;
+      cur = [0, 0, 0];
+      for (c = 0; c < S.length; c++) at[c] = 0;
+      var prev = 0;
+      for (j = 0; j < dts.length; j++) {
+        var mk = masks[j], k = { id: id, t: (mk & A) ? dts[j] : prev + dts[j] };
+        for (n = 0; n < S.length; n++) {
+          if (!(mk & (1 << n))) continue;
+          v = (z[3 + n] || [])[at[n]++];
+          if (n === 4 || n === 9) v = v === 1 ? true : false;
+          else if (n > 5 && n < 9) {
+            var ci = n - 6;
+            cur[ci] += v;
+            v = n === 6 ? T[cur[ci]].id : (n === 7 ? X[cur[ci]] : E[cur[ci]].id);
+          }
+          k[S[n]] = v;
+        }
+        if (has(ex, j))
+          for (p in ex[j]) if (has(ex[j], p)) k[p] = ex[j][p];
+        K.push(k); prev = k.t;
+      }
+    }
+    ir.keys = K;
+    return ir;
+  }
+
+  return { encodeIR: encodeIR, decodeIR: decodeIR };
+});
+</script>
+<script>
+
+(function(){
+  var b = {"m":{"v":1,"w":960,"h":540,"fps":10,"dur":1900},"e":[{"id":"e_lin","type":"linear"},{"id":"e_ease","type":"cubic-bezier","args":[0.42,0,0.58,1]},{"id":"e_step","type":"step"}],"s":[{"id":"s_base","fill":"#e6edf3","fontFamily":"monospace","fontSize":14},{"id":"s_focus","fill":"#7ee787","fontFamily":"monospace","fontSize":16,"stroke":"#238636","strokeWidth":1},{"id":"s_add","fill":"#4ec9b0","fontFamily":"monospace","fontSize":14},{"id":"s_del","fill":"#f14c4c","fontFamily":"monospace","fontSize":14,"stroke":"#da3633","strokeWidth":1},{"id":"s_muted","fill":"#8b949e","fontFamily":"monospace","fontSize":12},{"id":"s_accent","fill":"#d2a8ff","fontFamily":"monospace","fontSize":15,"stroke":"#8957e5","strokeWidth":1}],"u":[{"id":"u01","kind":"text"},{"id":"u02","kind":"text"},{"id":"u03","kind":"text"},{"id":"u04","kind":"text"},{"id":"u05","kind":"text"},{"id":"u06","kind":"text"},{"id":"u07","kind":"text"},{"id":"u08","kind":"text"},{"id":"u09","kind":"text"},{"id":"u10","kind":"text"},{"id":"u11","kind":"text"},{"id":"u12","kind":"text"},{"id":"u13","kind":"text"},{"id":"u14","kind":"text"},{"id":"u15","kind":"text"},{"id":"u16","kind":"text"},{"id":"u17","kind":"text"},{"id":"u18","kind":"text"},{"id":"u19","kind":"text"},{"id":"u20","kind":"text"},{"id":"u21","kind":"text"},{"id":"u22","kind":"text"},{"id":"u23","kind":"text"},{"id":"u24","kind":"text"},{"id":"u25","kind":"text"},{"id":"u26","kind":"text"},{"id":"u27","kind":"text"},{"id":"u28","kind":"text"},{"id":"u29","kind":"text"},{"id":"u30","kind":"text"}],"x":["第01步 01号 计算内存页 值=1","第01步 02号 校验任务队列 值=2","第01步 03号 合并索引树 值=3","第01步 04号 提交事件流 值=4","第01步 05号 回滚事务日志 值=5","第01步 06号 缓存状态机 值=6","第01步 07号 广播依赖图 值=7","第01步 08号 归档元数据 值=8","第01步 09号 重排快照 值=9","第01步 10号 读取配置表 值=10","第01步 11号 计算内存页 值=11","第01步 12号 校验任务队列 值=12","第01步 13号 合并索引树 值=13","第01步 14号 提交事件流 值=14","第01步 15号 回滚事务日志 值=15","第01步 16号 缓存状态机 值=16","第01步 17号 广播依赖图 值=17","第01步 18号 归档元数据 值=18","第01步 19号 重排快照 值=19","第01步 20号 读取配置表 值=20","第01步 21号 计算内存页 值=21","第01步 22号 校验任务队列 值=22","第01步 23号 合并索引树 值=23","第01步 24号 提交事件流 值=24","第01步 25号 回滚事务日志 值=25","第01步 26号 缓存状态机 值=26","第01步 27号 广播依赖图 值=27","第01步 28号 归档元数据 值=28","第01步 29号 重排快照 值=29","第01步 30号 读取配置表 值=30","第02步 01号 校验内存页 值=11","第02步 02号 合并任务队列 值=12","第02步 03号 提交索引树 值=13","第02步 04号 回滚事件流 值=14","第02步 05号 缓存事务日志 值=15","第02步 06号 广播状态机 值=16","第02步 07号 归档依赖图 值=17","第02步 08号 重排元数据 值=18","第02步 09号 读取快照 值=19","第02步 10号 计算配置表 值=20","第02步 11号 校验内存页 值=21","第02步 12号 合并任务队列 值=22","第02步 13号 提交索引树 值=23","第02步 14号 回滚事件流 值=24","第02步 15号 缓存事务日志 值=25","第02步 16号 广播状态机 值=26","第02步 17号 归档依赖图 值=27","第02步 18号 重排元数据 值=28","第02步 19号 读取快照 值=29","第02步 20号 计算配置表 值=30","第02步 21号 校验内存页 值=31","第02步 22号 合并任务队列 值=32","第02步 23号 提交索引树 值=33","第02步 24号 回滚事件流 值=34","第02步 25号 缓存事务日志 值=35","第02步 26号 广播状态机 值=36","第02步 27号 归档依赖图 值=37","第02步 28号 重排元数据 值=38","第02步 29号 读取快照 值=39","第02步 30号 计算配置表 值=40","第03步 01号 合并任务队列 值=21","第03步 02号 提交索引树 值=22","第03步 03号 回滚事件流 值=23","第03步 04号 缓存事务日志 值=24","第03步 05号 广播状态机 值=25","第03步 06号 归档依赖图 值=26","第03步 07号 重排元数据 值=27","第03步 08号 读取快照 值=28","第03步 09号 计算配置表 值=29","第03步 10号 校验内存页 值=30","第03步 11号 合并任务队列 值=31","第03步 12号 提交索引树 值=32","第03步 13号 回滚事件流 值=33","第03步 14号 缓存事务日志 值=34","第03步 15号 广播状态机 值=35","第03步 16号 归档依赖图 值=36","第03步 17号 重排元数据 值=37","第03步 18号 读取快照 值=38","第03步 19号 计算配置表 值=39","第03步 20号 校验内存页 值=40","第03步 21号 合并任务队列 值=41","第03步 22号 提交索引树 值=42","第03步 23号 回滚事件流 值=43","第03步 24号 缓存事务日志 值=44","第03步 25号 广播状态机 值=45","第03步 26号 归档依赖图 值=46","第03步 27号 重排元数据 值=47","第03步 28号 读取快照 值=48","第03步 29号 计算配置表 值=49","第03步 30号 校验内存页 值=50","第04步 01号 提交任务队列 值=31","第04步 02号 回滚索引树 值=32","第04步 03号 缓存事件流 值=33","第04步 04号 广播事务日志 值=34","第04步 05号 归档状态机 值=35","第04步 06号 重排依赖图 值=36","第04步 07号 读取元数据 值=37","第04步 08号 计算快照 值=38","第04步 09号 校验配置表 值=39","第04步 10号 合并内存页 值=40","第04步 11号 提交任务队列 值=41","第04步 12号 回滚索引树 值=42","第04步 13号 缓存事件流 值=43","第04步 14号 广播事务日志 值=44","第04步 15号 归档状态机 值=45","第04步 16号 重排依赖图 值=46","第04步 17号 读取元数据 值=47","第04步 18号 计算快照 值=48","第04步 19号 校验配置表 值=49","第04步 20号 合并内存页 值=50","第04步 21号 提交任务队列 值=51","第04步 22号 回滚索引树 值=52","第04步 23号 缓存事件流 值=53","第04步 24号 广播事务日志 值=54","第04步 25号 归档状态机 值=55","第04步 26号 重排依赖图 值=56","第04步 27号 读取元数据 值=57","第04步 28号 计算快照 值=58","第04步 29号 校验配置表 值=59","第04步 30号 合并内存页 值=60","第05步 01号 回滚索引树 值=41","第05步 02号 缓存事件流 值=42","第05步 03号 广播事务日志 值=43","第05步 04号 归档状态机 值=44","第05步 05号 重排依赖图 值=45","第05步 06号 读取元数据 值=46","第05步 07号 计算快照 值=47","第05步 08号 校验配置表 值=48","第05步 09号 合并内存页 值=49","第05步 10号 提交任务队列 值=50","第05步 11号 回滚索引树 值=51","第05步 12号 缓存事件流 值=52","第05步 13号 广播事务日志 值=53","第05步 14号 归档状态机 值=54","第05步 15号 重排依赖图 值=55","第05步 16号 读取元数据 值=56","第05步 17号 计算快照 值=57","第05步 18号 校验配置表 值=58","第05步 19号 合并内存页 值=59","第05步 20号 提交任务队列 值=60","第05步 21号 回滚索引树 值=61","第05步 22号 缓存事件流 值=62","第05步 23号 广播事务日志 值=63","第05步 24号 归档状态机 值=64","第05步 25号 重排依赖图 值=65","第05步 26号 读取元数据 值=66","第05步 27号 计算快照 值=67","第05步 28号 校验配置表 值=68","第05步 29号 合并内存页 值=69","第05步 30号 提交任务队列 值=70","第06步 01号 缓存索引树 值=51","第06步 02号 广播事件流 值=52","第06步 03号 归档事务日志 值=53","第06步 04号 重排状态机 值=54","第06步 05号 读取依赖图 值=55","第06步 06号 计算元数据 值=56","第06步 07号 校验快照 值=57","第06步 08号 合并配置表 值=58","第06步 09号 提交内存页 值=59","第06步 10号 回滚任务队列 值=60","第06步 11号 缓存索引树 值=61","第06步 12号 广播事件流 值=62","第06步 13号 归档事务日志 值=63","第06步 14号 重排状态机 值=64","第06步 15号 读取依赖图 值=65","第06步 16号 计算元数据 值=66","第06步 17号 校验快照 值=67","第06步 18号 合并配置表 值=68","第06步 19号 提交内存页 值=69","第06步 20号 回滚任务队列 值=70","第06步 21号 缓存索引树 值=71","第06步 22号 广播事件流 值=72","第06步 23号 归档事务日志 值=73","第06步 24号 重排状态机 值=74","第06步 25号 读取依赖图 值=75","第06步 26号 计算元数据 值=76","第06步 27号 校验快照 值=77","第06步 28号 合并配置表 值=78","第06步 29号 提交内存页 值=79","第06步 30号 回滚任务队列 值=80","第07步 01号 广播事件流 值=61","第07步 02号 归档事务日志 值=62","第07步 03号 重排状态机 值=63","第07步 04号 读取依赖图 值=64","第07步 05号 计算元数据 值=65","第07步 06号 校验快照 值=66","第07步 07号 合并配置表 值=67","第07步 08号 提交内存页 值=68","第07步 09号 回滚任务队列 值=69","第07步 10号 缓存索引树 值=70","第07步 11号 广播事件流 值=71","第07步 12号 归档事务日志 值=72","第07步 13号 重排状态机 值=73","第07步 14号 读取依赖图 值=74","第07步 15号 计算元数据 值=75","第07步 16号 校验快照 值=76","第07步 17号 合并配置表 值=77","第07步 18号 提交内存页 值=78","第07步 19号 回滚任务队列 值=79","第07步 20号 缓存索引树 值=80","第07步 21号 广播事件流 值=81","第07步 22号 归档事务日志 值=82","第07步 23号 重排状态机 值=83","第07步 24号 读取依赖图 值=84","第07步 25号 计算元数据 值=85","第07步 26号 校验快照 值=86","第07步 27号 合并配置表 值=87","第07步 28号 提交内存页 值=88","第07步 29号 回滚任务队列 值=89","第07步 30号 缓存索引树 值=90","第08步 01号 归档事件流 值=71","第08步 02号 重排事务日志 值=72","第08步 03号 读取状态机 值=73","第08步 04号 计算依赖图 值=74","第08步 05号 校验元数据 值=75","第08步 06号 合并快照 值=76","第08步 07号 提交配置表 值=77","第08步 08号 回滚内存页 值=78","第08步 09号 缓存任务队列 值=79","第08步 10号 广播索引树 值=80","第08步 11号 归档事件流 值=81","第08步 12号 重排事务日志 值=82","第08步 13号 读取状态机 值=83","第08步 14号 计算依赖图 值=84","第08步 15号 校验元数据 值=85","第08步 16号 合并快照 值=86","第08步 17号 提交配置表 值=87","第08步 18号 回滚内存页 值=88","第08步 19号 缓存任务队列 值=89","第08步 20号 广播索引树 值=90","第08步 21号 归档事件流 值=91","第08步 22号 重排事务日志 值=92","第08步 23号 读取状态机 值=93","第08步 24号 计算依赖图 值=94","第08步 25号 校验元数据 值=95","第08步 26号 合并快照 值=96","第08步 27号 提交配置表 值=97","第08步 28号 回滚内存页 值=98","第08步 29号 缓存任务队列 值=99","第08步 30号 广播索引树 值=100","第09步 01号 重排事务日志 值=81","第09步 02号 读取状态机 值=82","第09步 03号 计算依赖图 值=83","第09步 04号 校验元数据 值=84","第09步 05号 合并快照 值=85","第09步 06号 提交配置表 值=86","第09步 07号 回滚内存页 值=87","第09步 08号 缓存任务队列 值=88","第09步 09号 广播索引树 值=89","第09步 10号 归档事件流 值=90","第09步 11号 重排事务日志 值=91","第09步 12号 读取状态机 值=92","第09步 13号 计算依赖图 值=93","第09步 14号 校验元数据 值=94","第09步 15号 合并快照 值=95","第09步 16号 提交配置表 值=96","第09步 17号 回滚内存页 值=97","第09步 18号 缓存任务队列 值=98","第09步 19号 广播索引树 值=99","第09步 20号 归档事件流 值=100","第09步 21号 重排事务日志 值=101","第09步 22号 读取状态机 值=102","第09步 23号 计算依赖图 值=103","第09步 24号 校验元数据 值=104","第09步 25号 合并快照 值=105","第09步 26号 提交配置表 值=106","第09步 27号 回滚内存页 值=107","第09步 28号 缓存任务队列 值=108","第09步 29号 广播索引树 值=109","第09步 30号 归档事件流 值=110","第10步 01号 读取事务日志 值=91","第10步 02号 计算状态机 值=92","第10步 03号 校验依赖图 值=93","第10步 04号 合并元数据 值=94","第10步 05号 提交快照 值=95","第10步 06号 回滚配置表 值=96","第10步 07号 缓存内存页 值=97","第10步 08号 广播任务队列 值=98","第10步 09号 归档索引树 值=99","第10步 10号 重排事件流 值=100","第10步 11号 读取事务日志 值=101","第10步 12号 计算状态机 值=102","第10步 13号 校验依赖图 值=103","第10步 14号 合并元数据 值=104","第10步 15号 提交快照 值=105","第10步 16号 回滚配置表 值=106","第10步 17号 缓存内存页 值=107","第10步 18号 广播任务队列 值=108","第10步 19号 归档索引树 值=109","第10步 20号 重排事件流 值=110","第10步 21号 读取事务日志 值=111","第10步 22号 计算状态机 值=112","第10步 23号 校验依赖图 值=113","第10步 24号 合并元数据 值=114","第10步 25号 提交快照 值=115","第10步 26号 回滚配置表 值=116","第10步 27号 缓存内存页 值=117","第10步 28号 广播任务队列 值=118","第10步 29号 归档索引树 值=119","第10步 30号 重排事件流 值=120","第11步 01号 计算状态机 值=101","第11步 02号 校验依赖图 值=102","第11步 03号 合并元数据 值=103","第11步 04号 提交快照 值=104","第11步 05号 回滚配置表 值=105","第11步 06号 缓存内存页 值=106","第11步 07号 广播任务队列 值=107","第11步 08号 归档索引树 值=108","第11步 09号 重排事件流 值=109","第11步 10号 读取事务日志 值=110","第11步 11号 计算状态机 值=111","第11步 12号 校验依赖图 值=112","第11步 13号 合并元数据 值=113","第11步 14号 提交快照 值=114","第11步 15号 回滚配置表 值=115","第11步 16号 缓存内存页 值=116","第11步 17号 广播任务队列 值=117","第11步 18号 归档索引树 值=118","第11步 19号 重排事件流 值=119","第11步 20号 读取事务日志 值=120","第11步 21号 计算状态机 值=121","第11步 22号 校验依赖图 值=122","第11步 23号 合并元数据 值=123","第11步 24号 提交快照 值=124","第11步 25号 回滚配置表 值=125","第11步 26号 缓存内存页 值=126","第11步 27号 广播任务队列 值=127","第11步 28号 归档索引树 值=128","第11步 29号 重排事件流 值=129","第11步 30号 读取事务日志 值=130","第12步 01号 校验状态机 值=111","第12步 02号 合并依赖图 值=112","第12步 03号 提交元数据 值=113","第12步 04号 回滚快照 值=114","第12步 05号 缓存配置表 值=115","第12步 06号 广播内存页 值=116","第12步 07号 归档任务队列 值=117","第12步 08号 重排索引树 值=118","第12步 09号 读取事件流 值=119","第12步 10号 计算事务日志 值=120","第12步 11号 校验状态机 值=121","第12步 12号 合并依赖图 值=122","第12步 13号 提交元数据 值=123","第12步 14号 回滚快照 值=124","第12步 15号 缓存配置表 值=125","第12步 16号 广播内存页 值=126","第12步 17号 归档任务队列 值=127","第12步 18号 重排索引树 值=128","第12步 19号 读取事件流 值=129","第12步 20号 计算事务日志 值=130","第12步 21号 校验状态机 值=131","第12步 22号 合并依赖图 值=132","第12步 23号 提交元数据 值=133","第12步 24号 回滚快照 值=134","第12步 25号 缓存配置表 值=135","第12步 26号 广播内存页 值=136","第12步 27号 归档任务队列 值=137","第12步 28号 重排索引树 值=138","第12步 29号 读取事件流 值=139","第12步 30号 计算事务日志 值=140","第13步 01号 合并依赖图 值=121","第13步 02号 提交元数据 值=122","第13步 03号 回滚快照 值=123","第13步 04号 缓存配置表 值=124","第13步 05号 广播内存页 值=125","第13步 06号 归档任务队列 值=126","第13步 07号 重排索引树 值=127","第13步 08号 读取事件流 值=128","第13步 09号 计算事务日志 值=129","第13步 10号 校验状态机 值=130","第13步 11号 合并依赖图 值=131","第13步 12号 提交元数据 值=132","第13步 13号 回滚快照 值=133","第13步 14号 缓存配置表 值=134","第13步 15号 广播内存页 值=135","第13步 16号 归档任务队列 值=136","第13步 17号 重排索引树 值=137","第13步 18号 读取事件流 值=138","第13步 19号 计算事务日志 值=139","第13步 20号 校验状态机 值=140","第13步 21号 合并依赖图 值=141","第13步 22号 提交元数据 值=142","第13步 23号 回滚快照 值=143","第13步 24号 缓存配置表 值=144","第13步 25号 广播内存页 值=145","第13步 26号 归档任务队列 值=146","第13步 27号 重排索引树 值=147","第13步 28号 读取事件流 值=148","第13步 29号 计算事务日志 值=149","第13步 30号 校验状态机 值=150","第14步 01号 提交依赖图 值=131","第14步 02号 回滚元数据 值=132","第14步 03号 缓存快照 值=133","第14步 04号 广播配置表 值=134","第14步 05号 归档内存页 值=135","第14步 06号 重排任务队列 值=136","第14步 07号 读取索引树 值=137","第14步 08号 计算事件流 值=138","第14步 09号 校验事务日志 值=139","第14步 10号 合并状态机 值=140","第14步 11号 提交依赖图 值=141","第14步 12号 回滚元数据 值=142","第14步 13号 缓存快照 值=143","第14步 14号 广播配置表 值=144","第14步 15号 归档内存页 值=145","第14步 16号 重排任务队列 值=146","第14步 17号 读取索引树 值=147","第14步 18号 计算事件流 值=148","第14步 19号 校验事务日志 值=149","第14步 20号 合并状态机 值=150","第14步 21号 提交依赖图 值=151","第14步 22号 回滚元数据 值=152","第14步 23号 缓存快照 值=153","第14步 24号 广播配置表 值=154","第14步 25号 归档内存页 值=155","第14步 26号 重排任务队列 值=156","第14步 27号 读取索引树 值=157","第14步 28号 计算事件流 值=158","第14步 29号 校验事务日志 值=159","第14步 30号 合并状态机 值=160","第15步 01号 回滚元数据 值=141","第15步 02号 缓存快照 值=142","第15步 03号 广播配置表 值=143","第15步 04号 归档内存页 值=144","第15步 05号 重排任务队列 值=145","第15步 06号 读取索引树 值=146","第15步 07号 计算事件流 值=147","第15步 08号 校验事务日志 值=148","第15步 09号 合并状态机 值=149","第15步 10号 提交依赖图 值=150","第15步 11号 回滚元数据 值=151","第15步 12号 缓存快照 值=152","第15步 13号 广播配置表 值=153","第15步 14号 归档内存页 值=154","第15步 15号 重排任务队列 值=155","第15步 16号 读取索引树 值=156","第15步 17号 计算事件流 值=157","第15步 18号 校验事务日志 值=158","第15步 19号 合并状态机 值=159","第15步 20号 提交依赖图 值=160","第15步 21号 回滚元数据 值=161","第15步 22号 缓存快照 值=162","第15步 23号 广播配置表 值=163","第15步 24号 归档内存页 值=164","第15步 25号 重排任务队列 值=165","第15步 26号 读取索引树 值=166","第15步 27号 计算事件流 值=167","第15步 28号 校验事务日志 值=168","第15步 29号 合并状态机 值=169","第15步 30号 提交依赖图 值=170","第16步 01号 缓存元数据 值=151","第16步 02号 广播快照 值=152","第16步 03号 归档配置表 值=153","第16步 04号 重排内存页 值=154","第16步 05号 读取任务队列 值=155","第16步 06号 计算索引树 值=156","第16步 07号 校验事件流 值=157","第16步 08号 合并事务日志 值=158","第16步 09号 提交状态机 值=159","第16步 10号 回滚依赖图 值=160","第16步 11号 缓存元数据 值=161","第16步 12号 广播快照 值=162","第16步 13号 归档配置表 值=163","第16步 14号 重排内存页 值=164","第16步 15号 读取任务队列 值=165","第16步 16号 计算索引树 值=166","第16步 17号 校验事件流 值=167","第16步 18号 合并事务日志 值=168","第16步 19号 提交状态机 值=169","第16步 20号 回滚依赖图 值=170","第16步 21号 缓存元数据 值=171","第16步 22号 广播快照 值=172","第16步 23号 归档配置表 值=173","第16步 24号 重排内存页 值=174","第16步 25号 读取任务队列 值=175","第16步 26号 计算索引树 值=176","第16步 27号 校验事件流 值=177","第16步 28号 合并事务日志 值=178","第16步 29号 提交状态机 值=179","第16步 30号 回滚依赖图 值=180","第17步 01号 广播快照 值=161","第17步 02号 归档配置表 值=162","第17步 03号 重排内存页 值=163","第17步 04号 读取任务队列 值=164","第17步 05号 计算索引树 值=165","第17步 06号 校验事件流 值=166","第17步 07号 合并事务日志 值=167","第17步 08号 提交状态机 值=168","第17步 09号 回滚依赖图 值=169","第17步 10号 缓存元数据 值=170","第17步 11号 广播快照 值=171","第17步 12号 归档配置表 值=172","第17步 13号 重排内存页 值=173","第17步 14号 读取任务队列 值=174","第17步 15号 计算索引树 值=175","第17步 16号 校验事件流 值=176","第17步 17号 合并事务日志 值=177","第17步 18号 提交状态机 值=178","第17步 19号 回滚依赖图 值=179","第17步 20号 缓存元数据 值=180","第17步 21号 广播快照 值=181","第17步 22号 归档配置表 值=182","第17步 23号 重排内存页 值=183","第17步 24号 读取任务队列 值=184","第17步 25号 计算索引树 值=185","第17步 26号 校验事件流 值=186","第17步 27号 合并事务日志 值=187","第17步 28号 提交状态机 值=188","第17步 29号 回滚依赖图 值=189","第17步 30号 缓存元数据 值=190","第18步 01号 归档快照 值=171","第18步 02号 重排配置表 值=172","第18步 03号 读取内存页 值=173","第18步 04号 计算任务队列 值=174","第18步 05号 校验索引树 值=175","第18步 06号 合并事件流 值=176","第18步 07号 提交事务日志 值=177","第18步 08号 回滚状态机 值=178","第18步 09号 缓存依赖图 值=179","第18步 10号 广播元数据 值=180","第18步 11号 归档快照 值=181","第18步 12号 重排配置表 值=182","第18步 13号 读取内存页 值=183","第18步 14号 计算任务队列 值=184","第18步 15号 校验索引树 值=185","第18步 16号 合并事件流 值=186","第18步 17号 提交事务日志 值=187","第18步 18号 回滚状态机 值=188","第18步 19号 缓存依赖图 值=189","第18步 20号 广播元数据 值=190","第18步 21号 归档快照 值=191","第18步 22号 重排配置表 值=192","第18步 23号 读取内存页 值=193","第18步 24号 计算任务队列 值=194","第18步 25号 校验索引树 值=195","第18步 26号 合并事件流 值=196","第18步 27号 提交事务日志 值=197","第18步 28号 回滚状态机 值=198","第18步 29号 缓存依赖图 值=199","第18步 30号 广播元数据 值=200","第19步 01号 重排配置表 值=181","第19步 02号 读取内存页 值=182","第19步 03号 计算任务队列 值=183","第19步 04号 校验索引树 值=184","第19步 05号 合并事件流 值=185","第19步 06号 提交事务日志 值=186","第19步 07号 回滚状态机 值=187","第19步 08号 缓存依赖图 值=188","第19步 09号 广播元数据 值=189","第19步 10号 归档快照 值=190","第19步 11号 重排配置表 值=191","第19步 12号 读取内存页 值=192","第19步 13号 计算任务队列 值=193","第19步 14号 校验索引树 值=194","第19步 15号 合并事件流 值=195","第19步 16号 提交事务日志 值=196","第19步 17号 回滚状态机 值=197","第19步 18号 缓存依赖图 值=198","第19步 19号 广播元数据 值=199","第19步 20号 归档快照 值=200","第19步 21号 重排配置表 值=201","第19步 22号 读取内存页 值=202","第19步 23号 计算任务队列 值=203","第19步 24号 校验索引树 值=204","第19步 25号 合并事件流 值=205","第19步 26号 提交事务日志 值=206","第19步 27号 回滚状态机 值=207","第19步 28号 缓存依赖图 值=208","第19步 29号 广播元数据 值=209","第19步 30号 归档快照 值=210","第20步 01号 读取配置表 值=191","第20步 02号 计算内存页 值=192","第20步 03号 校验任务队列 值=193","第20步 04号 合并索引树 值=194","第20步 05号 提交事件流 值=195","第20步 06号 回滚事务日志 值=196","第20步 07号 缓存状态机 值=197","第20步 08号 广播依赖图 值=198","第20步 09号 归档元数据 值=199","第20步 10号 重排快照 值=200","第20步 11号 读取配置表 值=201","第20步 12号 计算内存页 值=202","第20步 13号 校验任务队列 值=203","第20步 14号 合并索引树 值=204","第20步 15号 提交事件流 值=205","第20步 16号 回滚事务日志 值=206","第20步 17号 缓存状态机 值=207","第20步 18号 广播依赖图 值=208","第20步 19号 归档元数据 值=209","第20步 20号 重排快照 值=210","第20步 21号 读取配置表 值=211","第20步 22号 计算内存页 值=212","第20步 23号 校验任务队列 值=213","第20步 24号 合并索引树 值=214","第20步 25号 提交事件流 值=215","第20步 26号 回滚事务日志 值=216","第20步 27号 缓存状态机 值=217","第20步 28号 广播依赖图 值=218","第20步 29号 归档元数据 值=219","第20步 30号 重排快照 值=220"],"k":[[0,[0,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100],[511,511,767,511,511,767,511,511,767,511,511,767,511,511,767,511,511,767,511,511],[24,24,24,42,24,24,24,36,24,24,24,30,24,24,24,24,24,24,24,48],[18,21,24,18,21,24,18,21,24,18,21,24,18,21,24,18,21,24,18,21],[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0.5,0],[1.05,1,1,1,1,1,1,1,1,1,1.05,1,1,1,1,1,1,1,1,1],[1,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0],[3,0,0,0,0,0,0,0,0,0,3,0,0,0,0,0,0,0,0,0],[1,-1,0,0,4,-4,5,-5,0,4,-3,-1,0,5,-1,-4,0,0,3,0],[0,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30],[0,0,0,0,0,0,0,0,0,0,0,0,0,0],[1,1,1,1,1,1]],[1,[0,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100],[511,767,511,511,767,511,511,767,511,511,767,511,511,767,511,511,767,511,511,767],[334,334,346,334,334,334,340,334,334,334,334,334,334,334,358,334,334,334,352,334],[18,18,18,18,18,18,18,18,18,18,18,18,18,18,18,18,18,18,18,18],[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0.5,0],[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,4,-4,5,-5,0,4,-4,0,0,5,-1,-4,0,0,0,3,0],[1,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30],[1,0,0,0,0,0,0,0,0,0,0,0,0],[1,1,1,1,1,1,1]],[2,[0,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100],[767,511,511,767,511,511,767,511,511,767,511,511,767,511,511,767,511,511,767,511],[644,650,644,644,644,644,644,644,644,668,644,644,644,662,644,644,644,656,644,644],[18,18,18,18,18,18,18,18,18,18,18,18,18,18,18,18,18,18,18,18],[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0.5,0],[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,4,-4,5,-5,0,4,-4,0,0,5,-1,-4,0,0,0,4,-1,0],[2,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30],[0,0,0,0,0,0,0,0,0,0,0,0,0],[1,1,1,1,1,1,1]],[3,[0,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100],[511,511,767,511,511,767,511,511,767,511,511,767,511,511,767,511,511,767,511,511],[24,24,24,24,48,24,24,24,42,24,24,24,36,24,24,24,30,24,24,24],[66,69,72,66,69,72,66,69,72,66,69,72,66,69,72,66,69,72,66,69],[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0.5,0],[1,1.05,1,1,1,1,1,1,1,1,1,1.05,1,1,1,1,1,1,1,1],[0,1,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0],[0,3,0,0,0,0,0,0,0,0,0,3,0,0,0,0,0,0,0,0],[0,1,-1,5,-5,0,4,-4,0,0,5,-4,-1,0,0,0,4,1,-2,0],[3,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30],[1,0,0,0,0,0,0,0,0,0,0,0,0,0],[1,1,1,1,1,1]],[4,[0,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100],[511,767,511,511,767,511,511,767,511,511,767,511,511,767,511,511,767,511,511,767],[334,334,334,352,334,334,334,346,334,334,334,340,334,334,334,334,334,334,334,358],[66,66,66,66,66,66,66,66,66,66,66,66,66,66,66,66,66,66,66,66],[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0.5,0],[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[4,-4,5,-5,0,4,-4,0,0,5,-1,-4,0,0,0,4,1,-5,3,0],[4,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30],[0,0,0,0,0,0,0,0,0,0,0,0,0],[1,1,1,1,1,1,1]],[5,[0,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100],[767,511,511,767,511,511,767,511,511,767,511,511,767,511,511,767,511,511,767,511],[644,644,656,644,644,644,650,644,644,644,644,644,644,644,668,644,644,644,662,644],[66,66,66,66,66,66,66,66,66,66,66,66,66,66,66,66,66,66,66,66],[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,0.5,0],[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,5,-5,0,4,-4,0,0,5,-1,-4,0,0,0,4,1,-5,0,3,0],[5,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30],[1,0,0,0,0,0,0,0,0,0,0,0,0],[1,1,1,1,1,1,1]],[6,[0,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100],[511,511,767,511,511,767,511,511,767,511,511,767,511,511,767,511,511,767,511,511],[24,30,24,24,24,24,24,24,24,48,24,24,24,42,24,24,24,36,24,24],[114,117,120,114,117,120,114,117,120,114,117,120,114,117,120,114,117,120,114,117],[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],[1,1,1.05,1,1,1,1,1,1,1,1,1,1.05,1,1,1,1,1,1,1],[0,0,1,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0],[0,0,3,0,0,0,0,0,0,0,0,0,3,0,0,0,0,0,0,0],[5,-5,1,3,-4,0,0,5,-1,-4,0,0,1,3,1,-5,0,0,4,-4],[6,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30],[0,0,0,0,0,0,0,0,0,0,0,0,0,0],[1,1,1,1,1,1]],[7,[0,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100],[511,767,511,511,767,511,511,767,511,511,767,511,511,767,511,511,767,511,511,767],[334,334,334,334,358,334,334,334,352,334,334,334,346,334,334,334,340,334,334,334],[114,114,114,114,114,114,114,114,114,114,114,114,114,114,114,114,114,114,114,114],[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,4,-4,0,0,5,-1,-4,0,0,0,4,1,-5,0,0,4,-4,0],[7,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30],[1,0,0,0,0,0,0,0,0,0,0,0,0],[1,1,1,1,1,1,1]],[8,[0,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100],[767,511,511,767,511,511,767,511,511,767,511,511,767,511,511,767,511,511,767,511],[644,644,644,662,644,644,644,656,644,644,644,650,644,644,644,644,644,644,644,668],[114,114,114,114,114,114,114,114,114,114,114,114,114,114,114,114,114,114,114,114],[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,4,-4,0,0,5,-1,-4,0,0,0,4,1,-5,0,0,4,-4,0,5],[8,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30],[0,0,0,0,0,0,0,0,0,0,0,0,0],[1,1,1,1,1,1,1]],[9,[0,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100],[511,511,767,511,511,767,511,511,767,511,511,767,511,511,767,511,511,767,511,511],[24,24,36,24,24,24,30,24,24,24,24,24,24,24,48,24,24,24,42,24],[162,165,168,162,165,168,162,165,168,162,165,168,162,165,168,162,165,168,162,165],[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],[1,1,1,1.05,1,1,1,1,1,1,1,1,1,1.05,1,1,1,1,1,1],[0,0,0,1,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0],[0,0,0,3,0,0,0,0,0,0,0,0,0,3,0,0,0,0,0,0],[4,-4,0,1,4,-1,-4,0,0,0,4,1,-5,1,-1,4,-4,0,5,-5],[9,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30],[1,0,0,0,0,0,0,0,0,0,0,0,0,0],[1,1,1,1,1,1]],[10,[0,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100],[511,767,511,511,767,511,511,767,511,511,767,511,511,767,511,511,767,511,511,767],[334,340,334,334,334,334,334,334,334,358,334,334,334,352,334,334,334,346,334,334],[162,162,162,162,162,162,162,162,162,162,162,162,162,162,162,162,162,162,162,162],[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,5,-1,-4,0,0,0,4,1,-5,0,0,4,-4,0,5,-5,4],[10,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30],[0,0,0,0,0,0,0,0,0,0,0,0,0],[1,1,1,1,1,1,1]],[11,[0,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100],[767,511,511,767,511,511,767,511,511,767,511,511,767,511,511,767,511,511,767,511],[644,644,644,644,668,644,644,644,662,644,644,644,656,644,644,644,650,644,644,644],[162,162,162,162,162,162,162,162,162,162,162,162,162,162,162,162,162,162,162,162],[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,5,-1,-4,0,0,0,4,1,-5,0,0,4,-4,0,5,-5,4,-4],[11,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30],[1,0,0,0,0,0,0,0,0,0,0,0,0],[1,1,1,1,1,1,1]],[12,[0,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100],[511,511,767,511,511,767,511,511,767,511,511,767,511,511,767,511,511,767,511,511],[24,24,24,42,24,24,24,36,24,24,24,30,24,24,24,24,24,24,24,48],[210,213,216,210,213,216,210,213,216,210,213,216,210,213,216,210,213,216,210,213],[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],[1,1,1,1,1.05,1,1,1,1,1,1,1,1,1,1.05,1,1,1,1,1],[0,0,0,0,1,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0],[0,0,0,0,3,0,0,0,0,0,0,0,0,0,3,0,0,0,0,0],[0,5,-1,-4,1,-1,0,4,1,-5,0,0,4,-4,1,4,-5,4,-4,0],[12,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30],[0,0,0,0,0,0,0,0,0,0,0,0,0,0],[1,1,1,1,1,1]],[13,[0,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100],[511,767,511,511,767,511,511,767,511,511,767,511,511,767,511,511,767,511,511,767],[334,334,346,334,334,334,340,334,334,334,334,334,334,334,358,334,334,334,352,334],[210,210,210,210,210,210,210,210,210,210,210,210,210,210,210,210,210,210,210,210],[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[5,-1,-4,0,0,0,4,1,-5,0,0,4,-4,0,5,-5,4,-4,0,0],[13,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30],[1,0,0,0,0,0,0,0,0,0,0,0,0],[1,1,1,1,1,1,1]],[14,[0,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100],[767,511,511,767,511,511,767,511,511,767,511,511,767,511,511,767,511,511,767,511],[644,650,644,644,644,644,644,644,644,668,644,644,644,662,644,644,644,656,644,644],[210,210,210,210,210,210,210,210,210,210,210,210,210,210,210,210,210,210,210,210],[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[4,-4,0,0,0,4,1,-5,0,0,4,-4,0,5,-5,4,-4,0,0,0],[14,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30],[0,0,0,0,0,0,0,0,0,0,0,0,0],[1,1,1,1,1,1,1]],[15,[0,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100],[511,511,767,511,511,767,511,511,767,511,511,767,511,511,767,511,511,767,511,511],[24,24,24,24,48,24,24,24,42,24,24,24,36,24,24,24,30,24,24,24],[258,261,264,258,261,264,258,261,264,258,261,264,258,261,264,258,261,264,258,261],[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],[1,1,1,1,1,1.05,1,1,1,1,1,1,1,1,1,1.05,1,1,1,1],[0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,1,0,0,0,0],[0,0,0,0,0,3,0,0,0,0,0,0,0,0,0,3,0,0,0,0],[0,0,0,0,4,-3,-1,0,0,4,-4,0,5,-5,4,-3,-1,0,0,5],[15,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30],[1,0,0,0,0,0,0,0,0,0,0,0,0,0],[1,1,1,1,1,1]],[16,[0,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100],[511,767,511,511,767,511,511,767,511,511,767,511,511,767,511,511,767,511,511,767],[334,334,334,352,334,334,334,346,334,334,334,340,334,334,334,334,334,334,334,358],[258,258,258,258,258,258,258,258,258,258,258,258,258,258,258,258,258,258,258,258],[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,4,1,-5,0,0,4,-4,0,5,-5,4,-4,0,0,0,5,-5],[16,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30],[0,0,0,0,0,0,0,0,0,0,0,0,0],[1,1,1,1,1,1,1]],[17,[0,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100],[767,511,511,767,511,511,767,511,511,767,511,511,767,511,511,767,511,511,767,511],[644,644,656,644,644,644,650,644,644,644,644,644,644,644,668,644,644,644,662,644],[258,258,258,258,258,258,258,258,258,258,258,258,258,258,258,258,258,258,258,258],[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,4,1,-5,0,0,4,-4,0,5,-5,4,-4,0,0,0,5,-5,0],[17,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30],[1,0,0,0,0,0,0,0,0,0,0,0,0],[1,1,1,1,1,1,1]],[18,[0,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100],[511,511,767,511,511,767,511,511,767,511,511,767,511,511,767,511,511,767,511,511],[24,30,24,24,24,24,24,24,24,48,24,24,24,42,24,24,24,36,24,24],[306,309,312,306,309,312,306,309,312,306,309,312,306,309,312,306,309,312,306,309],[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],[1,1,1,1,1,1,1.05,1,1,1,1,1,1,1,1,1,1.05,1,1,1],[0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,1,0,0,0],[0,0,0,0,0,0,3,0,0,0,0,0,0,0,0,0,3,0,0,0],[0,4,1,-5,0,0,1,-1,0,5,-5,4,-4,0,0,0,1,-1,0,0],[18,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30],[0,0,0,0,0,0,0,0,0,0,0,0,0,0],[1,1,1,1,1,1]],[19,[0,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100],[511,767,511,511,767,511,511,767,511,511,767,511,511,767,511,511,767,511,511,767],[334,334,334,334,358,334,334,334,352,334,334,334,346,334,334,334,340,334,334,334],[306,306,306,306,306,306,306,306,306,306,306,306,306,306,306,306,306,306,306,306],[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[4,1,-5,0,0,4,-4,0,5,-5,4,-4,0,0,0,5,-5,0,0,0],[19,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30],[1,0,0,0,0,0,0,0,0,0,0,0,0],[1,1,1,1,1,1,1]],[20,[0,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100],[767,511,511,767,511,511,767,511,511,767,511,511,767,511,511,767,511,511,767,511],[644,644,644,662,644,644,644,656,644,644,644,650,644,644,644,644,644,644,644,668],[306,306,306,306,306,306,306,306,306,306,306,306,306,306,306,306,306,306,306,306],[0.25,0.5,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[2,0,-2,0,4,-4,0,5,-5,4,-4,0,0,0,5,-5,0,0,0,4],[20,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30],[0,0,0,0,0,0,0,0,0,0,0,0,0],[1,1,1,1,1,1,1]],[21,[0,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100],[511,511,767,511,511,767,511,511,767,511,511,767,511,511,767,511,511,767,511,511],[24,24,36,24,24,24,30,24,24,24,24,24,24,24,48,24,24,24,42,24],[354,357,360,354,357,360,354,357,360,354,357,360,354,357,360,354,357,360,354,357],[0.25,0.5,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],[1,1,1,1,1,1,1,1.05,1,1,1,1,1,1,1,1,1,1.05,1,1],[0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,1,0,0],[0,0,0,0,0,0,0,3,0,0,0,0,0,0,0,0,0,3,0,0],[2,0,-2,4,-4,0,5,-4,3,-4,0,0,0,5,-5,0,0,1,3,-4],[21,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30],[1,0,0,0,0,0,0,0,0,0,0,0,0,0],[1,1,1,1,1,1]],[22,[0,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100],[511,767,511,511,767,511,511,767,511,511,767,511,511,767,511,511,767,511,511,767],[334,340,334,334,334,334,334,334,334,358,334,334,334,352,334,334,334,346,334,334],[354,354,354,354,354,354,354,354,354,354,354,354,354,354,354,354,354,354,354,354],[0.25,0.5,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[2,0,2,-4,0,5,-5,4,-4,0,0,0,5,-5,0,0,0,4,-4,5],[22,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30],[0,0,0,0,0,0,0,0,0,0,0,0,0],[1,1,1,1,1,1,1]],[23,[0,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100],[767,511,511,767,511,511,767,511,511,767,511,511,767,511,511,767,511,511,767,511],[644,644,644,644,668,644,644,644,662,644,644,644,656,644,644,644,650,644,644,644],[354,354,354,354,354,354,354,354,354,354,354,354,354,354,354,354,354,354,354,354],[0.25,0.5,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[2,0,-2,0,5,-5,4,-4,0,0,0,5,-5,0,0,0,4,-4,5,-5],[23,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30],[1,0,0,0,0,0,0,0,0,0,0,0,0],[1,1,1,1,1,1,1]],[24,[0,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100],[511,511,767,511,511,767,511,511,767,511,511,767,511,511,767,511,511,767,511,511],[24,24,24,42,24,24,24,36,24,24,24,30,24,24,24,24,24,24,24,48],[402,405,408,402,405,408,402,405,408,402,405,408,402,405,408,402,405,408,402,405],[0.25,0.5,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],[1,1,1,1,1,1,1,1,1.05,1,1,1,1,1,1,1,1,1,1.05,1],[0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,1,0],[0,0,0,0,0,0,0,0,3,0,0,0,0,0,0,0,0,0,3,0],[2,0,-2,5,-5,4,-4,0,1,-1,5,-5,0,0,0,4,-4,5,-4,-1],[24,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30],[0,0,0,0,0,0,0,0,0,0,0,0,0,0],[1,1,1,1,1,1]],[25,[0,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100],[511,767,511,511,767,511,511,767,511,511,767,511,511,767,511,511,767,511,511,767],[334,334,346,334,334,334,340,334,334,334,334,334,334,334,358,334,334,334,352,334],[402,402,402,402,402,402,402,402,402,402,402,402,402,402,402,402,402,402,402,402],[0.25,0.5,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[2,0,3,-5,4,-4,0,0,0,5,-5,0,0,0,4,-4,5,-5,0,4],[25,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30],[1,0,0,0,0,0,0,0,0,0,0,0,0],[1,1,1,1,1,1,1]],[26,[0,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100],[767,511,511,767,511,511,767,511,511,767,511,511,767,511,511,767,511,511,767,511],[644,650,644,644,644,644,644,644,644,668,644,644,644,662,644,644,644,656,644,644],[402,402,402,402,402,402,402,402,402,402,402,402,402,402,402,402,402,402,402,402],[0.25,0.5,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[2,0,-2,4,-4,0,0,0,5,-5,0,0,0,4,-4,5,-5,0,4,-4],[26,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30],[0,0,0,0,0,0,0,0,0,0,0,0,0],[1,1,1,1,1,1,1]],[27,[0,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100],[511,511,767,511,511,767,511,511,767,511,511,767,511,511,767,511,511,767,511,511],[24,24,24,24,48,24,24,24,42,24,24,24,36,24,24,24,30,24,24,24],[450,453,456,450,453,456,450,453,456,450,453,456,450,453,456,450,453,456,450,453],[0.25,0.5,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],[1,1,1,1,1,1,1,1,1,1.05,1,1,1,1,1,1,1,1,1,1.05],[0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,1],[0,0,0,0,0,0,0,0,0,3,0,0,0,0,0,0,0,0,0,3],[2,0,2,-4,0,0,0,5,-5,1,-1,0,4,-4,5,-5,0,4,-4,1],[27,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30],[1,0,0,0,0,0,0,0,0,0,0,0,0,0],[1,1,1,1,1,1]],[28,[0,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100],[511,767,511,511,767,511,511,767,511,511,767,511,511,767,511,511,767,511,511,767],[334,334,334,352,334,334,334,346,334,334,334,340,334,334,334,334,334,334,334,358],[450,450,450,450,450,450,450,450,450,450,450,450,450,450,450,450,450,450,450,450],[0.25,0.5,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[2,0,-2,0,0,0,5,-5,0,0,0,4,-4,5,-5,0,4,-4,0,0],[28,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30],[0,0,0,0,0,0,0,0,0,0,0,0,0],[1,1,1,1,1,1,1]],[29,[0,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100,100],[767,511,511,767,511,511,767,511,511,767,511,511,767,511,511,767,511,511,767,511],[644,644,656,644,644,644,650,644,644,644,644,644,644,644,668,644,644,644,662,644],[450,450,450,450,450,450,450,450,450,450,450,450,450,450,450,450,450,450,450,450],[0.25,0.5,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],[1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1],[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],[2,0,-2,0,0,5,-5,0,0,0,4,-4,5,-5,0,4,-4,0,0,5],[29,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30,30],[1,0,0,0,0,0,0,0,0,0,0,0,0],[1,1,1,1,1,1,1]]]};
+  var ir = EvolveBundle.decodeIR(b);
+  var here = document.currentScript;
+  var host = document.createElement('div');
+  host.setAttribute('data-evolve', '1');
+  // 只有当宿主 script 本来就在 body 内时才就地插入；在 <head> 里（或 body 还没解析出来）
+  // 一律挂到 body，否则 canvas 会落进 head，页面看起来是空白（真实浏览器验收抓到的 bug）。
+  var parent = here && here.parentNode;
+  if (parent && parent.tagName !== 'HEAD') parent.insertBefore(host, here);
+  else (document.body || document.documentElement).appendChild(host);
+  var sr = host.attachShadow({mode:'closed'});
+  var style = document.createElement('style');
+  style.textContent = ':host{all:initial;display:block}' +
+    '[data-evolve]{font:12px/1.4 monospace;color:#c9d1d9;letter-spacing:normal;word-spacing:normal;' +
+    'text-transform:none;font-variant:normal;text-align:left}' +
+    '[data-evolve] .evolve-canvas{display:block;background:#0d1117;border:1px solid #30363d}' +
+    '[data-evolve] .evolve-bar{display:flex;gap:8px;align-items:center;margin-top:6px;color:#c9d1d9}' +
+    '[data-evolve] .evolve-btn{font:inherit;cursor:pointer;background:#21262d;color:#c9d1d9;border:1px solid #30363d;border-radius:4px;padding:2px 8px}' +
+    '[data-evolve] .evolve-range{flex:1}';
+  sr.appendChild(style);
+  var box = document.createElement('div'); box.setAttribute('data-evolve','1');
+  var canvas = document.createElement('canvas'); canvas.className='evolve-canvas';
+  canvas.width = ir.w; canvas.height = ir.h;
+  var bar = document.createElement('div'); bar.className='evolve-bar';
+  var play = document.createElement('button'); play.className='evolve-btn'; play.textContent='Play';
+  var step = document.createElement('button'); step.className='evolve-btn'; step.textContent='Step';
+  var range = document.createElement('input'); range.className='evolve-range'; range.type='range';
+  range.min='0'; range.max=String(ir.dur); range.step=String(1000/ir.fps); range.value='0';
+  var label = document.createElement('span'); label.textContent='0ms';
+  bar.appendChild(play); bar.appendChild(step); bar.appendChild(range); bar.appendChild(label);
+  box.appendChild(canvas); box.appendChild(bar); sr.appendChild(box);
+  var ctx = canvas.getContext('2d');
+  var t = 0, playing = false, last = 0;
+  function draw(){ EvolvePaint.paintCanvas(ctx, EvolveCore.renderFrame(ir, t)); range.value=String(t); label.textContent=Math.round(t)+'ms'; }
+  function loop(now){ if(!playing) return; if(last) t += (now-last); last=now; if(t>ir.dur){t=0;} draw(); requestAnimationFrame(loop); }
+  play.onclick=function(){ playing=!playing; play.textContent=playing?'Pause':'Play'; last=0; if(playing) requestAnimationFrame(loop); };
+  step.onclick=function(){ playing=false; play.textContent='Play'; t=Math.min(ir.dur, t+1000/ir.fps); draw(); };
+  range.oninput=function(){ playing=false; play.textContent='Play'; t=Number(range.value); draw(); };
+  draw();
+})();
+
+</script>
