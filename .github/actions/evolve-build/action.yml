@@ -47,7 +47,7 @@ runs:
         INPUT_IR: ${{ inputs.ir }}
         INPUT_OUT: ${{ inputs.out }}
         INPUT_TIER: ${{ inputs.tier }}
-        INPUT_ANIMATED: ${{ inputs.animated-svg }}
+        INPUT_ANIMATED: ${{ inputs['animated-svg'] }}
         ACTION_ROOT: ${{ github.action_path }}
       run: |
         set +e
@@ -58,6 +58,7 @@ runs:
 
     - name: "透传退出码（0 / 1 / 2）"
       id: relay
+      if: always()
       shell: bash
       env:
         CODE: ${{ steps.build.outputs.exit_code }}
