@@ -13,7 +13,7 @@
 
 | 风险 | 现状 | 为什么危险 |
 | --- | --- | --- |
-| **视频跨播放器兼容性** | MediaRecorder 与 mediabunny 注入两条路径均已真实编码并通过容器回读（T0.2）；独立解码器 FFmpeg 6.0 完整解码三份落盘视频，帧数 96/93/97 与浏览器回读一致（T0.2 §7） | 真实剪辑软件对 fMP4 的导入兼容性仍未实测——"MP4 条件性承诺"需保留条件性措辞，不夸大为所有播放器可播 |
+| **视频跨播放器兼容性** | MediaRecorder 与 mediabunny 注入两条路径均已真实编码并通过容器回读（T0.2）；独立解码器 FFmpeg 6.0 完整解码三份落盘视频，帧数 96/93/97 与浏览器回读一致（T0.2 §7）；两条 MP4 的容器形态不同——recordVideo 是 fMP4、WebCodecs+mediabunny 是非分片 faststart MP4（T0.2 §8） | 真实剪辑软件（Premiere / DaVinci / CapCut）的导入兼容性仍未实测（本机无这些软件）；风险主要在 MediaRecorder 路径的 fMP4，交剪辑软件建议走 WebCodecs 路径，fMP4 可用 FFmpeg `-c copy` 重封装兜底 |
 | **生态与分发深度** | npm `evolve-compiler@1.4.3` 已发布（latest），composite Action 已落地并由 CI `action-smoke` 实跑，但无第三方真实使用 | 分发渠道已打通，生态仍待增长（P4 止损判据：6 个月无第三方使用则降级为个人工具箱） |
 | **表达力按需未定** | 颜色插值已按 ADR-0008 落地（schema v1.4）；图像单元 / 1:N 重写 / 旋转仍无真实需求依据，按 ADR-0008 条件触发清单等待 | 不该为能力而能力，须先有真实 Adapter 用到再写 ADR |
 
