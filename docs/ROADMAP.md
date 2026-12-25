@@ -1,6 +1,6 @@
 # ROADMAP · 长程方案
 
-> 更新：2026-12-26 · 基线：`v1.4.3`（schema v1.4，112/112 测试，npm 已发布，CI 全绿）
+> 更新：2026-12-26 · 基线：`v1.4.4`（schema v1.4，112/112 测试，npm 已发布，CI 全绿）
 > 原则：**先证伪再扩容**。每个阶段能用一句可证伪的话判定成败；做不动就停，不硬撑。
 
 ## 0. 现在的真实位置
@@ -14,7 +14,7 @@
 | 风险 | 现状 | 为什么危险 |
 | --- | --- | --- |
 | **视频跨播放器兼容性** | MediaRecorder 与 mediabunny 注入两条路径均已真实编码并通过容器回读（T0.2）；独立解码器 FFmpeg 6.0 完整解码三份落盘视频，帧数 96/93/97 与浏览器回读一致（T0.2 §7）；两条 MP4 的容器形态不同——recordVideo 是 fMP4、WebCodecs+mediabunny 是非分片 faststart MP4（T0.2 §8） | 真实剪辑软件：**必剪 3.3.9 已实测通过**（WebCodecs+mediabunny 非分片 MP4：导入→预览→上轨→导出 100%，导出物 3.20 s / 96 帧，T0.2 §8.1）；Premiere / DaVinci / 剪映 仍未实测（本机无这三家）；风险主要在 MediaRecorder 路径的 fMP4（必剪上未测），交剪辑软件建议走 WebCodecs 路径，fMP4 可用 FFmpeg `-c copy` 重封装兜底 |
-| **生态与分发深度** | npm `evolve-compiler@1.4.3` 已发布（latest），composite Action 已落地并由 CI `action-smoke` 实跑，但无第三方真实使用 | 分发渠道已打通，生态仍待增长（P4 止损判据：6 个月无第三方使用则降级为个人工具箱） |
+| **生态与分发深度** | npm `evolve-compiler@1.4.4` 已发布（latest），composite Action 已落地并由 CI `action-smoke` 实跑，但无第三方真实使用 | 分发渠道已打通，生态仍待增长（P4 止损判据：6 个月无第三方使用则降级为个人工具箱） |
 | **表达力按需未定** | 颜色插值已按 ADR-0008 落地（schema v1.4）；图像单元 / 1:N 重写 / 旋转仍无真实需求依据，按 ADR-0008 条件触发清单等待 | 不该为能力而能力，须先有真实 Adapter 用到再写 ADR |
 
 ## 1. P0 · 硬化：把"stub 里成立"变成"真跑过"（**T0.1–T0.4 全部完成 2026-12-25**）
@@ -72,7 +72,7 @@
 
 | # | 任务 | 判据 | 状态 |
 | --- | --- | --- | --- |
-| T3.1 | npm 包（`bin` + `files` 白名单 + `pack-check` 体检，语料不入包） | `npm pack --dry-run` ≤ 30 文件 / ≤ 2 MB；`npx evolve-compiler build <ir> <out>` 可用 | ✅ `evolve-compiler@1.4.3` 已发布为 latest，14 文件 / 35.3 KB tarball / 98.1 KB 解包（以 `tools/pack-check.mjs` 实测为准），`npx` 实测通过 |
+| T3.1 | npm 包（`bin` + `files` 白名单 + `pack-check` 体检，语料不入包） | `npm pack --dry-run` ≤ 30 文件 / ≤ 2 MB；`npx evolve-compiler build <ir> <out>` 可用 | ✅ `evolve-compiler@1.4.4` 已发布为 latest，17 文件 / 42.6 KB tarball / 119.7 KB 解包（以 `tools/pack-check.mjs` 实测为准），`npx` 实测通过 |
 | T3.2 | GitHub Action（composite，输入 IR、输出产物，退出码按 pass/warn/block） | 在真实 workflow 里跑通一次并留 run 链接 | ✅ `.github/actions/evolve-build`，CI `action-smoke` 三态全过，run https://github.com/xyykmkefke/evolve-compiler/actions/runs/51727929966 |
 | T3.3 | 示例索引页（一个 HTML 列出全部 demo，直接点开播放） | 页面本身由本项目编译产出（自己吃自己的狗粮） | ✅ `examples/out/index.html` |
 | T3.4 | 传播资产：README 顶部一段自动播放动画 | 用真实产物生成，不用外部截图 | ✅ README 顶部循环 SMIL banner，由真实产物 `examples/out/va-attribution.anim.svg` 重排生成；CDP 真实时间截图实测推进 |
@@ -114,7 +114,7 @@ P4 贯穿始终（判据文化 + 止损）
 
 - **不改就守**：动 `src/` 前先跑 `node scripts/check-docs.mjs`、`python -m unittest discover -s tests`、`node tools/pack-check.mjs`；CI 5 job 全绿才算完。
 - **版本纪律**：先升 `package.json` 并提交 → 门禁全绿 → 标注 tag → `release.yml`；npm 凭据由用户当轮提供，不写盘。
-- **已知的文档漂移（可择机收）**：npm `1.4.3` 包内 README 仍是 87/87 测试计数、且不含「必剪实测」那一句（仓库已是 112/112）——发一个纯文档的 `1.4.4` 即可对齐，或接受。
+- **文档漂移已收**：npm `1.4.3` 包内 README 曾是 87/87 计数——`v1.4.4` 已把包内 README 对齐到 112/112 并带上「必剪实测」一句。
 - **清理**：必剪实测留下的草稿（`Documents/Bcut Drafts/ED8B29A8-…`）与导出物（`Videos/202612260018.mp4`）可删。
 
 ### 8.2 线二 · 触发式（条件满足才动手；判据见 ADR-0008）

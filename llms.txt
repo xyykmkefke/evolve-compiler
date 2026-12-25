@@ -6,11 +6,11 @@ Non-English readers: the main documentation is in Chinese; this file and `README
 
 ## Install / run
 
-- `npx evolve-compiler@1.4.3 build <ir.json> <outdir> [--animated-svg]`
-- `npx evolve-compiler@1.4.3 check <ir.json>`   (validate against schema v1.4; exit != 0 on error)
-- `npx evolve-compiler@1.4.3 init [dir]`        (write a minimal `my-first.json` template)
-- `npx evolve-compiler@1.4.3 frames <ir.json> [--at 0,500,1000] [--json]`  (dump the FrameDesc JSON at given times — "let the agent see the frame")
-- npm package: https://www.npmjs.com/package/evolve-compiler ; GitHub Action: `.github/actions/evolve-build@v1.4.3`
+- `npx evolve-compiler@1.4.4 build <ir.json> <outdir> [--animated-svg]`
+- `npx evolve-compiler@1.4.4 check <ir.json>`   (validate against schema v1.4; exit != 0 on error)
+- `npx evolve-compiler@1.4.4 init [dir]`        (write a minimal `my-first.json` template)
+- `npx evolve-compiler@1.4.4 frames <ir.json> [--at 0,500,1000] [--json]`  (dump the FrameDesc JSON at given times — "let the agent see the frame")
+- npm package: https://www.npmjs.com/package/evolve-compiler ; GitHub Action: `.github/actions/evolve-build@v1.4.4`
 
 ## Contract (read these first)
 

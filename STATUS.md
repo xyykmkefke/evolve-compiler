@@ -1,8 +1,10 @@
 # STATUS
 
-> 当前状态快照 · 2026-12-25（tag `v1.4.3` + npm `evolve-compiler@1.4.3`，112/112 测试，CI 全绿，schema v1.4，文档守卫六项）
+> 当前状态快照 · 2026-12-26（tag `v1.4.4` + npm `evolve-compiler@1.4.4`，112/112 测试，CI 全绿，schema v1.4，文档守卫六项）
 
 ## 最近一次变更（2026-12-25 接手后更新）
+
+- **v1.4.4 发布（2026-12-26 02:30）**：把「自主批」带上 npm —— `llms.txt`、`.agents/skills/evolve-compiler/SKILL.md`、CLI `frames`（帧回喂）与 `init`（模板）、`scripts/adapter-conformance.mjs`、`README.en.md`、`docs/adapter-hello-world.md`、`docs/adapter-submit.md`。`package.json` 1.4.4、README / README.en 状态行与 npx·Action 引用同步 `@1.4.4` / `@v1.4.4`；`--help` 仍 schema v1.4（兼容 v1.1–v1.3）；**112/112 测试**；`pack-check` 17 文件 / 42.6 KB tarball / 119.7 KB 解包（`README.en.md` 被 npm 自动入包，`frames.js` / `llms.txt` 靠 files 白名单）。
 
 - **自主批：Agent 入口 + DX + Adapter 脚手架（2026-12-26 02:10）**：用户「都做，自主工作」，把备选池里 **S 成本、不碰 core** 的一批先落了：① `llms.txt`（一页索引：命令 / 退出码 / 边界 / schema 与样例链接）＋ `.agents/skills/evolve-compiler/SKILL.md`（skill 式分步指南，YAML frontmatter）；② CLI 两个新命令：`frames <ir.json> [--at 0,500,1000] [--json]`（**帧回喂**：FrameDesc → JSON，与 `renderFrame` 同一真相源，`--json` 输出逐字节等于直接求帧）与 `init [dir]`（写最小 `my-first.json` 模板；已存在不覆盖）；③ `scripts/adapter-conformance.mjs`（Adapter 产出 IR 的 5 项体检：校验 / 幂等 / 构建三件 / 产物门禁 / 确定性——table-diff 外部语料与 m0-minimal 均 5/5，坏 IR 停在 IR 校验 exit 1）；④ `README.en.md`（英文 README，被 npm 自动打进包）＋ `docs/adapter-hello-world.md`（20 行 hello-world Adapter，实测 4 units / 8 keys / dur 2100 过 5/5）＋ `docs/adapter-submit.md`（外部 IR 语料投稿指南：4 件交付物 + 六项标准）。测试 +14（test_cli_agent 6 / test_adapter_conformance 4 / test_agent_files 4）→ **112/112**；npm 包 14 → **17 文件**（＋`scripts/frames.js`、`llms.txt`、`README.en.md` 自动入包），`pack-check` 通过；`files` 白名单与 `tools/pack-check.mjs` 的 REQUIRED 同补 `frames.js` / `llms.txt`。
 
@@ -51,7 +53,7 @@
 
 ## 下一步
 
-1. **npm 发布**（T3.1，已完成）：`evolve-compiler` 已发布并设为 `latest`（当前 `1.4.3`：14 文件 / 35.3 KB tarball / 98.1 KB 解包，零第三方依赖；以 `node tools/pack-check.mjs` 实测为准），`npx evolve-compiler build <ir> <out>` 从 registry 实测通过；CI 含 `tools/pack-check.mjs` 体检。注：`0.0.0-stage` 占位版**已 deprecate**，文案已改为「占位版本（仅用于首次发布授权），请使用 latest：npm i -g evolve-compiler」（2026-12-25 用当轮凭据改毕，未写盘；`npm view evolve-compiler@0.0.0-stage deprecated` 实测为该文案）。
+1. **npm 发布**（T3.1，已完成）：`evolve-compiler` 已发布并设为 `latest`（当前 `1.4.4`：17 文件 / 42.6 KB tarball / 119.7 KB 解包，零第三方依赖；以 `node tools/pack-check.mjs` 实测为准），`npx evolve-compiler build <ir> <out>` 从 registry 实测通过；CI 含 `tools/pack-check.mjs` 体检。注：`0.0.0-stage` 占位版**已 deprecate**，文案已改为「占位版本（仅用于首次发布授权），请使用 latest：npm i -g evolve-compiler」（2026-12-25 用当轮凭据改毕，未写盘；`npm view evolve-compiler@0.0.0-stage deprecated` 实测为该文案）。
 2. **1.0 正式版定版**：已完成（tag `v1.0.0`）。三条判据（三个领域 Adapter + 真实浏览器验收 + `npx` 可安装可用）全部达成，T3.2 / T3.4 亦已补齐。
 3. **真实视频录制**（T0.2，已完成 2026-12-25）：用 CDP 驱动 Edge headless（`Edg/159.0.4402.78`）执行 `recordVideo`，WebM（`video/webm;codecs=vp8`，110,010 B）与 MP4（`video/mp4;codecs=avc1.42001f`，24,966 B）均落盘于仓库外，97 帧 / 3200 ms，容器魔数与内部 box/EBML 结构完整（fMP4 形态）。证据见 `docs/research/T0.2-视频实测.md`。随后补测 `exportVideoWithWebCodecs` + mediabunny 1.66.8 注入链路：产出 MP4 71,902 B，mediabunny 解码读取器回读确认 97 packet / 3.2 s / `avc1.42c01e`（完整可解码），并顺带修复异步 `addVideoChunk` 未 await 的丢帧隐患。**至此 P0（T0.1–T0.4）及 MP4 条件性承诺的两条浏览器路径全部完成。** 独立解码器回读已补（FFmpeg 6.0，见 `docs/research/T0.2-视频实测.md` §7：帧数与浏览器回读一致）；尚未实测：真实剪辑软件对 fMP4 的导入兼容性。
 4. **P2 表达力取舍**：颜色插值已按 ADR-0008 落地（schema v1.4，`examples/color-transition.json`）；剩余候选（图像单元 / 旋转 / 1:1 拓扑以外重写）缺的是真实需求依据而非能力，按 ROADMAP「先写 ADR 且必须有真实 Adapter 用到」推进。

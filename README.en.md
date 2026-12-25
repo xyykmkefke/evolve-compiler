@@ -6,7 +6,7 @@
 
 > A generic "process evolution animation" compiler: turn any sequence of before/after states into an interactive, zero-install, embeddable demo artifact.
 
-**Status: v1.4.3 · P0 hardening + P1 three-domain Adapters + P3 distribution + P2 color interpolation (ADR-0008) all complete (112/112 tests, real-browser 9/9, CI green on both OSes; MP4 is a conditional promise) · schema v1.4 · local-first · zero third-party runtime dependencies · [published on npm](https://www.npmjs.com/package/evolve-compiler)**
+**Status: v1.4.4 · P0 hardening + P1 three-domain Adapters + P3 distribution + P2 color interpolation (ADR-0008) all complete (112/112 tests, real-browser 9/9, CI green on both OSes; MP4 is a conditional promise) · schema v1.4 · local-first · zero third-party runtime dependencies · [published on npm](https://www.npmjs.com/package/evolve-compiler)**
 
 [![ci](https://github.com/xyykmkefke/evolve-compiler/actions/workflows/ci.yml/badge.svg)](https://github.com/xyykmkefke/evolve-compiler/actions/workflows/ci.yml)
 [![releases](https://img.shields.io/github/v/release/xyykmkefke/evolve-compiler?include_prereleases&label=release)](https://github.com/xyykmkefke/evolve-compiler/releases)
@@ -65,7 +65,7 @@ python -m unittest discover -s tests -v                       # full M0–M4 tes
 Install as a CLI (needs Node ≥ 18 and Python 3, stdlib only; `npm pack --dry-run` = 16 files, size measured by `npm run pack-check`):
 
 ```bash
-npx evolve-compiler@1.4.3 build examples/m0-minimal.json out --animated-svg  # run straight from npm
+npx evolve-compiler@1.4.4 build examples/m0-minimal.json out --animated-svg  # run straight from npm
 npm install -g evolve-compiler                         # or install globally
 evolve-compiler build examples/m0-minimal.json out --animated-svg
 evolve-compiler check examples/m0-minimal.json
@@ -104,7 +104,7 @@ Save this as `my-first.json` — a box grows from 20px to 80px and its color goe
 ```
 
 ```bash
-npx evolve-compiler@1.4.3 build my-first.json out --animated-svg
+npx evolve-compiler@1.4.4 build my-first.json out --animated-svg
 # -> out/my-first.html (single file, double-click to play) · my-first.svg (t=0 static frame) · my-first.anim.svg (SMIL animated SVG)
 ```
 
@@ -122,7 +122,7 @@ The repo ships a composite Action `.github/actions/evolve-build`: input an IR, o
   with: { python-version: "3.11" }
 - id: build
   continue-on-error: true          # warn(1)/block(2) do not stop the job so you can branch on status
-  uses: xyykmkefke/evolve-compiler/.github/actions/evolve-build@v1.4.3
+  uses: xyykmkefke/evolve-compiler/.github/actions/evolve-build@v1.4.4
   with:
     ir: examples/m0-minimal.json
     out: dist
