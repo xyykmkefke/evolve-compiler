@@ -64,3 +64,13 @@ python scripts/check-artifact.py <outdir>/orders.ir.html --tier toy
 - M2 的「真实 Adapter 端到端接入」在外部侧闭环：真实 diff 工具 → 真实 JSON → 外部 Adapter → schema v1.2 IR → 单文件 HTML / 静态 SVG / SMIL 动画 SVG，全链路门禁通过。
 - 本仓库未引入任何领域代码；`docs/adapter-contract.md` 的接入约定被实际验证可用（`gridLayout` 直接复用），仅需在文档中补两条实践提示：按需拆分单元粒度、焦点按 `(id,t)` 合并。
 - toy 档预算对 18 units / 55 keys 的真实表格场景足够，无需新增中间档。
+
+## 7. 外部语料回归（2026-12-25 20:50）
+
+这份外部 IR 已逐字节复制为回归夹具 `tests/fixtures/external/table-diff-orders.ir.json`（来源锁 sha256 `9ffafd3e…`），
+连同当时构建的 t=0 静态 SVG 作为冻结黄金样本 `table-diff-orders.svg`（sha256 `5f5c6966…`）；
+来源、外部输入指纹与「换语料要改什么」记在同目录 `PROVENANCE.md`。守护测试：`tests/test_external_corpus.py` 6 项。
+
+现状数字（运行时随 v1.4 颜色插值与 v1.4.3 DPR 长过，与 §4 的 25353 B 不同）：HTML **27961 B / gzip 8690 B**
+（toy 预算 30720 / 9216，gzip 余 526 B）；静态 SVG 1083 B、anim SVG 98202 B 与 12-24 那份**逐字节一致**。
+

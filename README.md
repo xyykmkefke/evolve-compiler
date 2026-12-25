@@ -6,7 +6,7 @@
 
 > 通用的「过程演进动画」编译器：把任意前后状态序列编译成可交互、零门槛、可嵌入的演示产物。
 
-**状态：v1.4.3 · P0 硬化 + P1 三领域 Adapter + P3 分发 + P2 颜色插值（ADR-0008）全部完成（87/87 测试、真实浏览器 9/9、CI 双 OS 全绿；MP4 为条件性承诺）· schema v1.4 · 本地优先 · 产物零第三方运行时依赖 · [npm 已发布](https://www.npmjs.com/package/evolve-compiler)**
+**状态：v1.4.3 · P0 硬化 + P1 三领域 Adapter + P3 分发 + P2 颜色插值（ADR-0008）全部完成（93/93 测试、真实浏览器 9/9、CI 双 OS 全绿；MP4 为条件性承诺）· schema v1.4 · 本地优先 · 产物零第三方运行时依赖 · [npm 已发布](https://www.npmjs.com/package/evolve-compiler)**
 
 [![ci](https://github.com/xyykmkefke/evolve-compiler/actions/workflows/ci.yml/badge.svg)](https://github.com/xyykmkefke/evolve-compiler/actions/workflows/ci.yml)
 [![releases](https://img.shields.io/github/v/release/xyykmkefke/evolve-compiler?include_prereleases&label=release)](https://github.com/xyykmkefke/evolve-compiler/releases)
@@ -56,7 +56,7 @@
 python scripts/check-ir.py examples/m0-minimal.json          # IR 校验（v1.4 兼容 v1.1/v1.2/v1.3）
 node scripts/build.js examples/m2-handover.json examples/out --animated-svg  # HTML + 静态 SVG + SMIL 动画 SVG
 python scripts/check-artifact.py examples/out/m2-handover.html
-python -m unittest discover -s tests -v                       # M0–M4 全量测试（87 项）
+python -m unittest discover -s tests -v                       # M0–M4 全量测试（93 项）
 ```
 
 安装为 CLI（需 Node ≥ 18 与 Python 3，均仅用标准库；`npm pack --dry-run` 14 文件，体积以 `npm run pack-check` 实测为准）：

@@ -1,0 +1,641 @@
+{
+  "v": 1,
+  "w": 570,
+  "h": 180,
+  "fps": 30,
+  "dur": 1600,
+  "ease": [
+    {
+      "id": "lin",
+      "type": "linear"
+    }
+  ],
+  "styles": [
+    {
+      "id": "cell",
+      "fill": "#e6e6e6",
+      "fontFamily": "monospace",
+      "fontSize": 13
+    },
+    {
+      "id": "hdr",
+      "fill": "#c9d1d9",
+      "fontFamily": "monospace",
+      "fontSize": 14
+    },
+    {
+      "id": "chg",
+      "fill": "#f0c674",
+      "fontFamily": "monospace",
+      "fontSize": 13
+    },
+    {
+      "id": "muted",
+      "fill": "#8b949e",
+      "fontFamily": "monospace",
+      "fontSize": 13
+    },
+    {
+      "id": "edge",
+      "fill": "#58a6ff",
+      "stroke": "#58a6ff",
+      "strokeWidth": 1.5
+    }
+  ],
+  "units": [
+    {
+      "id": "a_hdr",
+      "kind": "text"
+    },
+    {
+      "id": "b_hdr",
+      "kind": "text"
+    },
+    {
+      "id": "a_1001_id",
+      "kind": "text"
+    },
+    {
+      "id": "a_1001_customer",
+      "kind": "text"
+    },
+    {
+      "id": "a_1001_amount",
+      "kind": "text"
+    },
+    {
+      "id": "a_1001_status",
+      "kind": "text"
+    },
+    {
+      "id": "a_row_1002",
+      "kind": "text"
+    },
+    {
+      "id": "a_row_1003",
+      "kind": "text"
+    },
+    {
+      "id": "a_row_1004",
+      "kind": "text"
+    },
+    {
+      "id": "b_1001_id",
+      "kind": "text"
+    },
+    {
+      "id": "b_1001_customer",
+      "kind": "text"
+    },
+    {
+      "id": "b_1001_amount",
+      "kind": "text"
+    },
+    {
+      "id": "b_1001_status",
+      "kind": "text"
+    },
+    {
+      "id": "b_1001_region",
+      "kind": "text"
+    },
+    {
+      "id": "b_row_1002",
+      "kind": "text"
+    },
+    {
+      "id": "b_row_1003",
+      "kind": "text"
+    },
+    {
+      "id": "b_row_1005",
+      "kind": "text"
+    },
+    {
+      "id": "lk_1001_amount",
+      "kind": "link",
+      "from": "a_1001_amount",
+      "to": "b_1001_amount",
+      "fromAnchor": "right",
+      "toAnchor": "left",
+      "arrow": true
+    }
+  ],
+  "keys": [
+    {
+      "id": "a_hdr",
+      "t": 0,
+      "x": 40,
+      "y": 24,
+      "a": 1,
+      "s": 1,
+      "focus": true,
+      "z": 1,
+      "st": "hdr",
+      "text": "id    customer  amount  status"
+    },
+    {
+      "id": "b_hdr",
+      "t": 0,
+      "x": 300.79999999999995,
+      "y": 24,
+      "a": 0,
+      "s": 1,
+      "focus": true,
+      "z": 1,
+      "st": "hdr",
+      "text": "id    customer   amount   status   +region",
+      "e": "lin"
+    },
+    {
+      "id": "b_hdr",
+      "t": 200,
+      "x": 300.79999999999995,
+      "y": 24,
+      "a": 0,
+      "st": "hdr",
+      "e": "lin"
+    },
+    {
+      "id": "b_hdr",
+      "t": 600,
+      "x": 300.79999999999995,
+      "y": 24,
+      "a": 1,
+      "st": "hdr"
+    },
+    {
+      "id": "a_1001_id",
+      "t": 0,
+      "x": 40,
+      "y": 52,
+      "a": 1,
+      "s": 1,
+      "focus": true,
+      "z": 2,
+      "st": "cell",
+      "text": "1001"
+    },
+    {
+      "id": "a_1001_customer",
+      "t": 0,
+      "x": 75.2,
+      "y": 52,
+      "a": 1,
+      "s": 1,
+      "focus": true,
+      "z": 2,
+      "st": "cell",
+      "text": "zhang"
+    },
+    {
+      "id": "a_1001_amount",
+      "t": 0,
+      "x": 129.6,
+      "y": 52,
+      "a": 1,
+      "s": 1,
+      "focus": true,
+      "z": 2,
+      "st": "cell",
+      "text": "120"
+    },
+    {
+      "id": "a_1001_status",
+      "t": 0,
+      "x": 174.39999999999998,
+      "y": 52,
+      "a": 1,
+      "s": 1,
+      "focus": true,
+      "z": 2,
+      "st": "cell",
+      "text": "paid"
+    },
+    {
+      "id": "a_row_1002",
+      "t": 0,
+      "x": 40,
+      "y": 74,
+      "a": 1,
+      "s": 1,
+      "focus": true,
+      "z": 2,
+      "st": "cell",
+      "text": "1002  li        80      pending",
+      "e": "lin"
+    },
+    {
+      "id": "a_row_1003",
+      "t": 0,
+      "x": 40,
+      "y": 96,
+      "a": 1,
+      "s": 1,
+      "focus": true,
+      "z": 2,
+      "st": "cell",
+      "text": "1003  wang      200     paid",
+      "e": "lin"
+    },
+    {
+      "id": "a_row_1004",
+      "t": 0,
+      "x": 40,
+      "y": 118,
+      "a": 1,
+      "s": 1,
+      "focus": true,
+      "z": 2,
+      "st": "cell",
+      "text": "1004  zhao      50      refunded",
+      "e": "lin"
+    },
+    {
+      "id": "a_row_1004",
+      "t": 600,
+      "a": 1,
+      "st": "cell",
+      "e": "lin"
+    },
+    {
+      "id": "a_row_1004",
+      "t": 1000,
+      "a": 0,
+      "st": "muted",
+      "focus": false
+    },
+    {
+      "id": "b_1001_id",
+      "t": 0,
+      "x": 300.79999999999995,
+      "y": 52,
+      "a": 0,
+      "s": 1,
+      "focus": true,
+      "z": 2,
+      "st": "cell",
+      "text": "1001",
+      "e": "lin"
+    },
+    {
+      "id": "b_1001_id",
+      "t": 200,
+      "x": 300.79999999999995,
+      "y": 52,
+      "a": 0,
+      "st": "cell",
+      "text": "1001",
+      "e": "lin"
+    },
+    {
+      "id": "b_1001_id",
+      "t": 600,
+      "x": 300.79999999999995,
+      "y": 52,
+      "a": 1,
+      "st": "cell",
+      "text": "1001"
+    },
+    {
+      "id": "b_1001_customer",
+      "t": 0,
+      "x": 335.99999999999994,
+      "y": 52,
+      "a": 0,
+      "s": 1,
+      "focus": true,
+      "z": 2,
+      "st": "cell",
+      "text": "zhang",
+      "e": "lin"
+    },
+    {
+      "id": "b_1001_customer",
+      "t": 200,
+      "x": 335.99999999999994,
+      "y": 52,
+      "a": 0,
+      "st": "cell",
+      "text": "zhang",
+      "e": "lin"
+    },
+    {
+      "id": "b_1001_customer",
+      "t": 600,
+      "x": 335.99999999999994,
+      "y": 52,
+      "a": 1,
+      "st": "cell",
+      "text": "zhang"
+    },
+    {
+      "id": "b_1001_amount",
+      "t": 0,
+      "x": 390.4,
+      "y": 52,
+      "a": 0,
+      "s": 1,
+      "focus": true,
+      "z": 2,
+      "st": "cell",
+      "text": "120",
+      "e": "lin"
+    },
+    {
+      "id": "b_1001_amount",
+      "t": 200,
+      "x": 390.4,
+      "y": 52,
+      "a": 0,
+      "st": "cell",
+      "text": "120",
+      "e": "lin"
+    },
+    {
+      "id": "b_1001_amount",
+      "t": 600,
+      "x": 390.4,
+      "y": 52,
+      "a": 1,
+      "st": "cell",
+      "text": "120"
+    },
+    {
+      "id": "b_1001_amount",
+      "t": 1000,
+      "x": 390.4,
+      "y": 52,
+      "a": 1,
+      "st": "chg",
+      "text": "120",
+      "hold": true,
+      "focus": true
+    },
+    {
+      "id": "b_1001_amount",
+      "t": 1400,
+      "x": 390.4,
+      "y": 52,
+      "a": 1,
+      "st": "chg",
+      "text": "150"
+    },
+    {
+      "id": "b_1001_status",
+      "t": 0,
+      "x": 435.19999999999993,
+      "y": 52,
+      "a": 0,
+      "s": 1,
+      "focus": true,
+      "z": 2,
+      "st": "cell",
+      "text": "paid",
+      "e": "lin"
+    },
+    {
+      "id": "b_1001_status",
+      "t": 200,
+      "x": 435.19999999999993,
+      "y": 52,
+      "a": 0,
+      "st": "cell",
+      "text": "paid",
+      "e": "lin"
+    },
+    {
+      "id": "b_1001_status",
+      "t": 600,
+      "x": 435.19999999999993,
+      "y": 52,
+      "a": 1,
+      "st": "cell",
+      "text": "paid"
+    },
+    {
+      "id": "b_1001_region",
+      "t": 0,
+      "x": 484.79999999999995,
+      "y": 52,
+      "a": 0,
+      "s": 1,
+      "focus": true,
+      "z": 2,
+      "st": "cell",
+      "text": "east",
+      "e": "lin"
+    },
+    {
+      "id": "b_1001_region",
+      "t": 200,
+      "x": 484.79999999999995,
+      "y": 52,
+      "a": 0,
+      "st": "cell",
+      "text": "east",
+      "e": "lin"
+    },
+    {
+      "id": "b_1001_region",
+      "t": 600,
+      "x": 484.79999999999995,
+      "y": 52,
+      "a": 1,
+      "st": "cell",
+      "text": "east"
+    },
+    {
+      "id": "b_row_1002",
+      "t": 0,
+      "x": 300.79999999999995,
+      "y": 74,
+      "a": 0,
+      "s": 1,
+      "focus": true,
+      "z": 2,
+      "st": "cell",
+      "text": "1002  li        80      pending  east",
+      "e": "lin"
+    },
+    {
+      "id": "b_row_1002",
+      "t": 200,
+      "x": 300.79999999999995,
+      "y": 74,
+      "a": 0,
+      "st": "cell",
+      "text": "1002  li        80      pending  east",
+      "e": "lin"
+    },
+    {
+      "id": "b_row_1002",
+      "t": 600,
+      "x": 300.79999999999995,
+      "y": 74,
+      "a": 1,
+      "st": "cell",
+      "text": "1002  li        80      pending  east"
+    },
+    {
+      "id": "b_row_1003",
+      "t": 0,
+      "x": 300.79999999999995,
+      "y": 96,
+      "a": 0,
+      "s": 1,
+      "focus": true,
+      "z": 2,
+      "st": "cell",
+      "text": "1003  wang      200     paid     east",
+      "e": "lin"
+    },
+    {
+      "id": "b_row_1003",
+      "t": 200,
+      "x": 300.79999999999995,
+      "y": 96,
+      "a": 0,
+      "st": "cell",
+      "text": "1003  wang      200     paid     east",
+      "e": "lin"
+    },
+    {
+      "id": "b_row_1003",
+      "t": 600,
+      "x": 300.79999999999995,
+      "y": 96,
+      "a": 1,
+      "st": "cell",
+      "text": "1003  wang      200     paid     east"
+    },
+    {
+      "id": "b_row_1005",
+      "t": 0,
+      "x": 300.79999999999995,
+      "y": 118,
+      "a": 0,
+      "s": 1,
+      "focus": true,
+      "z": 2,
+      "st": "cell",
+      "text": "1005  sun       90      paid     north",
+      "e": "lin"
+    },
+    {
+      "id": "b_row_1005",
+      "t": 600,
+      "x": 300.79999999999995,
+      "y": 118,
+      "a": 0,
+      "st": "cell",
+      "text": "1005  sun       90      paid     north",
+      "e": "lin"
+    },
+    {
+      "id": "b_row_1005",
+      "t": 1000,
+      "x": 300.79999999999995,
+      "y": 118,
+      "a": 1,
+      "st": "chg",
+      "text": "1005  sun       90      paid     north",
+      "focus": false
+    },
+    {
+      "id": "b_row_1005",
+      "t": 1600,
+      "x": 300.79999999999995,
+      "y": 118,
+      "a": 1,
+      "st": "cell",
+      "text": "1005  sun       90      paid     north"
+    },
+    {
+      "id": "lk_1001_amount",
+      "t": 0,
+      "a": 0,
+      "focus": true,
+      "z": 3,
+      "st": "edge",
+      "e": "lin"
+    },
+    {
+      "id": "lk_1001_amount",
+      "t": 1000,
+      "a": 0,
+      "focus": true,
+      "z": 3,
+      "st": "edge",
+      "e": "lin"
+    },
+    {
+      "id": "lk_1001_amount",
+      "t": 1400,
+      "a": 1,
+      "focus": true,
+      "z": 3,
+      "st": "edge"
+    },
+    {
+      "id": "a_1001_id",
+      "t": 1000,
+      "focus": true
+    },
+    {
+      "id": "a_1001_customer",
+      "t": 1000,
+      "focus": true
+    },
+    {
+      "id": "a_1001_amount",
+      "t": 1000,
+      "focus": true
+    },
+    {
+      "id": "a_1001_status",
+      "t": 1000,
+      "focus": true
+    },
+    {
+      "id": "a_row_1002",
+      "t": 1000,
+      "focus": false
+    },
+    {
+      "id": "a_row_1003",
+      "t": 1000,
+      "focus": false
+    },
+    {
+      "id": "b_1001_id",
+      "t": 1000,
+      "focus": true
+    },
+    {
+      "id": "b_1001_customer",
+      "t": 1000,
+      "focus": true
+    },
+    {
+      "id": "b_1001_status",
+      "t": 1000,
+      "focus": true
+    },
+    {
+      "id": "b_1001_region",
+      "t": 1000,
+      "focus": true
+    },
+    {
+      "id": "b_row_1002",
+      "t": 1000,
+      "focus": false
+    },
+    {
+      "id": "b_row_1003",
+      "t": 1000,
+      "focus": false
+    }
+  ]
+}
