@@ -88,6 +88,25 @@ const keys = kit.handover({
 - 调用方须确保 `t` 与 `t + dur` 不与该 `id` 的其他关键帧时间戳重复（`check-ir.py` 禁止同 id 重复时间戳），且属于 `[0, dur_total]`。
 - 完整可校验样例见 `examples/m2-handover.json`（1:N 交接 + `parent` 层级 + `link` 箭头 + `focus=false` 压暗）。
 
+### 4.4 `stepPlan({steps, hold, transition, start})`
+
+把「一步 = 过渡 transition + 停留 hold」的步序列累加成**绝对时间表**（毫秒），方便 Adapter 把「步」对齐到关键帧时点（步模型心智，见 `docs/research/同行学习.md`）：
+
+```js
+const plan = kit.stepPlan({
+  steps: [{ hold: 1200 }, { transition: 400, hold: 900 }, { transition: 400, hold: 1200 }],
+});
+// { dur: 4100,
+//   steps: [ {index:0, enter:0,    settle:0,    end:1200},
+//            {index:1, enter:1200, settle:1600, end:2500},
+//            {index:2, enter:2500, settle:2900, end:4100} ] }
+```
+
+- `enter` = 进入该步（过渡开始）；`settle` = 过渡结束、该步状态完全就位；`end` = 停留结束（= 下一步的 `enter`）；`dur` = 最后一步的 `end`。
+- 缺省：`hold` 1000 ms、`transition` 400 ms、`start` 0；**`steps[0]` 的 `transition` 缺省为 0**（前面没有可过渡的状态）。
+- 纯函数、可重复；非法输入（空数组、非对象项、负值、`NaN`）抛出带 `stepPlan` 前缀的 `TypeError`/`RangeError`。
+- 只产出时间表、不产出 Key——Key 仍由 Adapter 按自己的语义写到这些时点上（如 `settle` 时刻写新状态）。
+
 ## 5. IR 产出与校验命令
 
 Adapter 产出的 JSON 必须通过下列门禁（Windows Git Bash，Python / Node）：

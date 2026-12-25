@@ -6,7 +6,7 @@
 
 > 通用的「过程演进动画」编译器：把任意前后状态序列编译成可交互、零门槛、可嵌入的演示产物。
 
-**状态：v1.4.2 · P0 硬化 + P1 三领域 Adapter + P3 分发 + P2 颜色插值（ADR-0008）全部完成（86/86 测试、真实浏览器 9/9、CI 双 OS 全绿；MP4 为条件性承诺）· schema v1.4 · 本地优先 · 产物零第三方运行时依赖 · [npm 已发布](https://www.npmjs.com/package/evolve-compiler)**
+**状态：v1.4.2 · P0 硬化 + P1 三领域 Adapter + P3 分发 + P2 颜色插值（ADR-0008）全部完成（87/87 测试、真实浏览器 9/9、CI 双 OS 全绿；MP4 为条件性承诺）· schema v1.4 · 本地优先 · 产物零第三方运行时依赖 · [npm 已发布](https://www.npmjs.com/package/evolve-compiler)**
 
 [![ci](https://github.com/xyykmkefke/evolve-compiler/actions/workflows/ci.yml/badge.svg)](https://github.com/xyykmkefke/evolve-compiler/actions/workflows/ci.yml)
 [![releases](https://img.shields.io/github/v/release/xyykmkefke/evolve-compiler?include_prereleases&label=release)](https://github.com/xyykmkefke/evolve-compiler/releases)
@@ -56,7 +56,7 @@
 python scripts/check-ir.py examples/m0-minimal.json          # IR 校验（v1.4 兼容 v1.1/v1.2/v1.3）
 node scripts/build.js examples/m2-handover.json examples/out --animated-svg  # HTML + 静态 SVG + SMIL 动画 SVG
 python scripts/check-artifact.py examples/out/m2-handover.html
-python -m unittest discover -s tests -v                       # M0–M4 全量测试（86 项）
+python -m unittest discover -s tests -v                       # M0–M4 全量测试（87 项）
 ```
 
 安装为 CLI（需 Node ≥ 18 与 Python 3，均仅用标准库；`npm pack --dry-run` 14 文件，体积以 `npm run pack-check` 实测为准）：
@@ -160,7 +160,7 @@ Adapter 接入契约见 `docs/adapter-contract.md`；GIF / 视频条件性裁决
 
 四路独立调研（开源项目 / 论文 / 技术可行性 / 生态位）见 `docs/research/技术基线.md`；四路**对抗性复核**挖出的 5 个致命前提错误、6 处事实误引与生态位结论订正，见 `docs/research/无盲区尽调.md`（本仓库 v1.1 已据此修订）。
 
-同行机制层学习（diffreel / gitlogue / popkorn / shiki-magic-move 等 11 个项目的当日核验）见 `docs/research/同行学习.md`：学到 5 条、明确不学的 3 条；3 条候选里 DPR-aware canvas 已落实（HiDPI 后备缓冲，见 `scripts/verify-dpr.mjs`），另 2 条仍按 ADR-0008 条件触发。
+同行机制层学习（diffreel / gitlogue / popkorn / shiki-magic-move 等 11 个项目的当日核验）见 `docs/research/同行学习.md`：学到 5 条、明确不学的 3 条；3 条候选里 DPR-aware canvas（`scripts/verify-dpr.mjs`）与 Adapter 侧 `stepPlan` 糖已落实，另 1 条（外部语料兼容回归）仍按 ADR-0008 条件触发。
 
 ## License
 

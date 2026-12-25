@@ -211,9 +211,57 @@
     return out;
   }
 
+  // 步序列记账（同行 diffreel 的 steps 心智）：把「每步 过渡 + 停留」的毫秒数累加成绝对时间表。
+  // 纯函数；返回 { dur, steps: [{ index, enter, settle, end }] }
+  //   enter  = 进入该步（过渡开始）；settle = 过渡结束、该步状态完全就位；end = 停留结束（= 下一步 enter）
+  //   steps[0] 的 transition 缺省为 0（前面没有可过渡的状态）；其余缺省取顶层 transition。
+  function stepPlan(opt) {
+    if (!opt || typeof opt !== 'object' || Array.isArray(opt)) {
+      throw new TypeError('stepPlan: 必须提供配置对象');
+    }
+    var steps = opt.steps;
+    if (!Array.isArray(steps) || steps.length === 0) {
+      throw new TypeError('stepPlan: steps 必须是非空数组');
+    }
+    var defaultHold = opt.hold === undefined ? 1000 : opt.hold;
+    var defaultTransition = opt.transition === undefined ? 400 : opt.transition;
+    var start = opt.start === undefined ? 0 : opt.start;
+    if (!isFiniteNum(defaultHold) || defaultHold < 0) {
+      throw new RangeError('stepPlan: hold 必须是非负有限数值（ms）');
+    }
+    if (!isFiniteNum(defaultTransition) || defaultTransition < 0) {
+      throw new RangeError('stepPlan: transition 必须是非负有限数值（ms）');
+    }
+    if (!isFiniteNum(start) || start < 0) {
+      throw new RangeError('stepPlan: start 必须是非负有限数值（ms）');
+    }
+
+    var out = [];
+    var t = start;
+    for (var i = 0; i < steps.length; i++) {
+      var st = steps[i];
+      if (!st || typeof st !== 'object' || Array.isArray(st)) {
+        throw new TypeError('stepPlan: steps[' + i + '] 必须是对象');
+      }
+      var tr = st.transition === undefined ? (i === 0 ? 0 : defaultTransition) : st.transition;
+      var ho = st.hold === undefined ? defaultHold : st.hold;
+      if (!isFiniteNum(tr) || tr < 0) {
+        throw new RangeError('stepPlan: steps[' + i + '].transition 必须是非负有限数值（ms）');
+      }
+      if (!isFiniteNum(ho) || ho < 0) {
+        throw new RangeError('stepPlan: steps[' + i + '].hold 必须是非负有限数值（ms）');
+      }
+      var enter = t, settle = t + tr, end = settle + ho;
+      out.push({ index: i, enter: enter, settle: settle, end: end });
+      t = end;
+    }
+    return { dur: t, steps: out };
+  }
+
   return {
     stableKeys: stableKeys,
     gridLayout: gridLayout,
-    handover: handover
+    handover: handover,
+    stepPlan: stepPlan
   };
 });

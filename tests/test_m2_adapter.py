@@ -135,6 +135,41 @@ class M2AdapterTests(unittest.TestCase):
         self.assertTrue(res["formulaOk"] and res["idxErr"])
         self.assertEqual(res["bad"], [True] * 3)
 
+    def test_step_plan_timeline(self):
+        """stepPlan：把「每步 transition + hold」累加成绝对时间表（enter / settle / end），
+        首步 transition 缺省 0，其余缺省取顶层 transition；纯函数、可重复；非法输入带前缀抛错。"""
+        res = node_result(r"""
+          const a = kit.stepPlan({ steps: [{ hold: 1200 }, { transition: 400, hold: 900 }, { transition: 400, hold: 1200 }] });
+          const b = kit.stepPlan({ steps: [{}, {}] });
+          const c = kit.stepPlan({ steps: [{ hold: 100 }], start: 250 });
+          const d = kit.stepPlan({ steps: [{ transition: 0, hold: 0 }, { transition: 100, hold: 0 }] });
+          const again = kit.stepPlan({ steps: [{ hold: 1200 }, { transition: 400, hold: 900 }, { transition: 400, hold: 1200 }] });
+          const errs = [];
+          [[], {}, { steps: [] }, { steps: [null] }, { steps: [{ hold: -1 }] },
+           { steps: [{ transition: -1 }] }, { steps: [{}], hold: NaN }, { steps: [{}], start: -5 }]
+            .forEach(function (o) {
+              try { kit.stepPlan(o); errs.push('NOERR'); }
+              catch (e) { errs.push((e && e.message ? e.message : '').indexOf('stepPlan') === 0 ? 'OK' : 'NOPREFIX'); }
+            });
+          return { a: a, b: b, c: c, d: d, det: JSON.stringify(a) === JSON.stringify(again), errs: errs };
+        """)
+        self.assertEqual(res["a"], {"dur": 4100, "steps": [
+            {"index": 0, "enter": 0, "settle": 0, "end": 1200},
+            {"index": 1, "enter": 1200, "settle": 1600, "end": 2500},
+            {"index": 2, "enter": 2500, "settle": 2900, "end": 4100},
+        ]})
+        self.assertEqual(res["b"], {"dur": 2400, "steps": [
+            {"index": 0, "enter": 0, "settle": 0, "end": 1000},
+            {"index": 1, "enter": 1000, "settle": 1400, "end": 2400},
+        ]})
+        self.assertEqual(res["c"], {"dur": 350, "steps": [
+            {"index": 0, "enter": 250, "settle": 250, "end": 350}]})
+        self.assertEqual(res["d"], {"dur": 100, "steps": [
+            {"index": 0, "enter": 0, "settle": 0, "end": 0},
+            {"index": 1, "enter": 0, "settle": 100, "end": 100}]})
+        self.assertEqual(res["det"], True)
+        self.assertEqual(res["errs"], ["OK"] * 8)
+
     # ---- A3：身份交接 Key 契约与 schema v1.2 ----
     def test_handover_key_contract_and_schema(self):
         """handover 产出纯 Key[]，父淡出/子淡入位移字段完整，且通过 check-ir.py。"""
@@ -282,9 +317,9 @@ class M2AdapterTests(unittest.TestCase):
         out = node_eval(r"""
           const kit = require(__KIT__);
           const ok = globalThis.EvolveKit === kit &&
-            ['stableKeys', 'gridLayout', 'handover'].every(function (k) {
+            ['stableKeys', 'gridLayout', 'handover', 'stepPlan'].every(function (k) {
               return typeof kit[k] === 'function';
-            }) && Object.keys(kit).length === 3;
+            }) && Object.keys(kit).length === 4;
           console.log(ok ? 'PASS' : 'FAIL');
         """.replace("__KIT__", json.dumps(str(KIT))))
         self.assertEqual(out, "PASS")
