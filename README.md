@@ -150,7 +150,7 @@ npx evolve-compiler@1.4.3 build my-first.json out --animated-svg
 
 全部样例的索引页见 [examples/out/index.html](examples/out/index.html)（`node scripts/build-index.mjs` 从 `examples/` 自动生成，含首帧缩略图与交互版/动画版链接；体积与求帧测量见 [docs/analyze.md](docs/analyze.md)）。
 
-Adapter 接入契约见 `docs/adapter-contract.md`；GIF / 视频条件性裁决见 `docs/decisions/0005-gif-backend.md`、`0006-video-export.md`；浏览器侧视频导出演示见 `examples/m4-export-demo.html`；**要把视频交给剪辑软件（剪映 / DaVinci / Premiere），请走 WebCodecs + mediabunny 那条路径**——它产的是标准非分片 MP4（`moov` 在前），而 `recordVideo` 那条是 fMP4（含 `moof`）；不确定时用 `node scripts/verify-decode-ffmpeg.mjs --file <mp4> --import-ready` 查一下，细节与兜底（FFmpeg `-c copy -movflags +faststart` 零重编码重封装）见 `docs/research/T0.2-视频实测.md` §8；M0–M4 实测结论见 `docs/research/M0-结论.md` ~ `M4-结论.md`，验证规格见 `docs/M0-验证.md` ~ `M4-验证.md`。
+Adapter 接入契约见 `docs/adapter-contract.md`；GIF / 视频条件性裁决见 `docs/decisions/0005-gif-backend.md`、`0006-video-export.md`；浏览器侧视频导出演示见 `examples/m4-export-demo.html`；**要把视频交给剪辑软件（剪映 / DaVinci / Premiere），请走 WebCodecs + mediabunny 那条路径**（本仓库已用 必剪 3.3.9 实测通过：导入 → 预览 → 上轨 → 导出，见 T0.2 §8.1）——它产的是标准非分片 MP4（`moov` 在前），而 `recordVideo` 那条是 fMP4（含 `moof`）；不确定时用 `node scripts/verify-decode-ffmpeg.mjs --file <mp4> --import-ready` 查一下，细节与兜底（FFmpeg `-c copy -movflags +faststart` 零重编码重封装）见 `docs/research/T0.2-视频实测.md` §8；M0–M4 实测结论见 `docs/research/M0-结论.md` ~ `M4-结论.md`，验证规格见 `docs/M0-验证.md` ~ `M4-验证.md`。
 
 ## 开发流程
 
