@@ -1,6 +1,6 @@
 # ROADMAP · 长程方案
 
-> 更新：2026-12-25 · 基线：`v1.4.1`（schema v1.4，82/82 测试，npm 已发布，CI 全绿）
+> 更新：2026-12-25 · 基线：`v1.4.2`（schema v1.4，82/82 测试，npm 已发布，CI 全绿）
 > 原则：**先证伪再扩容**。每个阶段能用一句可证伪的话判定成败；做不动就停，不硬撑。
 
 ## 0. 现在的真实位置
@@ -14,7 +14,7 @@
 | 风险 | 现状 | 为什么危险 |
 | --- | --- | --- |
 | **视频跨播放器兼容性** | MediaRecorder 与 mediabunny 注入两条路径均已真实编码并通过容器回读（T0.2），但 fMP4 跨播放器解码未逐一验证 | "MP4 条件性承诺"需保留条件性措辞，不夸大为所有播放器可播 |
-| **生态与分发深度** | npm `evolve-compiler@1.4.1` 已发布（latest），composite Action 已落地并由 CI `action-smoke` 实跑，但无第三方真实使用 | 分发渠道已打通，生态仍待增长（P4 止损判据：6 个月无第三方使用则降级为个人工具箱） |
+| **生态与分发深度** | npm `evolve-compiler@1.4.2` 已发布（latest），composite Action 已落地并由 CI `action-smoke` 实跑，但无第三方真实使用 | 分发渠道已打通，生态仍待增长（P4 止损判据：6 个月无第三方使用则降级为个人工具箱） |
 | **表达力按需未定** | 颜色插值已按 ADR-0008 落地（schema v1.4）；图像单元 / 1:N 重写 / 旋转仍无真实需求依据，按 ADR-0008 条件触发清单等待 | 不该为能力而能力，须先有真实 Adapter 用到再写 ADR |
 
 ## 1. P0 · 硬化：把"stub 里成立"变成"真跑过"（**T0.1–T0.4 全部完成 2026-12-25**）
@@ -72,7 +72,7 @@
 
 | # | 任务 | 判据 | 状态 |
 | --- | --- | --- | --- |
-| T3.1 | npm 包（`bin` + `files` 白名单 + `pack-check` 体检，语料不入包） | `npm pack --dry-run` ≤ 30 文件 / ≤ 2 MB；`npx evolve-compiler build <ir> <out>` 可用 | ✅ `evolve-compiler@1.4.1` 已发布为 latest，14 文件 / 34.6 KB tarball / 95.9 KB 解包（以 `tools/pack-check.mjs` 实测为准），`npx` 实测通过 |
+| T3.1 | npm 包（`bin` + `files` 白名单 + `pack-check` 体检，语料不入包） | `npm pack --dry-run` ≤ 30 文件 / ≤ 2 MB；`npx evolve-compiler build <ir> <out>` 可用 | ✅ `evolve-compiler@1.4.2` 已发布为 latest，14 文件 / 34.6 KB tarball / 95.8 KB 解包（以 `tools/pack-check.mjs` 实测为准），`npx` 实测通过 |
 | T3.2 | GitHub Action（composite，输入 IR、输出产物，退出码按 pass/warn/block） | 在真实 workflow 里跑通一次并留 run 链接 | ✅ `.github/actions/evolve-build`，CI `action-smoke` 三态全过，run https://github.com/xyykmkefke/evolve-compiler/actions/runs/51727929966 |
 | T3.3 | 示例索引页（一个 HTML 列出全部 demo，直接点开播放） | 页面本身由本项目编译产出（自己吃自己的狗粮） | ✅ `examples/out/index.html` |
 | T3.4 | 传播资产：README 顶部一段自动播放动画 | 用真实产物生成，不用外部截图 | ✅ README 顶部循环 SMIL banner，由真实产物 `examples/out/va-attribution.anim.svg` 重排生成；CDP 真实时间截图实测推进 |
@@ -101,4 +101,4 @@ P4 贯穿始终（判据文化 + 止损）
 
 ## 7. 一页速查：现在该做什么
 
-> `v1.0.0` 已发布：三条 1.0 判据、P3 全部四项、P0 全部四项（含 T0.2 真实视频编码与 mediabunny WebCodecs 注入链路）均已达成；`v1.4.0` 追加 P2 颜色插值（ADR-0008）；`v1.4.1` 为文档/守卫修正版（代码行为不变）。剩余可选项：P2 其余候选（需真实需求触发，见 ADR-0008 条件触发清单）、跨播放器对 fMP4 的解码兼容性实测。
+> `v1.0.0` 已发布：三条 1.0 判据、P3 全部四项、P0 全部四项（含 T0.2 真实视频编码与 mediabunny WebCodecs 注入链路）均已达成；`v1.4.0` 追加 P2 颜色插值（ADR-0008）；`v1.4.1`/`v1.4.2` 为文档/守卫修正版（代码行为不变）。剩余可选项：P2 其余候选（需真实需求触发，见 ADR-0008 条件触发清单）、跨播放器对 fMP4 的解码兼容性实测。
