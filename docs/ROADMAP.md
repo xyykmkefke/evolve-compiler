@@ -71,9 +71,9 @@
 | # | 任务 | 判据 | 状态 |
 | --- | --- | --- | --- |
 | T3.1 | npm 包（`bin` + `files` 白名单 + `pack-check` 体检，语料不入包） | `npm pack --dry-run` ≤ 30 文件 / ≤ 2 MB；`npx evolve-compiler build <ir> <out>` 可用 | ✅ `evolve-compiler@0.7.0` 已发布为 latest，14 文件 / 31.7 KB tarball / 88.3 KB 解包，`npx` 实测通过 |
-| T3.2 | GitHub Action（composite，输入 IR、输出产物，退出码按 pass/warn/block） | 在真实 workflow 里跑通一次并留 run 链接 | ⏳ 未做 |
+| T3.2 | GitHub Action（composite，输入 IR、输出产物，退出码按 pass/warn/block） | 在真实 workflow 里跑通一次并留 run 链接 | ✅ `.github/actions/evolve-build`，CI `action-smoke` 三态全过，run https://github.com/xyykmkefke/evolve-compiler/actions/runs/51727929966 |
 | T3.3 | 示例索引页（一个 HTML 列出全部 demo，直接点开播放） | 页面本身由本项目编译产出（自己吃自己的狗粮） | ✅ `examples/out/index.html` |
-| T3.4 | 传播资产：README 顶部一段自动播放动画 | 用真实产物生成，不用外部截图 | ⏳ 未做 |
+| T3.4 | 传播资产：README 顶部一段自动播放动画 | 用真实产物生成，不用外部截图 | ✅ README 顶部循环 SMIL banner，由真实产物 `examples/out/va-attribution.anim.svg` 重排生成；CDP 真实时间截图实测推进 |
 
 **判据**：一个没读过代码的人，从 README 到跑出自己的一份动画 ≤ 5 分钟（用文档里的命令计时实测）。
 

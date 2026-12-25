@@ -1,5 +1,9 @@
 # evolve-compiler
 
+<p align="center">
+  <img src="docs/assets/readme-banner.svg" alt="evolve-compiler 自动播放演进动画（由真实产物 va-attribution.anim.svg 生成）" width="640">
+</p>
+
 > 通用的「过程演进动画」编译器：把任意前后状态序列编译成可交互、零门槛、可嵌入的演示产物。
 
 **状态：v0.7.0 · P0 硬化 + P1 三领域 Adapter + P3 分发完成（64/64 测试、真实浏览器 9/9、CI 双 OS 全绿；MP4 为条件性承诺）· schema v1.3 · 本地优先 · 产物零第三方运行时依赖 · [npm 已发布](https://www.npmjs.com/package/evolve-compiler)**
