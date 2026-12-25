@@ -61,7 +61,7 @@ node scripts/analyze.mjs --synthetic 2000:200 --synthetic 10000:500   # 加上�
 node scripts/analyze.mjs --synthetic 10000:500 --emit .tmp-ir        # 合成 IR 落盘（可 python scripts/check-ir.py 校验）
 node scripts/analyze.mjs --json                                       # JSON 输出（回归对比）
 
-# 浏览器端绘制耗时（Edge/Chrome headless，CDP；--html 只用来提供 EvolveCore / EvolvePaint 全局）
+# 浏览器端绘制耗时（Edge/Chrome headless，CDP；--html 只用来提供 EvolveCore / EvolvePaint 全局；需 Node >= 22，用内置 WebSocket）
 node scripts/bench-paint.mjs --html examples/out/va-attribution.html --ir examples/va-attribution.json --ir examples/m0-stress.json --frames 60
 
 # 体积

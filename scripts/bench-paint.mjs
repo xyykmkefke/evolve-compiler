@@ -24,6 +24,12 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
+// CDP 走 Node 内置 WebSocket（Node >= 22）；低版本明确退出，不假装通过
+if (typeof WebSocket !== 'function') {
+  console.error('bench-paint 需要 Node >= 22（内置 WebSocket），当前 ' + process.version);
+  process.exit(2);
+}
+
 function opt(name, dflt) {
   const i = process.argv.indexOf(name);
   return i < 0 ? dflt : process.argv[i + 1];

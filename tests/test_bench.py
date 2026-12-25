@@ -31,6 +31,12 @@ def run(cmd, timeout=180):
                           errors="replace", timeout=timeout)
 
 
+def node_has_global_websocket():
+    """bench-paint.mjs 用 Node 内置 WebSocket 走 CDP，需要 Node >= 22。"""
+    r = run(["node", "-e", "process.stdout.write(typeof WebSocket)"])
+    return r.stdout.strip() == "function"
+
+
 class BenchScripts(unittest.TestCase):
     def test_analyze_synthetic_frame_case(self):
         r = run(["node", str(ANALYZE), "--json", "--synthetic", "40:4"])
@@ -48,6 +54,8 @@ class BenchScripts(unittest.TestCase):
     def test_bench_paint_reports_rows(self):
         if not any(Path(b).exists() for b in BROWSERS):
             self.skipTest("本机没有 Edge/Chrome，跳过浏览器基准")
+        if not node_has_global_websocket():
+            self.skipTest("Node < 22 没有内置 WebSocket，bench-paint 需要 Node >= 22")
         html = ROOT / "examples" / "out" / "m0-minimal.html"
         if not html.exists():
             self.skipTest("缺少 examples/out/m0-minimal.html（先跑 build）")
