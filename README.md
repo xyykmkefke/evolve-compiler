@@ -64,6 +64,40 @@ evolve-compiler check examples/m0-minimal.json
 npm run pack-check                                     # 包体检：白名单 / 体积 / 零依赖
 ```
 
+### 作为 GitHub Action 使用（T3.2）
+
+仓库内置 composite Action `.github/actions/build`，输入 IR、输出产物，退出码按 **pass(0) / warn(1) / block(2)** 三态：
+
+```yaml
+- uses: actions/checkout@v4
+- uses: actions/setup-node@v4
+  with: { node-version: "20" }
+- uses: actions/setup-python@v5
+  with: { python-version: "3.11" }
+- id: build
+  continue-on-error: true          # warn(1)/block(2) 不立即终止，便于读取 status 分支处理
+  uses: xyykmkefke/evolve-compiler/.github/actions/build@v1.0.0
+  with:
+    ir: examples/m0-minimal.json
+    out: dist
+    tier: toy                       # 或 stress
+    animated-svg: "true"
+- name: 按状态分支
+  shell: bash
+  run: |
+    case "${{ steps.build.outputs.status }}" in
+      pass)  echo "通过：${{ steps.build.outputs.html }}" ;;
+      warn)  echo "::warning::产物已生成但超体积预算：${{ steps.build.outputs.html }}" ;;
+      block) echo "::error::IR 非法，未写入任何产物"; exit 2 ;;
+    esac
+```
+
+- **pass(0)**：IR 合法、产物生成且通过体积与隔离门禁
+- **warn(1)**：IR 合法、产物已生成，但未过体积预算（可用但超标）
+- **block(2)**：IR 非法或构建失败，拒绝写入任何产物
+
+输出：`status`、`exit-code`、`html`、`static-svg`、`animated-svg`。本仓库 `ci.yml` 的 `action-smoke` job 会在每次提交真实验证这三态。
+
 ### Demo：把「归因过程」编译成动画
 
 `examples/out/va-attribution.html` 把一份真实的视觉差异归因报告（visual-assert v1.0.0-rc.1，9 个区域 / 三类归因 / 判定 pass）编译成 3.2 秒的演进动画：差异先以灰色出现，再按 aa → font → drift 逐类落定，焦点随之迁移，最后给出结论。映射规则与数据来源见 [docs/demo-visual-assert-归因动画.md](docs/demo-visual-assert-归因动画.md)。

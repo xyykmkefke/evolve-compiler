@@ -142,6 +142,72 @@ jobs:
           path: examples/out/
           if-no-files-found: warn
 
+  # composite Action 自检：在真实 workflow 里验证 pass(0) / warn(1) / block(2) 三态
+  action-smoke:
+    name: composite Action 三态自检
+    runs-on: ubuntu-latest
+    env:
+      PYTHONIOENCODING: utf-8
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: pass（合法 IR + toy 档）
+        id: pass
+        continue-on-error: true
+        uses: ./.github/actions/build
+        with:
+          ir: examples/m0-minimal.json
+          out: ${{ runner.temp }}/evolve-pass
+          tier: toy
+          animated-svg: "true"
+
+      - name: 断言 pass=0
+        shell: bash
+        run: |
+          test "${{ steps.pass.outputs.status }}" = "pass"
+          test "${{ steps.pass.outputs.exit-code }}" = "0"
+          test -f "${{ steps.pass.outputs.html }}"
+          test -f "${{ steps.pass.outputs.animated-svg }}"
+
+      - name: warn（合法 IR 但体积超 toy 档）
+        id: warn
+        continue-on-error: true
+        uses: ./.github/actions/build
+        with:
+          ir: examples/m0-stress.json
+          out: ${{ runner.temp }}/evolve-warn
+          tier: toy
+          animated-svg: "false"
+
+      - name: 断言 warn=1
+        shell: bash
+        run: |
+          test "${{ steps.warn.outputs.status }}" = "warn"
+          test "${{ steps.warn.outputs.exit-code }}" = "1"
+
+      - name: block（非法 IR，拒绝写入）
+        id: block
+        continue-on-error: true
+        uses: ./.github/actions/build
+        with:
+          ir: examples/m1-invalid/t-decreasing.json
+          out: ${{ runner.temp }}/evolve-block
+          tier: toy
+
+      - name: 断言 block=2 且未写入产物
+        shell: bash
+        run: |
+          test "${{ steps.block.outputs.status }}" = "block"
+          test "${{ steps.block.outputs.exit-code }}" = "2"
+          test ! -e "${{ runner.temp }}/evolve-block"
+
   # 引擎版本兼容性：只跑「环境信息 + IR 校验 + 单测」，覆盖 Node 18/22。
   # 产物字节一致性由上面的双 OS 矩阵负责，这里只验证语言层兼容。
   compat:
