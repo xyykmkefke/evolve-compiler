@@ -56,3 +56,17 @@ if (here && here.parentNode) here.parentNode.insertBefore(host, here);  // head 
 2. ~~**真实视频编码未验证**~~ —— 已补测（T0.2）：headless 下用 CDP 驱动 `recordVideo` 与 WebCodecs+mediabunny 两条路径真实编码并落盘，容器回读 + FFmpeg 外部解码见 `docs/research/T0.2-视频实测.md`（本页 9/9 的截图验收不包含视频）。
 3. 仅在 Edge(Chromium) 验证；Firefox/Safari 未测。
 4. 截图哈希相同 ≠ 像素级跨引擎一致（本就不作生死线，见 ADR-0002）。
+
+## 补测：HiDPI 后备缓冲（`scripts/verify-dpr.mjs`，2026-12-25）
+
+本页 9/9 的截图验收是在默认 device scale factor = 1 下跑的；HiDPI 屏上 canvas 被 CSS 放大发虚的风险
+由单独的 CDP 核验覆盖（`node scripts/verify-dpr.mjs`，零依赖，需 Node ≥ 22 与 Edge/Chrome）：
+
+| device scale factor | devicePixelRatio | canvas 后备缓冲 | canvas CSS 尺寸 |
+| --- | --- | --- | --- |
+| 1 | 1 | 640×380 | 640px × 380px |
+| 2 | 2 | **1280×760** | 640px × 380px |
+
+断言：`canvas.width == CSS 宽 × dpr`、`canvas.height == CSS 高 × dpr`、CSS 尺寸始终等于 IR 的 `w/h`。
+closed shadow root 外部取不到 canvas，核验在导航前把 `attachShadow` 包一层记录 shadowRoot（只为本核验，不改产物）。
+dpr 封顶 2×（3× 手机不爆内存），1× 时与旧行为逐字段一致（“旧行为”由 `tests/test_m0.py` 的 stub 单测锁定）。

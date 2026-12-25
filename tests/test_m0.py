@@ -123,6 +123,44 @@ class M0Tests(unittest.TestCase):
             out = node_eval(stub)
             self.assertEqual(out, "PASS")
 
+    def test_hidpi_canvas_backing_store_in_stub_dom(self):
+        """HiDPI：devicePixelRatio 放大 canvas 后备缓冲并 ctx.scale 同步回逻辑坐标，
+        CSS 尺寸保持 IR 的 w/h；dpr=1 时与旧行为一致；dpr 封顶 2×（手机 3× 不爆内存）。"""
+        with tempfile.TemporaryDirectory() as d:
+            subprocess.run(["node", str(BUILD), str(IR_PATH), d],
+                           cwd=str(ROOT), capture_output=True, text=True, encoding="utf-8", errors="replace", check=True)
+            html_text = (Path(d) / "m0-minimal.html").read_text(encoding="utf-8")
+            blocks = re.findall(r"<script>(.*?)</script>", html_text, re.S)
+            stub = r"""
+              const vm=require('vm');
+              function run(dpr){
+                const scales=[]; let cv=null;
+                function el(tag){
+                  const e={tagName:tag||'div',style:{},attrs:{},children:[],className:'',textContent:'',
+                    setAttribute:function(){}, appendChild:function(c){this.children.push(c);return c;},
+                    insertBefore:function(c){this.children.push(c);return c;}, addEventListener:function(){},
+                    attachShadow:function(){return el('shadow');}};
+                  if(tag==='canvas'){ cv=e;
+                    e.getContext=function(){ return {clearRect:function(){},save:function(){},restore:function(){},
+                      fillText:function(){},fillRect:function(){},strokeText:function(){},strokeRect:function(){},
+                      stroke:function(){},beginPath:function(){},moveTo:function(){},lineTo:function(){},
+                      scale:function(x,y){scales.push([x,y]);}}; }; }
+                  return e;
+                }
+                global.document={createElement:el,body:el('body'),currentScript:null};
+                global.requestAnimationFrame=function(){};
+                global.devicePixelRatio=dpr;
+                for(const b of __BLOCKS__){ document.currentScript=el('script'); vm.runInThisContext(b); }
+                return {w:cv.width,h:cv.height,cssW:cv.style.width,cssH:cv.style.height,scales:scales};
+              }
+              console.log(JSON.stringify([run(1),run(2),run(3)]));
+            """.replace("__BLOCKS__", json.dumps(blocks))
+            a, b, c = json.loads(node_eval(stub))
+            w, h = self.ir["w"], self.ir["h"]
+            self.assertEqual((a["w"], a["h"], a["cssW"], a["cssH"], a["scales"]), (w, h, f"{w}px", f"{h}px", []))
+            self.assertEqual((b["w"], b["h"], b["cssW"], b["cssH"], b["scales"]), (w * 2, h * 2, f"{w}px", f"{h}px", [[2, 2]]))
+            self.assertEqual((c["w"], c["scales"]), (w * 2, [[2, 2]]))  # 3× 封顶到 2×
+
     def test_k2_field_equivalence_backends(self):
         """K2 强化：paintCanvas 与 paintSVG 消费同一 FrameDesc 的 drawList 全字段一致；
         SVG 含深色背景矩形，stroke/strokeWidth 在两后端均体现（不依赖浏览器）。"""

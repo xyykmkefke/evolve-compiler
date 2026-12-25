@@ -84,7 +84,7 @@ dump 的 JSON 字段：`{python, platform, root, nodes:[{id,addr,type,size,path,
 | 对象 / 结构边 / 引用边 | 12 / 11 / 3（2 shared + 1 cycle） |
 | IR | 28 units（12 rect / 13 text / 3 link）/ 70 keys / 7 styles，13230 B（minify 7747 B） |
 | 最大 `parent` 深度 | **5**（`text(pool[0]) → rect(pool[0]) → pool → cfg → meta → env`） |
-| 单文件 HTML | 28034 B / gzip **8494 B**（toy 档 30720 / 9216，余量 raw 2686 B / gzip 722 B） |
+| 单文件 HTML | 29280 B / gzip **8898 B**（toy 档 30720 / 9216，余量 raw 1440 B / gzip 318 B） |
 | t=0 静态 SVG | 1718 B |
 | SMIL 动画 SVG | 109 帧 / 325797 B / gzip **4828 B** |
 | 门禁 | `check-ir.py`、`build.js`（写前校验）、`check-artifact.py --tier toy` 全通过；CI 已纳入构建与门禁循环 |

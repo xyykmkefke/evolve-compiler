@@ -65,7 +65,7 @@ Adapter 读取 `trace.json`，产出 `examples/protocol-trace.json`。
 | 项 | 值 |
 | --- | --- |
 | IR | **21 units / 52 keys / 13 styles**，`dur=3500` |
-| 单文件 HTML | raw **25919 B** / gzip **8413 B**（toy 档预算 30720 / 9216，余量 803 B） |
+| 单文件 HTML | raw **27165 B** / gzip **8814 B**（toy 档预算 30720 / 9216，余量 gzip 402 B） |
 | t=0 静态 SVG | 1042 B |
 | SMIL 动画 SVG | **106 帧** / raw 266649 B / gzip **3855 B** |
 | 门禁 | `check-ir.py`、`build.js`（写前校验）、`check-artifact.py --tier toy` 全部通过 |

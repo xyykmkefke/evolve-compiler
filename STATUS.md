@@ -1,9 +1,10 @@
 # STATUS
 
-> 当前状态快照 · 2026-12-25（tag `v1.4.2` + npm `evolve-compiler@1.4.2`，85/85 测试，CI 全绿，schema v1.4，文档守卫六项）
+> 当前状态快照 · 2026-12-25（tag `v1.4.2` + npm `evolve-compiler@1.4.2`，86/86 测试，CI 全绿，schema v1.4，文档守卫六项）
 
 ## 最近一次变更（2026-12-25 接手后更新）
 
+- **HiDPI 后备缓冲落实（19:20）**：落实同行学习候选 ①DPR-aware canvas——`src/exporters/html.js` 的播放器按 `Math.min(2, globalThis.devicePixelRatio||1)` 放大 canvas 后备缓冲并 `ctx.scale(dpr,dpr)` 回逻辑坐标、CSS 尺寸仍 = IR 的 w/h（1× 与旧行为一致；3× 封顶 2×）；同时把模板里两段随产物内联的中文注释移到源级（省 ~197 B gzip）。实测：stub 单测新增 1 项（85→86：dpr 1/2/3 → canvas 640×380 / 1280×760 / 封顶 1280×760、scale 只在 ≠1 时调）；`scripts/verify-dpr.mjs`（CDP，`--force-device-scale-factor=2`）实测 `va-attribution.html`：scale 2 → dpr=2、canvas 1280×760、CSS 640×380，scale 1 → 640×380。落地后 toy 全过（table-regression 9069 / 9216 仍最紧，余 147 B）、browser-verify 9/9、`examples/out` 全量重建（10 份 html）、unittest 86/86。**未发版**：npm 仍是 1.4.2（无此改动），要发 1.4.3 需凭据。
 - **同行机制层学习（19:05）**：新文档 `docs/research/同行学习.md` —— 对 4 个直接同行（diffreel / gitlogue / popkorn / shiki-magic-move）与 7 个相邻项目做 GitHub API + README + 源码目录核验（数据为当日快照），给出横向对照（输入 / IR / 对齐 / 求帧 / 输出 / 依赖 / 领域）与 5 条学到的东西：①时间轴要贴用户心智（diffreel 的 steps 步模型 vs 我们 keyed 关键帧；IR 不动）；②focus 压暗 30% 与 `DIM_FACTOR=0.35` 独立收敛；③用外部标准语料做回归（popkorn 160 文件 Lottie 语料、97.2% round-trip、meanDelta ≤ 5.72/765）—— 我们缺外部语料；④diffreel 2× 渲染 + Lanczos 下采样，而我们的 canvas 是 1×（`canvas.width = ir.w`）HiDPI 发虚；⑤render_frames 式「让 AI 自检帧」与我们的截图哈希断言同源。另列 3 条**候选不主动做**：Adapter 侧 step 糖 / 外部语料兼容回归 / DPR-aware canvas（toy 档 table-regression gzip 9192/9216，余 24 B，动前先谈预算）。**本轮不改能力**（ADR-0008 仍成立），只加文档；README「技术基线与尽调」补了指针。
 - **控制字符写坏被守卫抓到（18:40）**：上一轮写 STATUS 的 FFmpeg 路径时，`\t` / `\f` 两个转义把 `E:\tools\ffmpeg\ffmpeg.exe` 写成了 `E:<TAB>ools<FF>fmpeg…`——渲染出来看不出来，正文已经坏了。修：STATUS 与项目记录里的路径文本还原为正常反斜杠；把「正文无不可见控制字符（U+0000–U+0008 / U+000B / U+000C / U+000E–U+001F）」折进守卫第 1 项（扫 README / STATUS / CONTRIBUTING / docs；不新增检查项，仍六项），`tests/test_docs_guard.py` 增 1 项（11 → 12，**总测试 83/83**）；负向验证：往 STATUS 注入一个换页符，守卫点名「STATUS.md:8 含不可见控制字符 U+000C」，还原后六项全过。
 - **浏览器端绘制耗时补测（18:55）**：`docs/scale-and-performance.md` 的待办「未测 `paintCanvas` 绘制耗时」已补——新增 `scripts/bench-paint.mjs`（CDP 驱动 Edge headless，`--disable-gpu` 软件光栅，每例 60 帧；paint = `paintCanvas` 调用，flush = 再 `getImageData(1×1)` 强制落栅格，total = `renderFrame`+paint+flush 即播放器每帧路径）。实测 total p50：`va-attribution` 0.2 ms、`m0-stress` 2.1 ms、合成 2000 keys / 200 units 2.0 ms（p99 2.9 / 5.2 / 3.2 ms）→ **绘制也不是瓶颈**（60fps 预算 16.7 ms）。同时在 `scripts/analyze.mjs` 增 `--synthetic keys:units` 与 `--emit <dir>`（把 scale 文档的 2000 / 10000 keys 两行合成 IR 变成可复现命令，产过 `check-ir.py`）；`docs/analyze.md` 用法同步。新增 `tests/test_bench.py` 2 项（无浏览器则 skip 那项）→ **85/85 测试**。另修 `docs/browser-verification.md` 第 2 条旧边界（「真实视频编码未验证」是 T0.2 之前写的）改为指向 T0.2 实测。
@@ -52,7 +53,7 @@
 - GIF 按 ADR-0005 改为条件性 exporter 侧后端（Node 无原生 Canvas 2D、零依赖位图字体不支持 CJK）；M3 默认交付静态 + SMIL 动画 SVG，部分静态渲染器不播放 SMIL 时以静态 SVG 兜底。
 - 生态位为**部分重叠**：代码/git 赛道已有 gitlogue / diffreel，差异化在领域无关 IR + 表格/内存/协议 Adapter + 单文件可嵌入播放器。
 - 表达力边界：v1.2 支持 1:1 keyed + 层级容器 + 连接线；v1.3 补 `rect` 任意 `w`/`h`；v1.4 补 `fill`/`stroke` 颜色插值；1:N/N:1 由 Adapter 侧显式身份交接；旋转仍属「有真实场景才做」的候选（ADR-0008 条件触发清单）。
-- 体积优化：M3 按 `BUNDLE_THRESHOLD=100` 条件启用编码；v1.4 内核内联后 toy 档 gzip 8161–8390 B（硬预算 9216，余量 826–1055 B，未放宽预算），stress 档 14900 B（< M1 基线 15929 B）；`test_m2_bundle` 的余量断言随之由 ≥1KB 调为 ≥512B（见 `docs/research/M3-结论.md` 与 v1.4 变更记录）。
+- 体积优化：M3 按 `BUNDLE_THRESHOLD=100` 条件启用编码；v1.4 内核内联后 M0–M2 四份 toy 样例 gzip 8039–8265 B（硬预算 9216，余量 951–1177 B，未放宽预算），全部 toy 样例里最大是 `table-regression.html` 9069 B（余 147 B），stress 档 14761 B（< M1 基线 15929 B）；`test_m2_bundle` 的余量断言随之由 ≥1KB 调为 ≥512B。HiDPI 后备缓冲（1.4.3 待发）落地的同一轮，把 runtime 里两段随产物内联的中文注释移到源级，净省约 197 B gzip——尺寸因此比上一版更小。
 - CJK 锚点度量：`text.length * fontSize * 0.6 * s` 为等宽近似，全角字符会低估宽度（详见 `docs/research/M1-结论.md` 第 4 节）。
 
 ## 原则提醒

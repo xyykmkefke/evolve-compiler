@@ -31,14 +31,15 @@ function buildHTML(ir) {
   const irInit = useBundle
     ? `var b = ${data};\n  var ir = EvolveBundle.decodeIR(b);`
     : `var ir = ${data};`;
+  // 注意：以下两行注释若写进模板就会被内联进每个产物（gzip 多约 200 B），故留在源级——
+  //   ① 宿主 script 在 <head> 里（或 body 还没解析出来）时挂到 body，否则 canvas 落进 head 页面空白；
+  //   ② HiDPI：dpr 放大后备缓冲（封顶 2x），CSS 尺寸仍按 IR 的 w/h，避免被放大发虚。
   const runtime = `
 (function(){
   ${irInit}
   var here = document.currentScript;
   var host = document.createElement('div');
   host.setAttribute('data-evolve', '1');
-  // 只有当宿主 script 本来就在 body 内时才就地插入；在 <head> 里（或 body 还没解析出来）
-  // 一律挂到 body，否则 canvas 会落进 head，页面看起来是空白（真实浏览器验收抓到的 bug）。
   var parent = here && here.parentNode;
   if (parent && parent.tagName !== 'HEAD') parent.insertBefore(host, here);
   else (document.body || document.documentElement).appendChild(host);
@@ -54,7 +55,9 @@ function buildHTML(ir) {
   sr.appendChild(style);
   var box = document.createElement('div'); box.setAttribute('data-evolve','1');
   var canvas = document.createElement('canvas'); canvas.className='evolve-canvas';
-  canvas.width = ir.w; canvas.height = ir.h;
+  var dpr = Math.min(2, globalThis.devicePixelRatio || 1);
+  canvas.width = ir.w * dpr; canvas.height = ir.h * dpr;
+  canvas.style.width = ir.w + 'px'; canvas.style.height = ir.h + 'px';
   var bar = document.createElement('div'); bar.className='evolve-bar';
   var play = document.createElement('button'); play.className='evolve-btn'; play.textContent='Play';
   var step = document.createElement('button'); step.className='evolve-btn'; step.textContent='Step';
@@ -63,7 +66,7 @@ function buildHTML(ir) {
   var label = document.createElement('span'); label.textContent='0ms';
   bar.appendChild(play); bar.appendChild(step); bar.appendChild(range); bar.appendChild(label);
   box.appendChild(canvas); box.appendChild(bar); sr.appendChild(box);
-  var ctx = canvas.getContext('2d');
+  var ctx = canvas.getContext('2d'); if (dpr !== 1) ctx.scale(dpr, dpr);
   var t = 0, playing = false, last = 0;
   function draw(){ EvolvePaint.paintCanvas(ctx, EvolveCore.renderFrame(ir, t)); range.value=String(t); label.textContent=Math.round(t)+'ms'; }
   function loop(now){ if(!playing) return; if(last) t += (now-last); last=now; if(t>ir.dur){t=0;} draw(); requestAnimationFrame(loop); }

@@ -21,7 +21,7 @@
 | 2 | 确定性 / 帧等价 | `python -m unittest discover -s tests`（K1 规范化哈希、K2 两后端 drawList 全字段等价） | **已启用** |
 | 3 | 体积门禁 | `python scripts/check-artifact.py <artifact.html> [--tier toy\|stress]` —— 分档预算，玩具与压力样例均已实测 | **已启用** |
 | 4 | 零依赖与隔离门禁 | 同上脚本：禁外部 URL/脚本/样式、要求 closed Shadow DOM、`:host{all:initial}`、样式作用域前缀、禁止全局 `__evolve_ir` | **已启用** |
-| 5 | 单元测试 | `python -m unittest discover -s tests`（当前 85 个用例，覆盖 M0–M4 全里程碑与 v1.1–v1.4 兼容链 / fuzz / 边界样例 / 文档守卫自测；断言策略见 `docs/test-policy.md`，明细以 `-v` 输出为准） | **已启用** |
+| 5 | 单元测试 | `python -m unittest discover -s tests`（当前 86 个用例，覆盖 M0–M4 全里程碑与 v1.1–v1.4 兼容链 / fuzz / 边界样例 / 文档守卫自测；断言策略见 `docs/test-policy.md`，明细以 `-v` 输出为准） | **已启用** |
 | 6 | 文档一致性守卫 | `node scripts/check-docs.mjs` —— 六项：相对链接（含正文无不可见控制字符）、ADR 编号、样例路径、STATUS tag、schema 版本、当前快照的版本与计数不漂移（含 STATUS 快照头 / ROADMAP 基线行 / README 状态行） | **已启用** |
 
 门禁脚本统一放 `scripts/`，kebab-case 命名；任何**已启用**项失败 → 停止合并与写入。

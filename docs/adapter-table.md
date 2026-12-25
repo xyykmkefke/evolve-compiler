@@ -32,7 +32,7 @@
 | 项 | 值 |
 | --- | --- |
 | IR | 33 units / 75 keys / 11 styles，画布 229×282 |
-| 单文件 HTML | 28430 B / gzip **8665 B**（toy 预算 30720 / 9216，余量仅 551 B） |
+| 单文件 HTML | 29676 B / gzip **9069 B**（toy 预算 30720 / 9216，余量仅 147 B） |
 | SMIL 动画 SVG | 73 帧 / gzip 4636 B |
 | 门禁 | `check-ir.py`、`build.js`、`check-artifact.py --tier toy` 全过 |
 
