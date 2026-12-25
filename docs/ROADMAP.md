@@ -14,7 +14,7 @@
 | 风险 | 现状 | 为什么危险 |
 | --- | --- | --- |
 | **真实视频录制未证实** | 浏览器验收 9/9 通过，但 WebM/MP4 编码与 mediabunny 注入只在 Node stub 验证（T0.2 未完） | "MP4 条件性承诺"的真实编码链路仍缺一次端到端实测 |
-| **零分发渠道** | npm 包已就绪但未发布（`npm whoami` 报 ENEEDAUTH）、无 GitHub Action、无第三方使用 | 工具再好，别人拿不到就等于不存在；`v1.0.0` 卡在这条 |
+| **生态与分发深度** | npm `evolve-compiler@0.7.0` 已发布可用，但无 GitHub Action、无第三方真实使用 | 分发渠道已打通，生态仍待增长（P4 止损判据：6 个月无第三方使用则降级为个人工具箱） |
 | **表达力按需未定** | 图像单元 / 颜色插值 / 1:N 重写均无真实需求依据 | 不该为能力而能力，须先有真实 Adapter 用到再写 ADR |
 
 ## 1. P0 · 硬化：把"stub 里成立"变成"真跑过"（**除 T0.2 外已完成 2026-12-25**）
@@ -70,7 +70,7 @@
 
 | # | 任务 | 判据 | 状态 |
 | --- | --- | --- | --- |
-| T3.1 | npm 包（`bin` + `files` 白名单 + `pack-check` 体检，语料不入包） | `npm pack --dry-run` ≤ 30 文件 / ≤ 2 MB；`npx evolve-compiler build <ir> <out>` 可用 | 🟡 本地就绪（14 文件 / 31.5 KB tarball / 87.8 KB 解包，解包独立运行通过），仅剩 `npm publish` 待 `npm login` / token |
+| T3.1 | npm 包（`bin` + `files` 白名单 + `pack-check` 体检，语料不入包） | `npm pack --dry-run` ≤ 30 文件 / ≤ 2 MB；`npx evolve-compiler build <ir> <out>` 可用 | ✅ `evolve-compiler@0.7.0` 已发布为 latest，14 文件 / 31.7 KB tarball / 88.3 KB 解包，`npx` 实测通过 |
 | T3.2 | GitHub Action（composite，输入 IR、输出产物，退出码按 pass/warn/block） | 在真实 workflow 里跑通一次并留 run 链接 | ⏳ 未做 |
 | T3.3 | 示例索引页（一个 HTML 列出全部 demo，直接点开播放） | 页面本身由本项目编译产出（自己吃自己的狗粮） | ✅ `examples/out/index.html` |
 | T3.4 | 传播资产：README 顶部一段自动播放动画 | 用真实产物生成，不用外部截图 | ⏳ 未做 |
@@ -99,4 +99,4 @@ P4 贯穿始终（判据文化 + 止损）
 
 ## 7. 一页速查：现在该做什么
 
-> P0（除 T0.2）与 P1 已完成，当前卡点不在代码。如果只做一件事：**T3.1 npm 包**，它是 `v1.0.0` 三条判据里唯一未达成的一条，且只差一次 `npm login` / token；其余 T0.2 真实视频录制需交互式浏览器会话，P2 表达力需真实需求依据。
+> `v1.0.0` 的三条判据已全部达成（三个领域 Adapter + 真实浏览器验收 + `npx` 可安装可用）。剩余为可选项：T3.2 composite Action、T3.4 README 顶部动画、T0.2 真实视频录制（需交互式浏览器会话）、P2 表达力（需真实需求依据）。是否发布 1.0 由用户决定。

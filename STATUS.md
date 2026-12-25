@@ -1,6 +1,6 @@
 # STATUS
 
-> 当前状态快照 · 2026-12-25（tag `v0.7.0`，64/64 测试，CI 四 job 全绿，Release 28 附件）
+> 当前状态快照 · 2026-12-25（tag `v0.7.0` + npm `evolve-compiler@0.7.0`，64/64 测试，CI 四 job 全绿，Release 28 附件）
 
 ## 阶段
 
@@ -19,8 +19,8 @@
 
 ## 下一步
 
-1. **npm 发布**（T3.1，本地已就绪，卡在凭据）：`package.json`（bin + files 白名单零依赖）、`bin/evolve-compiler.js`、`tools/pack-check.mjs` 已完成并纳入 CI；`npm pack --dry-run` 14 文件 / 31.5 KB tarball / 87.8 KB 解包，解包独立运行 + 产物门禁通过。仅剩 `npm publish` 需用户 `npm login` 或提供 token（`npm whoami` 报 `ENEEDAUTH`）。这是 1.0 三条判据中唯一未达成的一条。
-2. **1.0 正式版定版**：三条判据（三个领域 Adapter ✅ + 真实浏览器验收 ✅ + `npx` 可安装可用 ❌）仅剩 npm 可用，是否发 1.0 由用户决定。
+1. **npm 发布**（T3.1，已完成 2026-12-25）：`evolve-compiler@0.7.0` 已发布为 `latest`（14 文件 / 31.7 KB tarball / 88.3 KB 解包，零第三方依赖），`npx evolve-compiler@0.7.0 build <ir> <out>` 从 registry 实测通过；CI 含 `tools/pack-check.mjs` 体检。注：为授权 granular token 预建了 `0.0.0-stage` 占位版，可择机 `npm deprecate`。
+2. **1.0 正式版定版**：三条判据（三个领域 Adapter ✅ + 真实浏览器验收 ✅ + `npx` 可安装可用 ✅）已全部达成，是否发 1.0 由用户决定。
 3. **真实视频录制**（T0.2）：headless 下 MediaRecorder 落盘需交互式会话，待有交互环境时实测真实 WebM/MP4 编码与 mediabunny 注入链路。
 4. **P2 表达力取舍**：图像单元 / 颜色插值 / 1:N 拓扑重写，缺的是真实需求依据而非能力；按 ROADMAP「先写 ADR 且必须有真实 Adapter 用到」推进。
 5. **外部内容仓库侧**：已完成一次真实接入验收——table-diff v0.1.0 的 `--format json` 输出经外部 Adapter 转为 schema v1.2 IR，全链路门禁通过（18 units / 55 keys，toy 档 25353 B / 7611 B）；记录见 `docs/research/M2-外部Adapter接入.md`，Adapter 与夹具在外部目录，本仓库仍零领域代码。
