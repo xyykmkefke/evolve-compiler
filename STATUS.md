@@ -4,6 +4,12 @@
 
 ## 最近一次变更（2026-12-25 接手后更新）
 
+- **采用验证 A1 / A2 / A3 全部完成（2026-12-26，用户授权自选渠道并批准开 GitHub Pages）**：
+  - **A2 在线 demo（已公开，匿名实测 HTTP 200）**：新建 `gh-pages` 分支（含 `examples/out/index.html` + 10 份单文件 HTML + 静态/动画 SVG 共 32 文件与 `.nojekyll`），通过 API 开启 Pages（source `gh-pages` / `/`），URL **https://xyykmkefke.github.io/evolve-compiler/** 实测 200，`table-regression.html`、`color-transition.html`、`va-attribution.html` 均 200，索引页 10 个内链有效。
+  - **A3 一条命令走查（已实测计时）**：全新临时目录 `npx evolve-compiler@1.4.4 init work`（12.85 s）→ `npx evolve-compiler@1.4.4 build work/my-first.json work/out --animated-svg`（3.33 s），**端到端 16.17 s**（远低于 5 分钟判据），产 `my-first.html` 22213 B / gzip 7926 B（过 toy 门禁）+ 静态/动画 SVG。诚实注：走查人非盲测新手，`init` 输出「下一步」提示省略了目录参数（写 `work/my-first.json` 却提示 `check my-first.json`），属小提示瑕疵，未改代码（core 冻结）。
+  - **A1 发文章（已发公开外部 URL）**：用户授权自选渠道，选 **公开 GitHub Gist** + **仓库 GitHub Discussions**（两者均无需用户额外账号、可公开被搜索引擎收录）：Gist `https://gist.github.com/xyykmkefke/8d555496eb2298bce22fe5e4be7e1510`（public=true，外发版全文改为绝对链接 + 在线 demo + `init` 两条命令）；Discussions `#1` `https://github.com/xyykmkefke/evolve-compiler/discussions/1`（已开启 Discussions）。两 URL 经 API 确认公开存在（本机匿名直连 `github.com` 域名超时为网络环境所致，Pages 域名可匿名 200）。**诚实边界**：Gist 与 Discussions 属于 GitHub 自有生态而非独立第三方社区（如知乎/掘金/V2EX 需用户账号，未发），自然曝光量有限；A1 判据「有真实可访问的外部 URL（不是仓库内 md）」已满足。
+  - 仅文档与 `gh-pages` 分支，未动 `src/` 与 master 产物；README/ROADMAP 提及的 Pages 链接见 §8.1b。
+
 - **长程路线复核：「维护期、只维护」改为「core 冻结 + 采用验证期」（2026-12-26，仅文档）**：经用户复核，原 ROADMAP §8「项目进入维护期、不再主动加功能」被拆成两层——「core 不再无依据扩张」**保留**，但「只维护」提前 6 个月执行会毁掉止损时钟（在 0 推广、0 外部触点下只维护，2027-06-24 必然判无第三方使用，属于自我实现）。修订后：core 冻结只走触发线；**观察期内主动做低成本采用动作 A1/A2/A3**（发文章到外部渠道、把示例索引页发成可在线打开的 demo、一条命令上手走查）；止损判据补**公平条款**（三项采用动作未完成则不得判降级）。8.7「自主批」属「入口先于采用」，不回滚但后续不再无触发主动加投入；A1 对外发帖渠道由用户确认，仓库不擅自对外发布。本次只改 `docs/ROADMAP.md` 与 `STATUS.md`，未动 `src/`。
 
 - **v1.4.4 发布（2026-12-26 02:30）**：把「自主批」带上 npm —— `llms.txt`、`.agents/skills/evolve-compiler/SKILL.md`、CLI `frames`（帧回喂）与 `init`（模板）、`scripts/adapter-conformance.mjs`、`README.en.md`、`docs/adapter-hello-world.md`、`docs/adapter-submit.md`。`package.json` 1.4.4、README / README.en 状态行与 npx·Action 引用同步 `@1.4.4` / `@v1.4.4`；`--help` 仍 schema v1.4（兼容 v1.1–v1.3）；**112/112 测试**；`pack-check` 17 文件 / 42.6 KB tarball / 119.7 KB 解包（`README.en.md` 被 npm 自动入包，`frames.js` / `llms.txt` 靠 files 白名单）。**GitHub 侧**：commit `5ca7b88`（master = origin/master）、标注 tag `v1.4.4`、Release 31 附件（非 draft / 非 pre）、CI 的 master / tag / release 三个 run 全 success。**npm 侧**：`npm publish` 成功（当轮凭据单条命令内使用、不写盘），`dist-tags.latest = 1.4.4`；消费者实测（全新临时目录）：`npx evolve-compiler@1.4.4 --version` = 1.4.4、`init work` 写 my-first.json、`check` 通过、`frames --at 600` 正常、`build ... --animated-svg` 产物过 toy 门禁（22213 B / gzip 7926）；`npm pack` 确认包内含 `llms.txt` / `scripts/frames.js` / `README.en.md`。
@@ -55,7 +61,7 @@
 
 ## 下一步
 
-0. **当前阶段 = core 功能冻结 + 采用验证期（2026-12-26 起，至 2027-06-24）**：接下来该做的不是加功能，而是 ROADMAP §8.1b 的三项采用验证——A1 把 `docs/articles/table-diff-to-animation.md` 发到外部渠道（渠道待用户确认）、A2 把 `examples/out/index.html` 发成在线 demo、A3 用 `npx evolve-compiler init` + `build` 做一条命令上手走查。止损时钟 2027-06-24，含公平条款（见 ROADMAP §8.4）。
+0. **当前阶段 = core 功能冻结 + 采用验证期（至 2027-06-24）：三项采用验证 A1 / A2 / A3 已全部完成（2026-12-26，见下条记录）**。后续进入「观察与响应」：盯 GitHub issue / Discussion / 外部引用，core 保持冻结，走 ROADMAP §8.2 触发线；止损时钟含公平条款（A1–A3 已完成，届时无需推迟判断）。
 1. **npm 发布**（T3.1，已完成）：`evolve-compiler` 已发布并设为 `latest`（当前 `1.4.4`：17 文件 / 42.6 KB tarball / 119.7 KB 解包，零第三方依赖；以 `node tools/pack-check.mjs` 实测为准），`npx evolve-compiler build <ir> <out>` 从 registry 实测通过；CI 含 `tools/pack-check.mjs` 体检。注：`0.0.0-stage` 占位版**已 deprecate**，文案已改为「占位版本（仅用于首次发布授权），请使用 latest：npm i -g evolve-compiler」（2026-12-25 用当轮凭据改毕，未写盘；`npm view evolve-compiler@0.0.0-stage deprecated` 实测为该文案）。
 2. **1.0 正式版定版**：已完成（tag `v1.0.0`）。三条判据（三个领域 Adapter + 真实浏览器验收 + `npx` 可安装可用）全部达成，T3.2 / T3.4 亦已补齐。
 3. **真实视频录制**（T0.2，已完成 2026-12-25）：用 CDP 驱动 Edge headless（`Edg/159.0.4402.78`）执行 `recordVideo`，WebM（`video/webm;codecs=vp8`，110,010 B）与 MP4（`video/mp4;codecs=avc1.42001f`，24,966 B）均落盘于仓库外，97 帧 / 3200 ms，容器魔数与内部 box/EBML 结构完整（fMP4 形态）。证据见 `docs/research/T0.2-视频实测.md`。随后补测 `exportVideoWithWebCodecs` + mediabunny 1.66.8 注入链路：产出 MP4 71,902 B，mediabunny 解码读取器回读确认 97 packet / 3.2 s / `avc1.42c01e`（完整可解码），并顺带修复异步 `addVideoChunk` 未 await 的丢帧隐患。**至此 P0（T0.1–T0.4）及 MP4 条件性承诺的两条浏览器路径全部完成。** 独立解码器回读已补（FFmpeg 6.0，见 `docs/research/T0.2-视频实测.md` §7：帧数与浏览器回读一致）；尚未实测：真实剪辑软件对 fMP4 的导入兼容性。

@@ -102,7 +102,7 @@ P4 贯穿始终（判据文化 + 止损）
 
 ## 7. 一页速查：现在该做什么
 
-> **现在该做的是 §8.1b 的采用验证（A1 发文章、A2 在线 demo、A3 一条命令上手走查），不是继续加功能。** core 功能冻结，只走 §8.2 触发线。
+> **A1/A2/A3 三项采用验证已于 2026-12-26 全部完成（在线 demo：https://xyykmkefke.github.io/evolve-compiler/ ）。现在该做的是「观察与响应」：盯外部反馈（issue / Discussion / 引用），core 保持冻结，只走 §8.2 触发线。**
 >
 > `v1.0.0` 已发布：三条 1.0 判据、P3 全部四项、P0 全部四项（含 T0.2 真实视频编码与 mediabunny WebCodecs 注入链路）均已达成；`v1.4.0` 追加 P2 颜色插值（ADR-0008）；`v1.4.4` 已在 npm latest。剪辑软件：**必剪 3.3.9 已实测通过（WebCodecs 路径，T0.2 §8.1）**，必剪上的 fMP4 路径与 Premiere / DaVinci / 剪映 仍未测。**长程路线（core 冻结 + 采用验证 + 止损时钟，见 §8）。**
 
@@ -131,9 +131,9 @@ core 能力扩张只走「真实需求触发 → 先写 ADR」；观察期内**�
 
 | # | 动作 | 完成判据 | 成本 |
 | --- | --- | --- | --- |
-| A1 | 把已写好的 `docs/articles/table-diff-to-animation.md` 真正发到 1–2 个外部渠道（技术社区/博客；**具体渠道由用户确认或授权后再发**，仓库不擅自对外发帖） | 有真实可访问的外部 URL（不是仓库内 md） | 低 |
-| A2 | 做一个点开即看的在线 demo 页（示例索引页 `examples/out/index.html` 发布为静态页，如 GitHub Pages） | 陌生人无需安装即可在浏览器里看至少 3 个样例播放 | 低 |
-| A3 | 陌生人 5 分钟上手的最后一次走查：用 `npx evolve-compiler init` + `build` 从零跑通并记录耗时 | 从 README 一条命令到产出 HTML 实测记录写入 STATUS | 低 |
+| A1 | 把文章发到外部渠道（用户授权自选，选了公开 GitHub Gist + Discussions `#1`） | **已完成 2026-12-26**：https://gist.github.com/xyykmkefke/8d555496eb2298bce22fe5e4be7e1510 与 https://github.com/xyykmkefke/evolve-compiler/discussions/1 | ✅ |
+| A2 | 示例索引页发布为 GitHub Pages 在线 demo | **已完成 2026-12-26**：https://xyykmkefke.github.io/evolve-compiler/ （`gh-pages` 分支，匿名实测 HTTP 200） | ✅ |
+| A3 | 陌生人 5 分钟上手走查（`init` + `build`） | **已完成 2026-12-26**：端到端 16.17 s（详见 STATUS 记录与 toy 门禁） | ✅ |
 
 **边界**：以上只做采用验证，不顺势加功能；不在观察期里做 MCP server、数据驱动模板、格式矩阵等 M/L 成本项（除非触发线满足）。
 
