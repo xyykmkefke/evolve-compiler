@@ -27,8 +27,8 @@
 `examples/table-regression.json`（真实订单表的回归样例，33 units / 75 keys / 11 styles）：
 
 ```bash
-npx evolve-compiler@1.4.4 check examples/table-regression.json
-npx evolve-compiler@1.4.4 build examples/table-regression.json out --animated-svg
+npx evolve-compiler@1.4.5 check examples/table-regression.json
+npx evolve-compiler@1.4.5 build examples/table-regression.json out --animated-svg
 # -> out/table-regression.html  29676 B raw / 9069 B gzip（toy 预算 30720 / 9216）
 ```
 
@@ -41,7 +41,7 @@ npx evolve-compiler@1.4.4 build examples/table-regression.json out --animated-sv
 1. 看 `docs/adapter-table.md` 的映射规则（一个 40 行的 Adapter：CSV → diff → IR）
 2. 自己写 Adapter 时用 `src/adapter/kit.js` 的 `stableKeys`（行身份）、`gridLayout`（列坐标）、`stepPlan`（步的时间记账）
 3. 写完一份 IR 后：`node scripts/adapter-conformance.mjs your.ir.json` 一次过 5 项体检（校验 / 幂等 / 构建 / 门禁 / 确定性）
-4. 不想自己写布局？从最小模板开始：`npx evolve-compiler@1.4.4 init` 会写一份 4 key 的 `my-first.json`，把它改成你的表
+4. 不想自己写布局？从最小模板开始：`npx evolve-compiler@1.4.5 init` 会写一份 4 key 的 `my-first.json`，把它改成你的表
 
 ## 边界（诚实）
 

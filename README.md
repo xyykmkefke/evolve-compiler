@@ -8,7 +8,7 @@
 
 **在线 demo（无需安装，点开即播）**：https://xyykmkefke.github.io/evolve-compiler/
 
-**状态：v1.4.4 · P0 硬化 + P1 三领域 Adapter + P3 分发 + P2 颜色插值（ADR-0008）全部完成（113/113 测试、真实浏览器 9/9、CI 双 OS 全绿；MP4 为条件性承诺）· schema v1.4 · 本地优先 · 产物零第三方运行时依赖 · [npm 已发布](https://www.npmjs.com/package/evolve-compiler)**
+**状态：v1.4.5 · P0 硬化 + P1 三领域 Adapter + P3 分发 + P2 颜色插值（ADR-0008）全部完成（113/113 测试、真实浏览器 9/9、CI 双 OS 全绿；MP4 为条件性承诺）· schema v1.4 · 本地优先 · 产物零第三方运行时依赖 · [npm 已发布](https://www.npmjs.com/package/evolve-compiler)**
 
 [![ci](https://github.com/xyykmkefke/evolve-compiler/actions/workflows/ci.yml/badge.svg)](https://github.com/xyykmkefke/evolve-compiler/actions/workflows/ci.yml)
 [![releases](https://img.shields.io/github/v/release/xyykmkefke/evolve-compiler?include_prereleases&label=release)](https://github.com/xyykmkefke/evolve-compiler/releases)
@@ -64,7 +64,7 @@ python -m unittest discover -s tests -v                       # M0–M4 全量�
 安装为 CLI（需 Node ≥ 18 与 Python 3，均仅用标准库；`npm pack --dry-run` 16 文件，体积以 `npm run pack-check` 实测为准）：
 
 ```bash
-npx evolve-compiler@1.4.4 build examples/m0-minimal.json out --animated-svg  # 直接从 npm 运行
+npx evolve-compiler@1.4.5 build examples/m0-minimal.json out --animated-svg  # 直接从 npm 运行
 npm install -g evolve-compiler                         # 或全局安装
 evolve-compiler build examples/m0-minimal.json out --animated-svg
 evolve-compiler check examples/m0-minimal.json
@@ -103,7 +103,7 @@ npm run pack-check                                     # 包体检：白名单 /
 ```
 
 ```bash
-npx evolve-compiler@1.4.4 build my-first.json out --animated-svg
+npx evolve-compiler@1.4.5 build my-first.json out --animated-svg
 # -> out/my-first.html（单文件，双击即播）· my-first.svg（t=0 静态帧）· my-first.anim.svg（SMIL 动画 SVG）
 ```
 
@@ -121,7 +121,7 @@ npx evolve-compiler@1.4.4 build my-first.json out --animated-svg
   with: { python-version: "3.11" }
 - id: build
   continue-on-error: true          # warn(1)/block(2) 不立即终止，便于读取 status 分支处理
-  uses: xyykmkefke/evolve-compiler/.github/actions/evolve-build@v1.4.4
+  uses: xyykmkefke/evolve-compiler/.github/actions/evolve-build@v1.4.5
   with:
     ir: examples/m0-minimal.json
     out: dist

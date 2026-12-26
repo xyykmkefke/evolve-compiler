@@ -1,8 +1,10 @@
 # STATUS
 
-> 当前状态快照 · 2026-12-26（tag `v1.4.4` + npm `evolve-compiler@1.4.4`，113/113 测试，CI 全绿，schema v1.4，文档守卫六项）
+> 当前状态快照 · 2026-12-26（tag `v1.4.5` + npm `evolve-compiler@1.4.5`，113/113 测试，CI 全绿，schema v1.4，文档守卫六项）
 
 ## 最近一次变更（2026-12-25 接手后更新）
+
+- **v1.4.5 发布（2026-12-26）**：把设计系统与 CLI 修复带上 npm —— `package.json` 1.4.4 → **1.4.5**；README / README.en 状态行与 `npx`·Action 引用统一 `@1.4.5` / `@v1.4.5`（README.en 测试计数同步 112 → 113）；`llms.txt`、`.agents/skills/evolve-compiler/SKILL.md`、`docs/articles/table-diff-to-animation.md` 命令示例同步；STATUS / ROADMAP 当前态引用同步。本版包含：`src/adapter/kit.js` 的 `tokens` / `stagger` 新导出（adapter 层，未动 core）、`docs/design-system.md`、`scripts/build-index.mjs` 代表帧缩略图、`bin/evolve-compiler.js` `init <dir>` 提示修复。**113/113 测试**、文档守卫六项、`pack-check` 17 文件 / 43.7 KB tarball / 122.3 KB 解包全过。
 
 - **设计系统落地（2026-12-26，用户「落地」）**：① 新增 `docs/design-system.md`（调色板 / 字号阶梯 / 4px 间距 / 焦点压暗语义 / 缓动预设与时长阶梯 / 排版约定 / 反模式 / 检查清单）；② `src/adapter/kit.js`（adapter 层，非 core）新增 `tokens`（palette / fontSize / space / focus / duration / easing）与 `stagger` 错峰辅助，`tests/test_m2_adapter.py` 导出断言同步并新增 1 项（112 → **113/113**）；③ `scripts/build-index.mjs` 缩略图不再固定 t=0，改为 24 个采样时刻中选「信息量最大」一帧（可见单元数 + 文本长度加权），并重建 `examples/out/index.html`（卡片标注缩略帧时刻）。未动 core 内核与任何产物语义；npm 包待下次凭据发版同步（kit 新导出目前只在仓库）。
 
@@ -68,7 +70,7 @@
 ## 下一步
 
 0. **当前阶段 = core 功能冻结 + 采用验证期（至 2027-06-24）：三项采用验证 A1 / A2 / A3 已全部完成（2026-12-26，见下条记录）**。后续进入「观察与响应」：盯 GitHub issue / Discussion / 外部引用，core 保持冻结，走 ROADMAP §8.2 触发线；止损时钟含公平条款（A1–A3 已完成，届时无需推迟判断）。
-1. **npm 发布**（T3.1，已完成）：`evolve-compiler` 已发布并设为 `latest`（当前 `1.4.4`：17 文件 / 42.6 KB tarball / 119.7 KB 解包，零第三方依赖；以 `node tools/pack-check.mjs` 实测为准），`npx evolve-compiler build <ir> <out>` 从 registry 实测通过；CI 含 `tools/pack-check.mjs` 体检。注：`0.0.0-stage` 占位版**已 deprecate**，文案已改为「占位版本（仅用于首次发布授权），请使用 latest：npm i -g evolve-compiler」（2026-12-25 用当轮凭据改毕，未写盘；`npm view evolve-compiler@0.0.0-stage deprecated` 实测为该文案）。
+1. **npm 发布**（T3.1，已完成）：`evolve-compiler` 已发布并设为 `latest`（当前 `1.4.5`：17 文件 / 43.7 KB tarball / 122.3 KB 解包，零第三方依赖；以 `node tools/pack-check.mjs` 实测为准），`npx evolve-compiler build <ir> <out>` 从 registry 实测通过；CI 含 `tools/pack-check.mjs` 体检。注：`0.0.0-stage` 占位版**已 deprecate**，文案已改为「占位版本（仅用于首次发布授权），请使用 latest：npm i -g evolve-compiler」（2026-12-25 用当轮凭据改毕，未写盘；`npm view evolve-compiler@0.0.0-stage deprecated` 实测为该文案）。
 2. **1.0 正式版定版**：已完成（tag `v1.0.0`）。三条判据（三个领域 Adapter + 真实浏览器验收 + `npx` 可安装可用）全部达成，T3.2 / T3.4 亦已补齐。
 3. **真实视频录制**（T0.2，已完成 2026-12-25）：用 CDP 驱动 Edge headless（`Edg/159.0.4402.78`）执行 `recordVideo`，WebM（`video/webm;codecs=vp8`，110,010 B）与 MP4（`video/mp4;codecs=avc1.42001f`，24,966 B）均落盘于仓库外，97 帧 / 3200 ms，容器魔数与内部 box/EBML 结构完整（fMP4 形态）。证据见 `docs/research/T0.2-视频实测.md`。随后补测 `exportVideoWithWebCodecs` + mediabunny 1.66.8 注入链路：产出 MP4 71,902 B，mediabunny 解码读取器回读确认 97 packet / 3.2 s / `avc1.42c01e`（完整可解码），并顺带修复异步 `addVideoChunk` 未 await 的丢帧隐患。**至此 P0（T0.1–T0.4）及 MP4 条件性承诺的两条浏览器路径全部完成。** 独立解码器回读已补（FFmpeg 6.0，见 `docs/research/T0.2-视频实测.md` §7：帧数与浏览器回读一致）；尚未实测：真实剪辑软件对 fMP4 的导入兼容性。
 4. **P2 表达力取舍**：颜色插值已按 ADR-0008 落地（schema v1.4，`examples/color-transition.json`）；剩余候选（图像单元 / 旋转 / 1:1 拓扑以外重写）缺的是真实需求依据而非能力，按 ROADMAP「先写 ADR 且必须有真实 Adapter 用到」推进。

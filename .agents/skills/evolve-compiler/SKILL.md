@@ -18,10 +18,10 @@ and optionally a SMIL-animated SVG. Deterministic: same IR → byte-identical ar
 ## Workflow (always in this order)
 
 ```bash
-npx evolve-compiler@1.4.4 init work            # writes work/my-first.json (4 keys, rect+text)
-npx evolve-compiler@1.4.4 check work/my-first.json       # exit 0 = valid schema v1.4
-npx evolve-compiler@1.4.4 frames work/my-first.json --at 0,600,1200   # see what each t looks like
-npx evolve-compiler@1.4.4 build work/my-first.json out --animated-svg
+npx evolve-compiler@1.4.5 init work            # writes work/my-first.json (4 keys, rect+text)
+npx evolve-compiler@1.4.5 check work/my-first.json       # exit 0 = valid schema v1.4
+npx evolve-compiler@1.4.5 frames work/my-first.json --at 0,600,1200   # see what each t looks like
+npx evolve-compiler@1.4.5 build work/my-first.json out --animated-svg
 #   -> out/my-first.html  out/my-first.svg  out/my-first.anim.svg
 ```
 
