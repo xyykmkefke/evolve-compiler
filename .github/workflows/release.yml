@@ -78,7 +78,7 @@ jobs:
           for f in examples/out/*.html; do
           case "$f" in *"/index.html") continue;; esac   # index.html 是导航页，不是 evolve 产物
             n=$(basename "$f" .html)
-            if [ "$n" = "m0-stress" ]; then
+            if [ "$n" = "stress" ]; then
               python scripts/check-artifact.py "$f" --tier stress
             else
               python scripts/check-artifact.py "$f" --tier toy
@@ -106,7 +106,7 @@ jobs:
           - 产物由该 tag 自身代码构建（不可变快照，未使用任何缓存或外部二进制）：
             \`git rev-parse HEAD\` = $(git rev-parse HEAD)
           - 构建环境：Node $(node --version) / $(python --version 2>&1) / ubuntu-latest
-          - 内容：examples/*.json 全部合法样例（含 m0-stress）的 HTML、静态 SVG（t=0）与 SMIL 动画 SVG
+          - 内容：examples/*.json 全部合法样例（含 stress）的 HTML、静态 SVG（t=0）与 SMIL 动画 SVG
           - 体积门禁：toy 档（stress 样例按 stress 档）全部通过
           - 源码归档请使用 GitHub 自动生成的 Source code 包
           EOF

@@ -28,7 +28,7 @@ const ROOT = path.resolve(here, '..');
 const core = require('../src/core/render.js');
 
 const OUT_DIR = path.join(ROOT, 'examples', 'out');
-const DEFAULT_IRS = ['examples/m0-stress.json', 'examples/m2-handover.json'];
+const DEFAULT_IRS = ['examples/stress.json', 'examples/handover.json'];
 const FPS_BUDGET_MS = 1000 / 60; // 16.666…
 const SAMPLES = 200;
 

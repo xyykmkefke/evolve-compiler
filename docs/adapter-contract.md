@@ -12,7 +12,7 @@
 | **内容仓库** | 外部仓库（Adapter 主体所在） | 读取领域输入，承担布局/度量/稳定身份/身份交接，产出符合 schema v1.2 的 IR JSON | 不修改 core 语义、不绕过 check-ir.py |
 | **生成产物** | 构建输出（如 `examples/out/`，由主线统一重建） | 单文件 HTML/SVG，消费同一 `FrameDesc`；零第三方运行时依赖 | 不引入外部请求、不解释 IR |
 
-**真实 table-diff Adapter 主体属于外部内容仓库，本仓库不内置。** 本仓库只提供契约（`src/ir/schema.md`、本文档）与通用工具（`src/adapter/kit.js`），以及用于验证契约的 toy 级样例 `examples/m2-handover.json`。
+**真实 table-diff Adapter 主体属于外部内容仓库，本仓库不内置。** 本仓库只提供契约（`src/ir/schema.md`、本文档）与通用工具（`src/adapter/kit.js`），以及用于验证契约的 toy 级样例 `examples/handover.json`。
 
 ## 2. Adapter 职责
 
@@ -86,7 +86,7 @@ const keys = kit.handover({
 
 - `ease` / `hold` 写在区间首帧（`e` 作用于全部连续属性；`hold: true` 优先于 `e`，表示 step 切换）；`style`→`st`、`focus`、`z` 写在全部生成帧上。均可选，但引用 `ease`/`style` 时须在 IR 的 `ease`/`styles` 表中存在。
 - 调用方须确保 `t` 与 `t + dur` 不与该 `id` 的其他关键帧时间戳重复（`check-ir.py` 禁止同 id 重复时间戳），且属于 `[0, dur_total]`。
-- 完整可校验样例见 `examples/m2-handover.json`（1:N 交接 + `parent` 层级 + `link` 箭头 + `focus=false` 压暗）。
+- 完整可校验样例见 `examples/handover.json`（1:N 交接 + `parent` 层级 + `link` 箭头 + `focus=false` 压暗）。
 
 ### 4.4 `stepPlan({steps, hold, transition, start})`
 
@@ -112,9 +112,9 @@ const plan = kit.stepPlan({
 Adapter 产出的 JSON 必须通过下列门禁（Windows Git Bash，Python / Node）：
 
 ```bash
-python scripts/check-ir.py examples/m2-handover.json
-node scripts/build.js examples/m2-handover.json "$TMPDIR"
-python scripts/check-artifact.py "$TMPDIR/m2-handover.html" --tier toy
+python scripts/check-ir.py examples/handover.json
+node scripts/build.js examples/handover.json "$TMPDIR"
+python scripts/check-artifact.py "$TMPDIR/handover.html" --tier toy
 python -m unittest discover -s tests -v
 ```
 

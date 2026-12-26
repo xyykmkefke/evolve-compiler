@@ -13,7 +13,7 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-IR_PATH = ROOT / "examples" / "m0-minimal.json"
+IR_PATH = ROOT / "examples" / "hello-world.json"
 CORE = ROOT / "src" / "core" / "render.js"
 PAINT = ROOT / "src" / "exporters" / "paint.js"
 HTML = ROOT / "src" / "exporters" / "html.js"
@@ -81,7 +81,7 @@ class M0Tests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             subprocess.run(["node", str(BUILD), str(IR_PATH), d],
                            cwd=str(ROOT), capture_output=True, text=True, encoding="utf-8", errors="replace", check=True)
-            raw = (Path(d) / "m0-minimal.html").read_bytes()
+            raw = (Path(d) / "hello-world.html").read_bytes()
             gz = gzip.compress(raw, compresslevel=9)
             self.assertLess(len(raw), 30 * 1024, "raw 超过 30KB")
             self.assertLess(len(gz), 9 * 1024, "gzip 超过 9KB")
@@ -91,7 +91,7 @@ class M0Tests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             subprocess.run(["node", str(BUILD), str(IR_PATH), d],
                            cwd=str(ROOT), capture_output=True, text=True, encoding="utf-8", errors="replace", check=True)
-            text = (Path(d) / "m0-minimal.html").read_text(encoding="utf-8")
+            text = (Path(d) / "hello-world.html").read_text(encoding="utf-8")
             self.assertNotIn("<script src", text)
             self.assertNotIn("<link href", text)
             self.assertNotIn("@import", text)
@@ -103,7 +103,7 @@ class M0Tests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             subprocess.run(["node", str(BUILD), str(IR_PATH), d],
                            cwd=str(ROOT), capture_output=True, text=True, encoding="utf-8", errors="replace", check=True)
-            html_text = (Path(d) / "m0-minimal.html").read_text(encoding="utf-8")
+            html_text = (Path(d) / "hello-world.html").read_text(encoding="utf-8")
             # 抽取所有 <script> 块内容
             import re
             blocks = re.findall(r"<script>(.*?)</script>", html_text, re.S)
@@ -129,7 +129,7 @@ class M0Tests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             subprocess.run(["node", str(BUILD), str(IR_PATH), d],
                            cwd=str(ROOT), capture_output=True, text=True, encoding="utf-8", errors="replace", check=True)
-            html_text = (Path(d) / "m0-minimal.html").read_text(encoding="utf-8")
+            html_text = (Path(d) / "hello-world.html").read_text(encoding="utf-8")
             blocks = re.findall(r"<script>(.*?)</script>", html_text, re.S)
             stub = r"""
               const vm=require('vm');
@@ -310,7 +310,7 @@ class M0Tests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             subprocess.run(["node", str(BUILD), str(IR_PATH), d],
                            cwd=str(ROOT), capture_output=True, text=True, encoding="utf-8", errors="replace", check=True)
-            text = (Path(d) / "m0-minimal.html").read_text(encoding="utf-8")
+            text = (Path(d) / "hello-world.html").read_text(encoding="utf-8")
             m = re.search(r"style\.textContent\s*=\s*([\s\S]*?);\s*\n", text)
             css = "".join(re.findall(r"'((?:[^'\\]|\\.)*)'", m.group(1))) if m else ""
             if not css:

@@ -438,11 +438,11 @@ class M4VideoBridgeTests(unittest.TestCase):
         """video.js 不进入单文件 HTML/SVG 产物（ADR-0006 约束）。"""
         with tempfile.TemporaryDirectory() as d:
             r = subprocess.run(["node", str(BUILD),
-                                str(ROOT / "examples" / "m1-hierarchy.json"), d],
+                                str(ROOT / "examples" / "hierarchy.json"), d],
                                cwd=str(ROOT), capture_output=True, text=True, encoding="utf-8", errors="replace")
             self.assertEqual(r.returncode, 0, r.stderr)
-            html = (Path(d) / "m1-hierarchy.html").read_text(encoding="utf-8")
-            svg = (Path(d) / "m1-hierarchy.svg").read_text(encoding="utf-8")
+            html = (Path(d) / "hierarchy.html").read_text(encoding="utf-8")
+            svg = (Path(d) / "hierarchy.svg").read_text(encoding="utf-8")
             for marker in ("EvolveVideo", "captureStream", "MediaRecorder", "VideoEncoder"):
                 self.assertNotIn(marker, html)
                 self.assertNotIn(marker, svg)
@@ -452,7 +452,7 @@ class M4VideoBridgeTests(unittest.TestCase):
         text = DEMO.read_text(encoding="utf-8")
         # 契约锁定的相对路径（../../src/... 为复制到 examples/out/ 等下一级目录时的 onerror 兜底）
         for rel in ("../../src/core/render.js", "../../src/exporters/paint.js",
-                    "../../src/exporters/video.js", "../m1-hierarchy.json"):
+                    "../../src/exporters/video.js", "../hierarchy.json"):
             self.assertIn(rel, text)
         self.assertEqual(re.findall(r"https?://[^\s\"'<>]+", text), [])
         self.assertNotIn("cdn", text.lower())

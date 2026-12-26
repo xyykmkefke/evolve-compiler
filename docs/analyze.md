@@ -72,10 +72,10 @@ node scripts/build-index.mjs     # 生成 examples/out/index.html
 ```
 ## 1. 产物构成（raw / gzip 与三段占比，占比按 raw 计）
 文件                   raw  gzip  runtime     IR  外壳  每key边际  keys
-m0-minimal.html      21.2K  7.6K    93.0%   6.6%  0.5%    177.88B     8
-m1-hierarchy.html    22.1K  7.8K    89.1%  10.5%  0.4%    132.22B    18
-m1-link.html         22.0K  7.8K    89.4%  10.1%  0.4%    175.38B    13
-m2-handover.html     21.6K  7.6K    91.4%   8.2%  0.4%    138.69B    13
+hello-world.html      21.2K  7.6K    93.0%   6.6%  0.5%    177.88B     8
+hierarchy.html    22.1K  7.8K    89.1%  10.5%  0.4%    132.22B    18
+links.html         22.0K  7.8K    89.4%  10.1%  0.4%    175.38B    13
+handover.html     21.6K  7.6K    91.4%   8.2%  0.4%    138.69B    13
 memory-heap.html     27.4K  8.4K    72.0%  27.7%  0.3%    110.83B    70
 protocol-trace.html  25.3K  8.4K    77.8%  21.8%  0.4%    108.52B    52
 va-attribution.html  25.2K  8.3K    78.1%  21.6%  0.4%    101.35B    55
@@ -84,8 +84,8 @@ va-attribution.html  25.2K  8.3K    78.1%  21.6%  0.4%    101.35B    55
 
 ## 2. 求帧性能（t 均匀采样 200 次，60fps 预算 16.7ms）
 IR                         规模       p50   p99   max      16.7ms 余量
-examples/m0-stress.json    30u/600k  0.42  1.14  3.55  余 15.53ms (7%)
-examples/m2-handover.json  6u/13k    0.03  0.08  1.20  余 16.59ms (0%)
+examples/stress.json    30u/600k  0.42  1.14  3.55  余 15.53ms (7%)
+examples/handover.json  6u/13k    0.03  0.08  1.20  余 16.59ms (0%)
 ```
 
 读法：7 份产物都落在 toy 档（< 30KB raw）；runtime 固定约 19.7KB，是体积的下限，

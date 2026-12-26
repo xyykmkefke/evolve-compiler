@@ -21,19 +21,19 @@ CHECK_IR = ROOT / "scripts" / "check-ir.py"
 # 求帧，删去新增的 w/h 后取 JSON 的 sha256。新内核删去 w/h 后哈希相等 ⇒
 # 顶层字段与每项的每个旧字段逐一相同（哈希对逐字段差异敏感）。
 BASELINE = {
-    "m0-minimal": ["f01288f3967faff1d777392f5b8e28ed24c7aac5a71d3ff8682bd51f8c704875",
+    "hello-world": ["f01288f3967faff1d777392f5b8e28ed24c7aac5a71d3ff8682bd51f8c704875",
                    "4f8e3d614b720ca8e42f460163ff5117b08ae83bbab7828ad4494402a40b74fa",
                    "4874d332fcf8d7141d9f7d4598a2a67582284aa4939b503533e13d7b22f0292d"],
-    "m0-stress": ["afb44384d4a97f27d946e652c06662e0f07845cf25e458cb2a39b654aa7d26aa",
+    "stress": ["afb44384d4a97f27d946e652c06662e0f07845cf25e458cb2a39b654aa7d26aa",
                   "e0017a04ad4c4ce0a8a0ddd90f51e81212802068ecf0319662364e5ffb3e73ff",
                   "e3f90e2561b3ee4a889d6969b0922ba5f85d449100cbe3e6e1352d67ea68f6a3"],
-    "m1-hierarchy": ["364fd21925fba52e99d1748f6da601e9bfd8f2677d9905d043359dccfa9404a0",
+    "hierarchy": ["364fd21925fba52e99d1748f6da601e9bfd8f2677d9905d043359dccfa9404a0",
                      "c4996ee43ca6937316dd96021c16fe2a54eeada6078fba0c92d3a38a195ffc8c",
                      "5208dac0e16e05d203352e942485c4ddf7853d3a10981d93348e0e202e512071"],
-    "m1-link": ["35292e95bc7f1b253272032b4710a7e2a37eb2ca8f150cf3b2cc247c41dbc5de",
+    "links": ["35292e95bc7f1b253272032b4710a7e2a37eb2ca8f150cf3b2cc247c41dbc5de",
                 "a28ab5df68ca78edf1279c016c2be0aad9672244e7a3878ae3815ba8eb86cb32",
                 "6d8cd36a4957edae6a2ba12a2a6ed81f26b5953c49faddd051917e7a2cca8c00"],
-    "m2-handover": ["ad1e3787fa14b5666c9b0e2928655c7ce29957b6dd992c23868b36247b1f16c2",
+    "handover": ["ad1e3787fa14b5666c9b0e2928655c7ce29957b6dd992c23868b36247b1f16c2",
                     "ba44494536309701c6618b901abcd9b57c47bba26efec52a356dd25a1653827d",
                     "b531ffdb4c7a7c29eac6686a381e9d144dac82d40b08b4da01da7e5259af55c1"],
 }
@@ -109,6 +109,7 @@ class V13Tests(unittest.TestCase):
             const ir=JSON.parse(fs.readFileSync('examples/'+f+'.json','utf8'));
             [0,500,1000].forEach(function(t,idx){
               const frame=core.renderFrame(ir,t);
+              delete frame.bg; // v1.5 新增画布背景
               for(const u of frame.units){
                 if(!('w' in u)||!('h' in u)) bad.push(f+'@'+t+' 缺 w/h: '+u.id);
                 if(u.kind==='rect'){
@@ -117,10 +118,11 @@ class V13Tests(unittest.TestCase):
                   bad.push(f+'@'+t+' 非 rect 的 w/h 非 null: '+u.id);
                 }
                 const expect=u.kind==='link'?old.concat(linkExtra):old;
-                const keys=Object.keys(u).filter(function(k){return k!=='w'&&k!=='h';});
+                const keys=Object.keys(u).filter(function(k){
+                  return k!=='w'&&k!=='h'&&k!=='r'&&k!=='align';});
                 if(keys.join(',')!==expect.join(',') && keys.sort().join(',')!==expect.slice().sort().join(','))
                   bad.push(f+'@'+t+' 旧字段集合漂移: '+u.id+' -> '+keys.join(','));
-                delete u.w; delete u.h;
+                delete u.w; delete u.h; delete u.r; delete u.align;
               }
               const h=crypto.createHash('sha256').update(JSON.stringify(frame)).digest('hex');
               if(h!==base[f][idx]) bad.push(f+'@'+t+' 与 v1.2 基线不一致');

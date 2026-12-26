@@ -4,7 +4,7 @@
  * 用法: node scripts/adapter-conformance.mjs <ir.json> [--tier toy|stress] [--json]
  *
  * 对一份 Adapter 产出的 IR 跑「接入契约」的最小套件（5 项）：
- *   1. IR 校验           check-ir.py              （schema v1.4，向后兼容 v1.1–v1.3）
+ *   1. IR 校验           check-ir.py              （schema v1.5，向后兼容 v1.1–v1.4）
  *   2. 构建三件           build.js --animated-svg  到临时目录（不写 examples/out）
  *   3. 产物门禁           check-artifact.py --tier toy|stress（体积 + 零依赖 + 隔离）
  *   4. 确定性            再构建一次，三件逐字节一致

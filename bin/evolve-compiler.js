@@ -83,7 +83,7 @@ function help() {
     '      校验 IR 并输出 <outdir>/<name>.html（单文件互动组件）、',
     '      <name>.svg（t=0 静态帧）；--animated-svg 追加 SMIL 动画 SVG。',
     '  evolve-compiler check <ir.json>',
-    '      仅校验 IR，符合 schema v1.4（兼容 v1.1/v1.2/v1.3）。',
+    '      仅校验 IR，符合 schema v1.5（兼容 v1.1/v1.2/v1.3/v1.4）。',
     '  evolve-compiler frames <ir.json> [--at 0,500,1000] [--json]',
     '      帧回喂：把某时刻的 FrameDesc 打成 JSON / 摘要（给人和 AI agent 看）。',
     '  evolve-compiler init [dir]',

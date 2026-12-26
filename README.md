@@ -1,24 +1,46 @@
 # evolve-compiler
 
 <p align="center">
-  <img src="docs/assets/readme-banner.svg" alt="evolve-compiler 自动播放演进动画（由真实产物 va-attribution.anim.svg 生成）" width="640">
+  <img src="docs/assets/readme-hero.svg" alt="由真实数据生成的浅色圆角演进动画代表帧" width="680">
 </p>
 
-> 通用的「过程演进动画」编译器：把任意前后状态序列编译成可交互、零门槛、可嵌入的演示产物。
+**把两份表格 / 数据的前后差异，编译成约 25 KB 的单文件动画**——直接拖进 README、PR 或汇报里播放，不用录屏、不用装插件、零第三方运行时依赖。
 
-**在线 demo（无需安装，点开即播）**：https://xyykmkefke.github.io/evolve-compiler/
-
-**状态：v1.4.5 · P0 硬化 + P1 三领域 Adapter + P3 分发 + P2 颜色插值（ADR-0008）全部完成（113/113 测试、真实浏览器 9/9、CI 双 OS 全绿；MP4 为条件性承诺）· schema v1.4 · 本地优先 · 产物零第三方运行时依赖 · [npm 已发布](https://www.npmjs.com/package/evolve-compiler)**
+**[▶ 在线 demo：点开即看](https://xyykmkefke.github.io/evolve-compiler/)** · [npm 包](https://www.npmjs.com/package/evolve-compiler) · [English](README.en.md)
 
 [![ci](https://github.com/xyykmkefke/evolve-compiler/actions/workflows/ci.yml/badge.svg)](https://github.com/xyykmkefke/evolve-compiler/actions/workflows/ci.yml)
 [![releases](https://img.shields.io/github/v/release/xyykmkefke/evolve-compiler?include_prereleases&label=release)](https://github.com/xyykmkefke/evolve-compiler/releases)
 [![npm](https://img.shields.io/npm/v/evolve-compiler?label=npm)](https://www.npmjs.com/package/evolve-compiler)
 
----
+## 30 秒跑起来
 
-## 一句话定位
+需要 Node ≥ 18 与 Python 3（都只用标准库），不用 clone 仓库：
 
-输入一份 **Keyed Frame Sequence（IR）**，经确定性帧内核 `renderFrame(ir, t) → FrameDesc` 求帧，再由薄发射器输出单文件 HTML（M0–M2）→ SVG / GIF（M3）→ MP4（M4，条件性）。
+```bash
+npx evolve-compiler@1.5.0 init work
+npx evolve-compiler@1.5.0 build work/my-first.json work/out --animated-svg
+# -> work/out/my-first.html（双击即播）+ 静态 SVG + SMIL 动画 SVG
+```
+
+把它改成你的数据：打开 `my-first.json` 改 `text` 与 `t` 即可。你也可以先看现成的真实样例——[在线 demo](https://xyykmkefke.github.io/evolve-compiler/) 里有表格回归、内存堆、协议轨迹、归因报告等 11 个样例。
+
+## 它解决什么问题
+
+文本 diff 的信息全对，但它只给你**结果**，不给你**过程**：哪一格变了、哪一行删了、哪一行新来的。人讲清楚一次改动，靠的往往是手势和指哪说哪——`evolve-compiler` 把「指哪说哪」编译成能反复播放的东西：
+
+| 你在看的真实场景 | 编译出来的效果 | 在线看 |
+| --- | --- | --- |
+| 表格前后回归（改一格 / 删一行 / 加一行） | 改动格跳焦点、删行淡出、加行淡入，其余压暗 0.35 | [table-regression](https://xyykmkefke.github.io/evolve-compiler/table-regression.html) |
+| 内存堆快照演变 | 堆块按真实大小（w/h）伸缩、移动、生灭 | [memory-heap](https://xyykmkefke.github.io/evolve-compiler/memory-heap.html) |
+| HTTP 协议轨迹 | 请求/响应按时间轴出现，状态色平滑过渡 | [protocol-trace](https://xyykmkefke.github.io/evolve-compiler/protocol-trace.html) |
+
+它是「领域无关编译器 + 薄 Adapter」：工具只认一份 Keyed Frame Sequence IR（`v1.5`，含平移缩放、任意宽高、圆角 `r`、对齐 `align`、颜色插值、层级 `parent`、连接线 `link`、背景 `bg`），领域知识由几十行 Adapter 注入。**内部里程碑编号式的工程展示不是它的目的——上面那三行才是。**
+
+> 状态：v1.5.0 · P0–P3 与 P2 颜色插值全部完成（119/119 测试、真实浏览器验收、CI 双 OS 全绿；MP4 为条件性承诺）· schema v1.5 · 本地优先 · 产物零第三方运行时依赖。开发里程碑细节见 `STATUS.md` 与 `docs/ROADMAP.md`。
+
+## 一句话定位（技术向）
+
+输入一份 **Keyed Frame Sequence（IR）**，经确定性帧内核 `renderFrame(ir, t) → FrameDesc` 求帧，再由薄发射器输出单文件 HTML（M0–M2）→ SVG（M3）→ MP4（M4，条件性）。
 
 - **工具本身不认识任何领域**：不解析代码、不解析表格、不解析内存。
 - **具体性由接入的 Adapter 注入**：代码 / 表格 / 内存 / 协议各自产出符合 `src/ir` schema 的 JSON。
@@ -26,9 +48,7 @@
 
 ## 为什么存在
 
-"把看不见的变化过程演出来"是技术演示最抓人的形态，但现有工具要么锁死在代码/git 领域（Shiki Magic Move、gitlogue、diffreel、Snappify），要么是重型渲染/编辑器（Lottie 创作端、Remotion、Manim、Motion Canvas）。**尚未被占位的窄交集**是「领域无关 IR + Adapter SDK + 零安装单文件互动 HTML」——不与该赛道头部正面竞争，差异化在表格/内存/协议/配置等尚无精致回放工具的领域（见 `docs/research/技术基线.md` 与 `无盲区尽调.md`）。
-
-本仓库只做这一层通用编译器，Adapter 属于各内容仓库，产物是生成物而非仓库。
+"把看不见的变化过程演出来"是技术演示最抓人的形态，但现有工具要么锁死在代码/git 领域（Shiki Magic Move、gitlogue、Snappify），要么是重型渲染/编辑器（Lottie 创作端、Remotion、Manim、Motion Canvas）。**尚未被占位的窄交集**是「领域无关 IR + Adapter SDK + 零安装单文件互动 HTML」——不与该赛道头部正面竞争，差异化在表格/内存/协议/配置等尚无精致回放工具的领域（见 `docs/research/技术基线.md` 与 `无盲区尽调.md`）。
 
 ## 边界（单一职责）
 
@@ -47,7 +67,7 @@
                                     player/（嵌入运行时）
 ```
 
-- `src/ir` — Keyed Frame Sequence schema（v1.4）与校验器（唯一契约）
+- `src/ir` — Keyed Frame Sequence schema（v1.5）与校验器（唯一契约）
 - `src/core` — `renderFrame(ir, t) → FrameDesc` 纯函数帧内核 + keyed 插值 / 聚焦（不直接画像素）
 - `src/exporters` — `paintCanvas` / `paintSVG` 等薄发射器，消费同一 `FrameDesc`
 - `src/player` — 可嵌入 `<script>` 运行时，只带 IR 数据
@@ -55,21 +75,21 @@
 ## 快速开始
 
 ```bash
-python scripts/check-ir.py examples/m0-minimal.json          # IR 校验（v1.4 兼容 v1.1/v1.2/v1.3）
-node scripts/build.js examples/m2-handover.json examples/out --animated-svg  # HTML + 静态 SVG + SMIL 动画 SVG
-python scripts/check-artifact.py examples/out/m2-handover.html
-python -m unittest discover -s tests -v                       # M0–M4 全量测试（113 项）
+python scripts/check-ir.py examples/hello-world.json          # IR 校验（v1.5 兼容 v1.1–v1.4）
+node scripts/build.js examples/handover.json examples/out --animated-svg  # HTML + 静态 SVG + SMIL 动画 SVG
+python scripts/check-artifact.py examples/out/handover.html
+python -m unittest discover -s tests -v                       # M0–M4 全量测试（119 项）
 ```
 
 安装为 CLI（需 Node ≥ 18 与 Python 3，均仅用标准库；`npm pack --dry-run` 16 文件，体积以 `npm run pack-check` 实测为准）：
 
 ```bash
-npx evolve-compiler@1.4.5 build examples/m0-minimal.json out --animated-svg  # 直接从 npm 运行
+npx evolve-compiler@1.5.0 build examples/hello-world.json out --animated-svg  # 直接从 npm 运行
 npm install -g evolve-compiler                         # 或全局安装
-evolve-compiler build examples/m0-minimal.json out --animated-svg
-evolve-compiler check examples/m0-minimal.json
+evolve-compiler build examples/hello-world.json out --animated-svg
+evolve-compiler check examples/hello-world.json
 evolve-compiler init my-work                           # 写一份最小 my-first.json 模板
-evolve-compiler frames examples/m0-minimal.json --at 0,500,1000 --json   # 帧回喂：FrameDesc → JSON
+evolve-compiler frames examples/hello-world.json --at 0,500,1000 --json   # 帧回喂：FrameDesc → JSON
 npm run pack-check                                     # 包体检：白名单 / 体积 / 零依赖
 ```
 
@@ -103,7 +123,7 @@ npm run pack-check                                     # 包体检：白名单 /
 ```
 
 ```bash
-npx evolve-compiler@1.4.5 build my-first.json out --animated-svg
+npx evolve-compiler@1.5.0 build my-first.json out --animated-svg
 # -> out/my-first.html（单文件，双击即播）· my-first.svg（t=0 静态帧）· my-first.anim.svg（SMIL 动画 SVG）
 ```
 
@@ -121,9 +141,9 @@ npx evolve-compiler@1.4.5 build my-first.json out --animated-svg
   with: { python-version: "3.11" }
 - id: build
   continue-on-error: true          # warn(1)/block(2) 不立即终止，便于读取 status 分支处理
-  uses: xyykmkefke/evolve-compiler/.github/actions/evolve-build@v1.4.5
+  uses: xyykmkefke/evolve-compiler/.github/actions/evolve-build@v1.5.0
   with:
-    ir: examples/m0-minimal.json
+    ir: examples/hello-world.json
     out: dist
     tier: toy                       # 或 stress
     animated-svg: "true"

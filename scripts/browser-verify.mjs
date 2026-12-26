@@ -112,7 +112,7 @@ function main() {
   };
 
   // ---------- 1 & 2：HTML 能渲染 + SMIL 真的在推进 ----------
-  const samples = ['m0-minimal', 'va-attribution', 'm1-link'];
+  const samples = ['hello-world', 'va-attribution', 'links'];
   for (const name of samples) {
     const html = path.join(ROOT, 'examples', 'out', name + '.html');
     const anim = path.join(ROOT, 'examples', 'out', name + '.anim.svg');
@@ -136,7 +136,7 @@ function main() {
   }
 
   // ---------- 3：宿主 CSS 注入前后画面必须逐字节一致 ----------
-  for (const name of ['m0-minimal', 'va-attribution']) {
+  for (const name of ['hello-world', 'va-attribution']) {
     const src = path.join(ROOT, 'examples', 'out', name + '.html');
     if (!fs.existsSync(src)) continue;
     const plain = path.join(out, name + '.plain.png');
@@ -151,8 +151,8 @@ function main() {
   }
 
   // ---------- 4：同页两个产物不互相覆盖 ----------
-  const a = path.join(ROOT, 'examples', 'out', 'm0-minimal.html');
-  const b = path.join(ROOT, 'examples', 'out', 'm2-handover.html');
+  const a = path.join(ROOT, 'examples', 'out', 'hello-world.html');
+  const b = path.join(ROOT, 'examples', 'out', 'handover.html');
   if (fs.existsSync(a) && fs.existsSync(b)) {
     const multi = path.join(out, 'multi.html');
     makeMultiPage(fs.readFileSync(a, 'utf8'), fs.readFileSync(b, 'utf8'), multi);

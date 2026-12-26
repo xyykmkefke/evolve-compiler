@@ -1,6 +1,6 @@
 /* evolve-compiler · 确定性帧内核（唯一真相源）
  * renderFrame(ir, t) -> FrameDesc（纯数据，不画像素）
- * 契约见 src/ir/schema.md v1.4 与 ADR-0002 / ADR-0004 / ADR-0008。
+ * 契约见 src/ir/schema.md v1.5 与 ADR-0002 / ADR-0004 / ADR-0008 / ADR-0009。
  * 纯函数：无 Date.now / 随机 / 可变状态 / 绘图 API。
  * 同一份文件用于构建期与嵌入产物，消除双实现分叉。
  */
@@ -59,13 +59,15 @@
 
   // w/h（v1.3）：可选矩形宽高（px），缺省 null 时退化为 8*s。
   // fill/stroke（v1.4，ADR-0008）：可选 Key 级颜色，sRGB 插值，缺省回退离散样式色。
+  // r/align/bg（v1.5，ADR-0009）：rect 圆角、text 对齐、画布背景。
   var DEFAULTS = {
-    x: 0, y: 0, a: 1, s: 1, w: null, h: null, fill: null, stroke: null,
-    focus: true, z: 0, st: null, text: ''
+    x: 0, y: 0, a: 1, s: 1, w: null, h: null, r: null,
+    fill: null, stroke: null,
+    focus: true, z: 0, st: null, text: '', align: 'left'
   };
-  var CONTINUOUS = ['x', 'y', 'a', 's', 'w', 'h'];
+  var CONTINUOUS = ['x', 'y', 'a', 's', 'w', 'h', 'r'];
   var COLORS = ['fill', 'stroke'];
-  var DISCRETE = ['focus', 'z', 'st', 'text'];
+  var DISCRETE = ['focus', 'z', 'st', 'text', 'align'];
 
   // #RGB / #RRGGBB -> [r,g,b]；非法返回 null
   function parseHex(s) {
@@ -141,8 +143,8 @@
     var state = { t: q(t), id: k0.id, kind: k0.kind };
     for (var i = 0; i < CONTINUOUS.length; i++) {
       var p = CONTINUOUS[i];
-      // w/h 未声明时 null 不参与算术，交由 renderFrame 退化为 8*s 常量
-      var hole = (p === 'w' || p === 'h') && (k0[p] == null || k1[p] == null);
+      // w/h/r 未声明时 null 不参与算术，交由 renderFrame 退化为常量
+      var hole = (p === 'w' || p === 'h' || p === 'r') && (k0[p] == null || k1[p] == null);
       state[p] = hole ? null : q(k0[p] + (k1[p] - k0[p]) * eased);
     }
     for (var j = 0; j < DISCRETE.length; j++) {
@@ -168,19 +170,21 @@
     return tbl;
   }
 
-  // 锚点包围盒（v1.3）：rect 读 FrameDesc 的 (w, h)（缺省退化 8*s）；
-  // text 保持 v1.2 契约 (x, y, text.length * fontSize * 0.6 * s, fontSize * s)。
+  // 锚点包围盒（v1.3 + v1.5）：rect 读 FrameDesc 的 (w, h)（缺省退化 8*s）；
+  // text 保持 v1.2 契约 (text.length * fontSize * 0.6 * s, fontSize * s)，
+  // v1.5 的 align 决定 x 是左/中/右锚点，据此换算包围盒左边界。
   // 以字号/缩放计算，center 取中点，top/bottom/left/right 取对应边中点。
   function anchorPoint(u, anchor) {
-    var w, h;
+    var w, h, x = u.x, y = u.y;
     if (u.kind === 'rect') {
       w = u.w != null ? u.w : 8 * u.s;
       h = u.h != null ? u.h : 8 * u.s;
     } else {
       w = u.text.length * u.fontSize * 0.6 * u.s;
       h = u.fontSize * u.s;
+      if (u.align === 'center') x -= w / 2;
+      else if (u.align === 'right') x -= w;
     }
-    var x = u.x, y = u.y;
     if (anchor === 'top') return { x: q(x + w / 2), y: q(y) };
     if (anchor === 'bottom') return { x: q(x + w / 2), y: q(y + h) };
     if (anchor === 'left') return { x: q(x), y: q(y + h / 2) };
@@ -222,6 +226,8 @@
         text: u.kind === 'text' ? st.text : '',
         w: null,
         h: null,
+        r: null,
+        align: u.kind === 'text' ? st.align : null,
         // v1.4：Key 级插值色优先，缺省时回退离散样式色（旧 IR 恒为 null，逐字节兼容）
         fill: normColor(st.fill) || style.fill || '#ffffff',
         fontFamily: style.fontFamily || 'monospace',
@@ -302,6 +308,8 @@
         var stc = states[out[c].id];
         out[c].w = stc.w != null ? q(stc.w) : q(8 * cc.effS);
         out[c].h = stc.h != null ? q(stc.h) : q(8 * cc.effS);
+        // v1.5：圆角半径钳制在 [0, min(w,h)/2]，两后端无需再做二次钳制
+        out[c].r = q(Math.max(0, Math.min(stc.r != null ? stc.r : 0, out[c].w / 2, out[c].h / 2)));
       }
     }
 
@@ -336,6 +344,7 @@
       t: q(t),
       w: ir.w,
       h: ir.h,
+      bg: normColor(ir.bg) || '#0d1117',
       dimFactor: DIM_FACTOR,
       units: out
     };

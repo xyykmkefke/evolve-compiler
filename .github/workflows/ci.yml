@@ -50,12 +50,12 @@ jobs:
           python --version
           git --version
 
-      - name: IR 校验（5 份合法样例）
+      - name: IR 校验（6 份合法样例）
         shell: bash
         run: |
-          for f in examples/m0-minimal.json examples/m0-stress.json \
-                   examples/m1-hierarchy.json examples/m1-link.json \
-                   examples/m2-handover.json; do
+          for f in examples/hello-world.json examples/stress.json \
+                   examples/hierarchy.json examples/links.json \
+                   examples/handover.json examples/project-history.json; do
             python scripts/check-ir.py "$f"
           done
 
@@ -76,7 +76,7 @@ jobs:
       - name: 构建（HTML + 静态 SVG + SMIL 动画 SVG）
         shell: bash
         run: |
-          for n in m0-minimal m1-hierarchy m1-link m2-handover va-attribution memory-heap protocol-trace table-regression memory-heap protocol-trace; do
+          for n in hello-world hierarchy links handover project-history va-attribution memory-heap protocol-trace table-regression memory-heap protocol-trace; do
             node scripts/build.js "examples/$n.json" examples/out --animated-svg
           done
           # 边界样例：构建到临时目录，不写 examples/out（那里是逐字节一致性基线）
@@ -90,7 +90,7 @@ jobs:
       - name: 产物门禁（toy 档）
         shell: bash
         run: |
-          for n in m0-minimal m1-hierarchy m1-link m2-handover va-attribution memory-heap protocol-trace table-regression memory-heap protocol-trace; do
+          for n in hello-world hierarchy links handover project-history va-attribution memory-heap protocol-trace table-regression memory-heap protocol-trace; do
             python scripts/check-artifact.py "examples/out/$n.html" --tier toy
           done
           edge_out="${RUNNER_TEMP:-${TMPDIR:-/tmp}}/evolve-edge"
@@ -106,8 +106,8 @@ jobs:
           d=$(mktemp -d)
           # Windows(Git Bash) 下把 MSYS 路径转成原生路径，避免 node/python 解析到别的盘符
           if command -v cygpath >/dev/null 2>&1; then d=$(cygpath -w "$d"); fi
-          node scripts/build.js examples/m0-stress.json "$d"
-          python scripts/check-artifact.py "$d/m0-stress.html" --tier stress
+          node scripts/build.js examples/stress.json "$d"
+          python scripts/check-artifact.py "$d/stress.html" --tier stress
 
       - name: 产物确定性校验（重建结果与仓库提交版本逐字节一致）
         shell: bash
@@ -163,7 +163,7 @@ jobs:
         continue-on-error: true
         uses: ./.github/actions/evolve-build
         with:
-          ir: examples/m0-minimal.json
+          ir: examples/hello-world.json
           out: ${{ runner.temp }}/evolve-pass
           tier: toy
           animated-svg: "true"
@@ -181,7 +181,7 @@ jobs:
         continue-on-error: true
         uses: ./.github/actions/evolve-build
         with:
-          ir: examples/m0-stress.json
+          ir: examples/stress.json
           out: ${{ runner.temp }}/evolve-warn
           tier: toy
           animated-svg: "false"
@@ -240,12 +240,12 @@ jobs:
           node --version
           python --version
 
-      - name: IR 校验（5 份合法样例）
+      - name: IR 校验（6 份合法样例）
         shell: bash
         run: |
-          for f in examples/m0-minimal.json examples/m0-stress.json \
-                   examples/m1-hierarchy.json examples/m1-link.json \
-                   examples/m2-handover.json; do
+          for f in examples/hello-world.json examples/stress.json \
+                   examples/hierarchy.json examples/links.json \
+                   examples/handover.json examples/project-history.json; do
             python scripts/check-ir.py "$f"
           done
 

@@ -1,11 +1,11 @@
 # ROADMAP · 长程方案
 
-> 更新：2026-12-26 · 基线：`v1.4.5`（schema v1.4，113/113 测试，npm 已发布，CI 全绿）
+> 更新：2026-12-26 · 基线：`v1.5.0`（schema v1.5，119/119 测试，npm 已发布，CI 全绿）
 > 原则：**先证伪再扩容**。每个阶段能用一句可证伪的话判定成败；做不动就停，不硬撑。
 
 ## 0. 现在的真实位置
 
-编译器侧已闭环：IR → 确定性帧内核 → 三种零依赖后端（HTML / 静态 SVG / SMIL 动画 SVG）+ 视频条件性桥接 + Adapter SDK + 字典 delta 编码，113 项测试、六项门禁（`CONTRIBUTING.md` §2）。
+编译器侧已闭环：IR → 确定性帧内核 → 三种零依赖后端（HTML / 静态 SVG / SMIL 动画 SVG）+ 视频条件性桥接 + Adapter SDK + 字典 delta 编码，119 项测试、六项门禁（`CONTRIBUTING.md` §2）。
 
 已有真实输入：`table-diff`（表格前后状态）、`visual-assert`（差异归因过程），以及 P1 三个领域 Adapter（内存堆 / 协议轨迹 / 表格回归，core 零改动）。
 
@@ -14,7 +14,7 @@
 | 风险 | 现状 | 为什么危险 |
 | --- | --- | --- |
 | **视频跨播放器兼容性** | MediaRecorder 与 mediabunny 注入两条路径均已真实编码并通过容器回读（T0.2）；独立解码器 FFmpeg 6.0 完整解码三份落盘视频，帧数 96/93/97 与浏览器回读一致（T0.2 §7）；两条 MP4 的容器形态不同——recordVideo 是 fMP4、WebCodecs+mediabunny 是非分片 faststart MP4（T0.2 §8） | 真实剪辑软件：**必剪 3.3.9 已实测通过**（WebCodecs+mediabunny 非分片 MP4：导入→预览→上轨→导出 100%，导出物 3.20 s / 96 帧，T0.2 §8.1）；Premiere / DaVinci / 剪映 仍未实测（本机无这三家）；风险主要在 MediaRecorder 路径的 fMP4（必剪上未测），交剪辑软件建议走 WebCodecs 路径，fMP4 可用 FFmpeg `-c copy` 重封装兜底 |
-| **生态与分发深度** | npm `evolve-compiler@1.4.5` 已发布（latest），composite Action 已落地并由 CI `action-smoke` 实跑，但无第三方真实使用 | 分发渠道已打通，生态仍待增长（P4 止损判据：6 个月无第三方使用则降级为个人工具箱） |
+| **生态与分发深度** | npm `evolve-compiler@1.5.0` 已发布（latest），composite Action 已落地并由 CI `action-smoke` 实跑，但无第三方真实使用 | 分发渠道已打通，生态仍待增长（P4 止损判据：6 个月无第三方使用则降级为个人工具箱） |
 | **表达力按需未定** | 颜色插值已按 ADR-0008 落地（schema v1.4）；图像单元 / 1:N 重写 / 旋转仍无真实需求依据，按 ADR-0008 条件触发清单等待 | 不该为能力而能力，须先有真实 Adapter 用到再写 ADR |
 
 ## 1. P0 · 硬化：把"stub 里成立"变成"真跑过"（**T0.1–T0.4 全部完成 2026-12-25**）
@@ -72,7 +72,7 @@
 
 | # | 任务 | 判据 | 状态 |
 | --- | --- | --- | --- |
-| T3.1 | npm 包（`bin` + `files` 白名单 + `pack-check` 体检，语料不入包） | `npm pack --dry-run` ≤ 30 文件 / ≤ 2 MB；`npx evolve-compiler build <ir> <out>` 可用 | ✅ `evolve-compiler@1.4.5` 已发布为 latest，17 文件 / 43.7 KB tarball / 122.3 KB 解包（以 `tools/pack-check.mjs` 实测为准），`npx` 实测通过 |
+| T3.1 | npm 包（`bin` + `files` 白名单 + `pack-check` 体检，语料不入包） | `npm pack --dry-run` ≤ 30 文件 / ≤ 2 MB；`npx evolve-compiler build <ir> <out>` 可用 | ✅ `evolve-compiler@1.5.0` 已发布为 latest（以 `tools/pack-check.mjs` 实测为准），17 文件 / 42 KB 级 tarball（以 `tools/pack-check.mjs` 实测为准），`npx` 实测通过 |
 | T3.2 | GitHub Action（composite，输入 IR、输出产物，退出码按 pass/warn/block） | 在真实 workflow 里跑通一次并留 run 链接 | ✅ `.github/actions/evolve-build`，CI `action-smoke` 三态全过，run https://github.com/xyykmkefke/evolve-compiler/actions/runs/51727929966 |
 | T3.3 | 示例索引页（一个 HTML 列出全部 demo，直接点开播放） | 页面本身由本项目编译产出（自己吃自己的狗粮） | ✅ `examples/out/index.html` |
 | T3.4 | 传播资产：README 顶部一段自动播放动画 | 用真实产物生成，不用外部截图 | ✅ README 顶部循环 SMIL banner，由真实产物 `examples/out/va-attribution.anim.svg` 重排生成；CDP 真实时间截图实测推进 |
@@ -104,7 +104,7 @@ P4 贯穿始终（判据文化 + 止损）
 
 > **A1/A2/A3 三项采用验证已于 2026-12-26 全部完成（在线 demo：https://xyykmkefke.github.io/evolve-compiler/ ）。现在该做的是「观察与响应」：盯外部反馈（issue / Discussion / 引用），core 保持冻结，只走 §8.2 触发线。**
 >
-> `v1.0.0` 已发布：三条 1.0 判据、P3 全部四项、P0 全部四项（含 T0.2 真实视频编码与 mediabunny WebCodecs 注入链路）均已达成；`v1.4.0` 追加 P2 颜色插值（ADR-0008）；`v1.4.5` 已在 npm latest。剪辑软件：**必剪 3.3.9 已实测通过（WebCodecs 路径，T0.2 §8.1）**，必剪上的 fMP4 路径与 Premiere / DaVinci / 剪映 仍未测。**长程路线（core 冻结 + 采用验证 + 止损时钟，见 §8）。**
+> `v1.0.0` 已发布：三条 1.0 判据、P3 全部四项、P0 全部四项（含 T0.2 真实视频编码与 mediabunny WebCodecs 注入链路）均已达成；`v1.4.0` 追加 P2 颜色插值（ADR-0008）；`v1.5.0` 已在 npm latest。剪辑软件：**必剪 3.3.9 已实测通过（WebCodecs 路径，T0.2 §8.1）**，必剪上的 fMP4 路径与 Premiere / DaVinci / 剪映 仍未测。**长程路线（core 冻结 + 采用验证 + 止损时钟，见 §8）。**
 
 
 ## 8. v1.4.3 收官后的长程路线（2026-12-26 修订）：core 功能冻结 + 采用验证期 + 一个止损时钟
@@ -114,7 +114,7 @@ P4 贯穿始终（判据文化 + 止损）
 > 因此按 P4 原意拆成两层：**core 功能冻结**（保留）与 **采用验证动作主动做**（替代「只维护」）。观察期到 2027-06-24 结束，
 > 到期按 8.4 判据决定是否降级。本次只改文档，不动 `src/`。
 
-**结论先行**：P0–P3 全部完成、v1.4.5 已在 npm（latest）、必剪 3.3.9 实测通过 → 项目进入 **core 功能冻结的采用验证期**；
+**结论先行**：P0–P3 全部完成、v1.5.0 已在 npm（latest）、必剪 3.3.9 实测通过 → 项目进入 **core 功能冻结的采用验证期**；
 core 能力扩张只走「真实需求触发 → 先写 ADR」；观察期内**主动做低成本采用动作**，看能不能换来第一次第三方真实使用（P4 止损时钟）。
 
 ### 8.1 线一 · 维护与冻结（常态，低成本，必做）

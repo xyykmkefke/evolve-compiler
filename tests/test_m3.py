@@ -20,7 +20,7 @@ SVG = ROOT / "src" / "exporters" / "svg.js"
 BUILD = ROOT / "scripts" / "build.js"
 CHECK_IR = ROOT / "scripts" / "check-ir.py"
 EXAMPLES = ROOT / "examples"
-SAMPLES = ["m0-minimal", "m1-hierarchy", "m1-link", "m2-handover"]
+SAMPLES = ["hello-world", "hierarchy", "links", "handover"]
 NS = {"s": "http://www.w3.org/2000/svg"}
 LOCAL = "{http://www.w3.org/2000/svg}"
 BG = "fill=#0d1117"
@@ -250,7 +250,7 @@ class M3AnimatedSVGTests(unittest.TestCase):
 
     def test_build_flag_animated_svg_and_no_flag_unchanged(self):
         """build.js --animated-svg 产出 <name>.anim.svg 且通过体积/格式校验；无标志保持原行为。"""
-        name = "m1-link"
+        name = "links"
         with tempfile.TemporaryDirectory() as d:
             out = run_check(["node", str(BUILD),
                              str(EXAMPLES / (name + ".json")), d, "--animated-svg"])

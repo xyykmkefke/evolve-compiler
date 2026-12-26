@@ -1,19 +1,21 @@
-# Keyed Frame Sequence IR · Schema v1.4
+# Keyed Frame Sequence IR · Schema v1.5
 
 > 唯一契约。所有 Adapter 产出符合本 schema 的 JSON；`src/core` 只消费本结构。
 > v1.1 修订（2026-12-24）：依据 `docs/research/无盲区尽调.md` 修复自洽性漏洞（F3 / A2 / A3）。
 > v1.2 兼容修订（2026-12-24）：顶层 `v` 仍为 `1`，新增 `parent` 层级与 `link` 连接单元，落地 ADR-0004；v1.1 已成立的 M0 结论与语义全部保持。
 > v1.3 兼容修订（2026-12-25）：顶层 `v` 仍为 `1`，`rect` 单元可通过 Key 的可选 `w` / `h` 指定任意宽高（可插值）；未声明时逐字段退化为 v1.2 的 `8 * s`。v1.0~v1.2 的 IR 与 FrameDesc 旧字段语义全部保持。
-> v1.4 兼容修订（2026-12-25，ADR-0008）：顶层 `v` 仍为 `1`，Key 新增可选 `fill` / `stroke` 颜色（`##RGB` / `#RRGGBB`，不带 alpha），sRGB 通道线性插值；未声明时回退离散样式色。v1.0~v1.3 的 IR 与 FrameDesc 逐字段保持。
+> v1.4 兼容修订（2026-12-25，ADR-0008）：顶层 `v` 仍为 `1`，Key 新增可选 `fill` / `stroke` 颜色（`#RGB` / `#RRGGBB`，不带 alpha），sRGB 通道线性插值；未声明时回退离散样式色。v1.0~v1.3 的 IR 与 FrameDesc 逐字段保持。
+> v1.5 兼容修订（2026-12-26，ADR-0009）：顶层 `v` 仍为 `1`，新增顶层可选 `bg`（画布背景色）、Key 级 `r`（rect 圆角半径，可插值）与 `align`（text 水平对齐，离散）；旧 IR 的 FrameDesc 除新增字段外逐字段保持。
 
 ## 顶层
 
 | 字段 | 类型 | 说明 |
 | --- | --- | --- |
-| `v` | int | schema 版本，当前 `1`（v1.2 / v1.3 均为兼容修订） |
+| `v` | int | schema 版本，当前 `1`（v1.2~v1.5 均为兼容修订） |
 | `w`, `h` | int | 画布宽高（px） |
 | `fps` | int | 帧率（导出用） |
 | `dur` | number | 总时长（**ms**） |
+| `bg` | string? | **（v1.5 新增）** 画布背景色（`#RGB` 或 `#RRGGBB`，不带 alpha），缺省 `#0d1117`；决定 HTML canvas / 静态 SVG / SMIL 动画 SVG 的底板色 |
 | `ease` | Ease[] | 共享缓动表，`id` 被 `keys[].e` 引用 |
 | `styles` | Style[] | 共享样式表，`id` 被 `keys[].st` 引用（v1.1 新增，修复 F3） |
 | `units` | Unit[] | keyed 实体集合（含层级与连接单元），`id` 稳定 |
@@ -58,17 +60,20 @@
 | `focus` | bool? | 是否焦点；**压暗唯一由 core 依 focus 推导**（非焦点整体压暗系数），禁止用 `a` 手模拟 |
 | `z` | int? | 绘制层级，默认 `0` |
 | `st` | string? | 引用的 `styles[].id`，离散切换 |
+| `r` | number? | **（v1.5 新增）** 矩形圆角半径（**px**，`>= 0`），可随时间插值；**仅 `kind="rect"` 允许**；缺省继承前帧，首帧缺省为 `0`；输出时被钳制到 `[0, min(w,h)/2]` |
+| `align` | `"left"` \| `"center"` \| `"right"`? | **（v1.5 新增）** 文本水平对齐，离散切换；**仅 `kind="text"` 允许**；缺省继承前帧，首帧缺省 `'left'`。`x` 的含义随对齐改变（左/中/右锚点） |
 | `text` | string? | `kind=text` 的文本内容，离散切换（配合 `hold`）；**link 禁用** |
-| `e` | string? | 引用的 `ease[].id`，作用于**全部连续属性**（x/y/a/s，v1.3 起含 w/h，v1.4 起含 fill/stroke）到下一关键帧 |
+| `e` | string? | 引用的 `ease[].id`，作用于**全部连续属性**（x/y/a/s/w/h/r 与 fill/stroke）到下一关键帧 |
 | `hold` | bool? | `true` 表示到下一关键帧对**全属性做 step 切换**，且**优先于 `e`**（修复 A3） |
 
 > `kind="link"` 的 Key 只支持 `a` / `focus` / `z` / `st` / `e` / `hold`（及 `id` / `t`），不得含 `x` / `y` / `s` / `text`；对 `text` / `rect` 规则不变。
 > v1.3 追加：`w` / `h` 只属于 `kind="rect"` 的 Key（`text` / `link` 出现即校验失败，报 `key <id> 为 <kind> 单元不应有 w/h`）；取值须为 `> 0` 的数值。
 > v1.4 追加：`fill` / `stroke` 须为不带 alpha 的 `#RGB` / `#RRGGBB`（`#RRGGBBAA` 等 8 位色非法，alpha 沿用 `a` / `opacity`）；任意 `kind` 可用。
+> v1.5 追加：`r` 只属于 `kind="rect"`（`>= 0` 数值），`align` 只属于 `kind="text"`（`left`/`center`/`right`），`text`/`rect` 错用 `align`/`r` 均校验失败；顶层 `bg` 须为不带 alpha 的 `#RGB` / `#RRGGBB`。
 
 ## 语义规则（v1.1 明确）
 
-1. **稀疏继承**：任一可选属性缺失时，取该 id 上一个关键帧的值；首帧缺失取默认值（x/y=0, a=1, s=1, focus=true, z=0, st=首样式, text=""）。
+1. **稀疏继承**：任一可选属性缺失时，取该 id 上一个关键帧的值；首帧缺失取默认值（x/y=0, a=1, s=1, focus=true, z=0, st=首样式, text="", align='left', r=null）。
 2. **首末外延**：首关键帧之前取其值（hold-before）；末关键帧之后取其值（hold-after）。单元不存在需用 `a=0` 显式表达，不由"无关键帧"隐含。
 3. **enter / exit 边界**：由 `a` 的 `0→正` 与 `正→0` 表达；`1→0→1` 表示"淡出后重现"，与新实体（不同 `id`）语义不同。要区分"消失"与"压暗"用 `focus`，不用 `a`。
 4. **确定性**：`renderFrame(ir, t) → FrameDesc` 为纯函数（输出**纯数据帧描述**，不直接画像素）；`t` 单位 **ms**，导出时 `t = frameIndex * 1000 / fps`。禁 `Date.now` / 随机 / 可变状态。
@@ -99,6 +104,16 @@
 
 > **v1.4 向后兼容**：未声明 `fill` / `stroke` 的旧 IR（含 v1.1~v1.3 全量样例），其 FrameDesc 与 v1.3 输出**逐字段一致**（以 v1.3 内核逐帧比对守护）；`v` 仍为 `1`。
 
+## 语义规则（v1.5 新增，ADR-0009）
+
+18. **圆角 `r`**：`kind="rect"` 的 Key 可声明 `r`（px，`>= 0`），参与稀疏继承与连续插值（受 `e` 控制；`hold=true` 时到下一关键帧做 step 切换）。相邻两帧任一 `r` 未声明时该区间不插值，输出 `r=null`，由 `renderFrame` 按 `0` 处理。最终 `FrameDesc.r = q(clamp(st.r ?? 0, 0, min(w, h)/2))`（`w`/`h` 取该项 FrameDesc 求值后的宽高）；`text` / `link` 项恒为 `null`。
+19. **对齐 `align`**：`kind="text"` 的 Key 可声明 `align`（`left`/`center`/`right`），离散切换（受 `hold` 约束），缺省 `'left'`。`FrameDesc.align` 对 text 为字符串，对 `rect` / `link` 恒为 `null`。对齐时 `x` 分别表示文本左边缘 / 中心 / 右边缘。
+20. **锚点随对齐**：text 包围盒宽度估算仍为 `text.length * fontSize * 0.6 * s`，但左边界随对齐偏移：`align='left'` 为 `x`，`'center'` 为 `x - w/2`，`'right'` 为 `x - w`；各锚点（center/top/bottom/left/right）据此计算。
+21. **画布背景 `bg`**：顶层可选 `bg`（`#RGB` / `#RRGGBB`），缺省规范化输出 `#0d1117`。`FrameDesc` 顶层新增 `bg`（规范化小写 `#rrggbb`）。`paintSVG` 底板矩形使用 `frame.bg`；`paintCanvas` 在非默认底色时显式铺满 `bg`；HTML 产物的 canvas CSS 背景与播放器文字色随底色明暗自适应（浅底用深色文字）。
+22. **体积与兼容**：`bundle.js` extras 无损透传 Key 级 `r`/`align`，顶层 meta 透传 `bg`；HTML 内联 `render.js`/`paint.js` 时剥离注释与缩进以腾出体积预算（纯语法等价，不改语义）。
+
+> **v1.5 向后兼容**：未声明 `bg`/`r`/`align` 的旧 IR，其 FrameDesc 剔除新增的 `bg`/`r`/`align` 三字段后与 v1.4.5 内核输出**逐字节一致**（`tests/test_v15.py` 以 tag `v1.4.5` 内核逐帧比对守护）；`v` 仍为 `1`。
+
 ## 锚点包围盒契约（v1.3，v1.2 规则的超集）
 
 端点位置由端点 FrameDesc 的已求值几何决定；端点的 `text` 取该端点 FrameDesc 的求值 `text`。
@@ -106,7 +121,7 @@
 | 端点 `kind` | 包围盒 `(x, y, w, h)` |
 | --- | --- |
 | `rect` | `(x, y, w, h)`，取该帧 FrameDesc 的 `w` / `h`；未声明时等于 `(x, y, 8 * s, 8 * s)`（v1.2 行为） |
-| `text` | `(x, y, text.length * fontSize * 0.6 * s, fontSize * s)`（v1.2 契约不变） |
+| `text` | 宽度 `w = text.length * fontSize * 0.6 * s`、高度 `h = fontSize * s`；左边界按 `align` 偏移：`left` → `x`，`center` → `x - w/2`，`right` → `x - w`（`align` 缺省 `left`，与 v1.2 完全一致） |
 
 `s` 为端点有效缩放；以字号/缩放估算文本宽度，不读取宿主字形度量（`text.length` 为 JS 字符串长度，确定性）。锚点取：`center = (x+w/2, y+h/2)`、`top = (x+w/2, y)`、`bottom = (x+w/2, y+h)`、`left = (x, y+h/2)`、`right = (x+w, y+h/2)`；`fromAnchor` / `toAnchor` 缺省 `center`。
 
@@ -116,10 +131,11 @@
 
 - **v1.1（M0 已成立的历史结论）**：仅支持 1:1 keyed 实体的平移、缩放、淡入淡出、焦点压暗、文本/样式离散切换。
 - **v1.2（ADR-0004 决策落地）**：新增 `parent` 层级容器与 `link` 连接线/箭头；仍保持 1:1 keyed 身份模型。
-- **v1.3**：`rect` 可声明任意宽高（`w` / `h`，可插值），补齐"矩形只能 8×8 正方形"的表达力缺口；仍不引入圆角、纹理或路径形变。
+- **v1.3**：`rect` 可声明任意宽高（`w` / `h`，可插值），补齐"矩形只能 8×8 正方形"的表达力缺口；v1.3 时尚无圆角（v1.5 起支持 `r`）。
+- **v1.5（ADR-0009）**：补齐美学表达力三件套——rect 圆角 `r`、text 对齐 `align`、画布背景 `bg`（支持浅色主题）；仍不做旋转、阴影、渐变填充、路径形变与跟随宿主 CSS 主题。
 - **v1.4（ADR-0008）**：`fill` / `stroke` 可按帧做 sRGB 线性插值，满足协议/表格两个 Adapter 的「状态渐变 / 计数过渡」需求；仍为离散 `st` 样式表 + Key 级可选覆盖，不做颜色空间转换（linear-light / OKLCH）、不做 alpha 通道插值。
 - **不引入 1:N 拓扑重写**：1:N 分裂 / N:1 合并不在 IR 中设专门算子，改由 **Adapter 侧身份交接**实现（由 Adapter 在分裂/合并处分配或回收稳定 `id`，IR 只表达 enter/update/exit 与连线）。
-- **v1.4 已落地**：颜色插值（见上）；旋转与路径形变仍推迟，见 ADR-0008 的条件触发清单。
+- **v1.4 已落地**：颜色插值（见上）；v1.5 已落地圆角/对齐/背景。旋转与路径形变仍推迟，见 ADR-0008 / ADR-0009 的条件触发清单。
 
 ## 体积策略
 

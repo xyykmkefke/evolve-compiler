@@ -30,14 +30,14 @@
     return frac ? whole + '.' + frac : String(whole);
   }
 
-  // 取 paintSVG 的绘制主体（剥去 <svg> 外壳，分离 #0d1117 全幅底板）
-  function frameBody(svg, w, h) {
+  // 取 paintSVG 的绘制主体（剥去 <svg> 外壳，分离全幅底板）
+  function frameBody(svg, w, h, bgColor) {
     var openEnd = svg.indexOf('>');
     var closeAt = svg.lastIndexOf('</svg>');
     if (openEnd < 0 || closeAt < 0) throw new Error('paintSVG 输出格式异常');
     var body = svg.slice(openEnd + 1, closeAt);
     var bg = '<rect x="0" y="0" width="' + w + '" height="' + h +
-      '" fill="#0d1117"/>';
+      '" fill="' + (bgColor || '#0d1117') + '"/>';
     if (body.indexOf(bg) !== 0) throw new Error('paintSVG 缺少全幅背景矩形');
     return { bg: bg, body: body.slice(bg.length) };
   }
@@ -80,7 +80,7 @@
       var t = Math.min(ir.dur, indices[f] * stepMs);
       var frame = d.core.renderFrame(ir, t);
       var list = d.paint.drawList(frame);
-      var painted = frameBody(d.paint.paintSVG(frame), frame.w, frame.h);
+      var painted = frameBody(d.paint.paintSVG(frame), frame.w, frame.h, frame.bg);
       var body = (f === 0 ? painted.bg : '') + painted.body;
       // 校验 drawList 与 paintSVG 逐帧元素数一致（link 含箭头时多一个 polygon）
       var expect = 0;

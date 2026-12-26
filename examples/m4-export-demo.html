@@ -41,13 +41,13 @@
     <button id="btn-record">录制视频（MediaRecorder）</button>
     <button id="btn-wcb">WebCodecs 导出（需注入 muxer）</button>
   </div>
-  <pre id="status">正在加载 ../m1-hierarchy.json …</pre>
+  <pre id="status">正在加载 ../hierarchy.json …</pre>
   <div id="download"></div>
   <p id="fallback-hint" style="display:none">
     降级建议：使用零依赖单文件产物
-    <a href="out/m1-hierarchy.html">HTML</a> /
-    <a href="out/m1-hierarchy.svg">静态 SVG</a> /
-    <a href="out/m1-hierarchy.anim.svg">动画 SVG</a>。
+    <a href="out/hierarchy.html">HTML</a> /
+    <a href="out/hierarchy.svg">静态 SVG</a> /
+    <a href="out/hierarchy.anim.svg">动画 SVG</a>。
   </p>
   <p>宿主注入 WebCodecs muxer 适配：在页面加载前设置
      <code>window.m4Muxer</code>（提供 <code>addVideoChunk / finalize</code>）或
@@ -155,7 +155,7 @@
       document.getElementById('btn-record').disabled = false;
       paintAt(0);
       if (!res.blob) showFallback(res);
-      else offerDownload(res, 'm1-hierarchy');
+      else offerDownload(res, 'hierarchy');
     });
   };
 
@@ -170,12 +170,12 @@
       if (!res.blob) {
         showFallback(res, '提示：WebCodecs 路径需要宿主注入 mediabunny muxer 适配器。');
       } else {
-        offerDownload(res, 'm1-hierarchy-wcb');
+        offerDownload(res, 'hierarchy-wcb');
       }
     });
   };
 
-  fetch('../m1-hierarchy.json')
+  fetch('../hierarchy.json')
     .then(function (r) {
       if (!r.ok) throw new Error('HTTP ' + r.status);
       return r.json();
@@ -189,11 +189,11 @@
         return;
       }
       paintAt(0);
-      show('已加载 ../m1-hierarchy.json：' + ir.w + '×' + ir.h +
+      show('已加载 ../hierarchy.json：' + ir.w + '×' + ir.h +
            '，fps=' + ir.fps + '，dur=' + ir.dur + ' ms。\n点击「能力探测」查看当前浏览器可用格式。');
     })
     .catch(function (e) {
-      show('加载 ../m1-hierarchy.json 失败：' + e.message +
+      show('加载 ../hierarchy.json 失败：' + e.message +
            '\n若使用 file:// 打开，请改用本地 HTTP 服务（python -m http.server）。', 'err');
     });
 })();

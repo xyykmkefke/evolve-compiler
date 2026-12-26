@@ -6,12 +6,12 @@
   "failed": 0,
   "results": [
     {
-      "name": "m0-minimal.html 渲染",
+      "name": "hello-world.html 渲染",
       "pass": true,
       "detail": "3646 B"
     },
     {
-      "name": "m0-minimal.anim.svg 渲染+SMIL 结构",
+      "name": "hello-world.anim.svg 渲染+SMIL 结构",
       "pass": true,
       "detail": "2526 B｜帧组 61｜<set> 62"
     },
@@ -26,17 +26,17 @@
       "detail": "2019 B｜帧组 97｜<set> 98"
     },
     {
-      "name": "m1-link.html 渲染",
+      "name": "links.html 渲染",
       "pass": true,
       "detail": "10731 B"
     },
     {
-      "name": "m1-link.anim.svg 渲染+SMIL 结构",
+      "name": "links.anim.svg 渲染+SMIL 结构",
       "pass": true,
       "detail": "8923 B｜帧组 31｜<set> 32"
     },
     {
-      "name": "m0-minimal 宿主 CSS 注入隔离",
+      "name": "hello-world 宿主 CSS 注入隔离",
       "pass": true,
       "detail": "注入前后截图逐字节一致"
     },

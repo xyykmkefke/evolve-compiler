@@ -18,9 +18,9 @@ HTML = ROOT / "src" / "exporters" / "html.js"
 BUILD = ROOT / "scripts" / "build.js"
 CHECK_IR = ROOT / "scripts" / "check-ir.py"
 CHECK_ARTIFACT = ROOT / "scripts" / "check-artifact.py"
-M1_IR = ROOT / "examples" / "m1-hierarchy.json"
-M0_MIN = ROOT / "examples" / "m0-minimal.json"
-M0_STRESS = ROOT / "examples" / "m0-stress.json"
+M1_IR = ROOT / "examples" / "hierarchy.json"
+M0_MIN = ROOT / "examples" / "hello-world.json"
+M0_STRESS = ROOT / "examples" / "stress.json"
 
 BUDGET = {"toy": (30 * 1024, 9 * 1024), "stress": (120 * 1024, 30 * 1024)}
 
@@ -392,7 +392,7 @@ class M1Tests(unittest.TestCase):
         """L4 补强：M1 产物内联播放器在补齐 link 方法的 DOM stub 下可绘制连线。"""
         with tempfile.TemporaryDirectory() as d:
             run_check(["node", str(BUILD), str(M1_IR), d])
-            html_text = (Path(d) / "m1-hierarchy.html").read_text(encoding="utf-8")
+            html_text = (Path(d) / "hierarchy.html").read_text(encoding="utf-8")
             blocks = re.findall(r"<script>(.*?)</script>", html_text, re.S)
             stub = r"""
               var strokes=0, lineTos=0, draws=0;
@@ -451,21 +451,21 @@ class M1Tests(unittest.TestCase):
 
     def test_l5_m1_artifact_toy_gate(self):
         """L5: M1 样例产物满足 toy 档 raw<30KB、gzip<9KB。"""
-        self.assertTrue(M1_IR.is_file(), "缺少 examples/m1-hierarchy.json")
-        self.assertTrue((ROOT / "examples" / "out" / "m1-hierarchy.html").is_file())
-        self.assertTrue((ROOT / "examples" / "out" / "m1-hierarchy.svg").is_file())
+        self.assertTrue(M1_IR.is_file(), "缺少 examples/hierarchy.json")
+        self.assertTrue((ROOT / "examples" / "out" / "hierarchy.html").is_file())
+        self.assertTrue((ROOT / "examples" / "out" / "hierarchy.svg").is_file())
         run_check(["python", str(CHECK_IR), str(M1_IR)])
         out = run_check(["python", str(CHECK_ARTIFACT),
-                         str(ROOT / "examples" / "out" / "m1-hierarchy.html")])
+                         str(ROOT / "examples" / "out" / "hierarchy.html")])
         raw, gz = parse_sizes(out)
         self.assertLess(raw, BUDGET["toy"][0], "M1 raw 超过 30KB")
         self.assertLess(gz, BUDGET["toy"][1], "M1 gzip 超过 9KB")
-        svg = (ROOT / "examples" / "out" / "m1-hierarchy.svg").read_text(encoding="utf-8")
+        svg = (ROOT / "examples" / "out" / "hierarchy.svg").read_text(encoding="utf-8")
         self.assertIn('fill="#0d1117"', svg)
         self.assertIn("<line ", svg)
         self.assertIn("<polygon ", svg)
         # 实际产物按字节读取复核 gzip 数值
-        html_bytes = (ROOT / "examples" / "out" / "m1-hierarchy.html").read_bytes()
+        html_bytes = (ROOT / "examples" / "out" / "hierarchy.html").read_bytes()
         self.assertEqual(raw, len(html_bytes))
         self.assertEqual(gz, len(gzip.compress(html_bytes, compresslevel=9)))
 

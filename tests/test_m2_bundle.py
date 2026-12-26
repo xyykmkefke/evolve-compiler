@@ -19,30 +19,30 @@ BUILD = ROOT / "scripts" / "build.js"
 CHECK_ARTIFACT = ROOT / "scripts" / "check-artifact.py"
 
 SAMPLES = [
-    ("m0-minimal", "toy"),
-    ("m0-stress", "stress"),
-    ("m1-hierarchy", "toy"),
-    ("m1-link", "toy"),
+    ("hello-world", "toy"),
+    ("stress", "stress"),
+    ("hierarchy", "toy"),
+    ("links", "toy"),
 ]
 
 # v0.2.0-m1 基线：canonical(renderFrame(ir, t)) 的 sha256（t = 0 / 500 / 1000）
 BASELINE_HASHES = {
-    "m0-minimal": [
+    "hello-world": [
         "f01288f3967faff1d777392f5b8e28ed24c7aac5a71d3ff8682bd51f8c704875",
         "4f8e3d614b720ca8e42f460163ff5117b08ae83bbab7828ad4494402a40b74fa",
         "4874d332fcf8d7141d9f7d4598a2a67582284aa4939b503533e13d7b22f0292d",
     ],
-    "m0-stress": [
+    "stress": [
         "afb44384d4a97f27d946e652c06662e0f07845cf25e458cb2a39b654aa7d26aa",
         "e0017a04ad4c4ce0a8a0ddd90f51e81212802068ecf0319662364e5ffb3e73ff",
         "e3f90e2561b3ee4a889d6969b0922ba5f85d449100cbe3e6e1352d67ea68f6a3",
     ],
-    "m1-hierarchy": [
+    "hierarchy": [
         "364fd21925fba52e99d1748f6da601e9bfd8f2677d9905d043359dccfa9404a0",
         "c4996ee43ca6937316dd96021c16fe2a54eeada6078fba0c92d3a38a195ffc8c",
         "5208dac0e16e05d203352e942485c4ddf7853d3a10981d93348e0e202e512071",
     ],
-    "m1-link": [
+    "links": [
         "35292e95bc7f1b253272032b4710a7e2a37eb2ca8f150cf3b2cc247c41dbc5de",
         "a28ab5df68ca78edf1279c016c2be0aad9672244e7a3878ae3815ba8eb86cb32",
         "6d8cd36a4957edae6a2ba12a2a6ed81f26b5953c49faddd051917e7a2cca8c00",
@@ -51,10 +51,10 @@ BASELINE_HASHES = {
 
 # M1 基线真实 gzip（v0.2.0-m1）
 M1_BASELINE_GZIP = {
-    "m0-minimal": 6971,
-    "m0-stress": 15929,
-    "m1-hierarchy": 7198,
-    "m1-link": 7145,
+    "hello-world": 6971,
+    "stress": 15929,
+    "hierarchy": 7198,
+    "links": 7145,
 }
 BUDGET = {"toy": (30 * 1024, 9 * 1024), "stress": (120 * 1024, 30 * 1024)}
 BUNDLE_THRESHOLD = 100
@@ -80,9 +80,11 @@ HELPERS = r"""
   }
   function hashFrame(ir, t) {
     const f = core.renderFrame(ir, t);
-    // 基线常量取自 v0.2.0-m1（那时没有 v1.3 的 w/h）。新增兼容字段会让整帧哈希变化，
-    // 所以比对前剔除新字段；旧字段逐帧一致性另由 test_v13 对 v1.2 内核单独断言。
-    for (const u of f.units) { delete u.w; delete u.h; }
+    // 基线常量取自 v0.2.0-m1（那时没有 v1.3 的 w/h、v1.5 的 bg/r/align）。
+    // 新增兼容字段会让整帧哈希变化，所以比对前剔除新字段；旧字段逐帧一致性另由
+    // test_v13 / test_v14 / test_v15 对旧内核单独断言。
+    delete f.bg;
+    for (const u of f.units) { delete u.w; delete u.h; delete u.r; delete u.align; }
     return crypto.createHash('sha256')
       .update(core.canonical(f)).digest('hex');
   }
@@ -121,7 +123,7 @@ class M2BundleTests(unittest.TestCase):
         """encodeIR 确定性、decodeIR 无损还原全部字段（键序可不同），字典与索引契约成立。"""
         res = node_result(r"""
           const out = {};
-          for (const name of ['m0-minimal','m0-stress','m1-hierarchy','m1-link']) {
+          for (const name of ['hello-world','stress','hierarchy','links']) {
             const ir = require(__DIR__ + '/' + name + '.json');
             const b1 = bundle.encodeIR(ir), b2 = bundle.encodeIR(ir);
             const dec = bundle.decodeIR(b1);
@@ -191,7 +193,7 @@ class M2BundleTests(unittest.TestCase):
         """4 份样例解码后 canonical(renderFrame(ir,t)) 在 t=0/500/1000 与 v0.2.0-m1 基线逐帧一致。"""
         res = node_result(r"""
           const out = {};
-          for (const name of ['m0-minimal','m0-stress','m1-hierarchy','m1-link']) {
+          for (const name of ['hello-world','stress','hierarchy','links']) {
             const ir = require(__DIR__ + '/' + name + '.json');
             const dec = bundle.decodeIR(bundle.encodeIR(ir));
             out[name] = [0, 500, 1000].map(t => ({
@@ -226,12 +228,12 @@ class M2BundleTests(unittest.TestCase):
                     self.assertEqual(gz, len(gzip.compress(path.read_bytes(), compresslevel=9)))
                     if tier == "toy":
                         # 内核兼容扩展（v1.3 w/h、v1.4 颜色插值）会内联进每个产物，小 IR 体积小幅上涨：
-                        # 实测相对 M1 基线 delta≈+1190B，最紧的 m1-hierarchy/m1-link 余量 826/876 B。
+                        # 实测相对 M1 基线 delta≈+1190B，最紧的 hierarchy/links 余量 826/876 B。
                         # 不用「与基线差 ≤64B」或「余量 ≥1KB」这类一碰就碎的断言，只要求留出 ≥512 B 余量；
                         # 真正硬门禁是上面的 BUDGET（raw≤30720 / gzip≤9216），从未放宽。
                         self.assertGreater(BUDGET["toy"][1] - gz, 512,
                                            f"{name} toy gzip 余量应 ≥512B")
-        self.assertLess(sizes["m0-stress"][1], 15929, "stress gzip 应低于 M1 基线 15929 B")
+        self.assertLess(sizes["stress"][1], 15929, "stress gzip 应低于 M1 基线 15929 B")
         print("\nM2 体积对比（raw / gzip，M1 基线 gzip）:")
         for name, _ in SAMPLES:
             raw, gz = sizes[name]

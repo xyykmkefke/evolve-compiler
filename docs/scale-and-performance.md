@@ -8,7 +8,7 @@
 | IR 规模 | p50 | p99 | max | 60fps 余量（16.7 ms） |
 | --- | ---: | ---: | ---: | --- |
 | `va-attribution`（55 keys） | 0.08 ms | 0.96 ms | 1.97 ms | 充裕 |
-| `m0-stress`（600 keys / 30 units） | 0.43 ms | 2.29 ms | 2.81 ms | 充裕 |
+| `stress`（600 keys / 30 units） | 0.43 ms | 2.29 ms | 2.81 ms | 充裕 |
 | 2000 keys / 200 units | 2.75 ms | 7.45 ms | 7.63 ms | 够（p99 约占 45%） |
 | **10000 keys / 500 units** | 7.12 ms | 12.34 ms | 13.84 ms | 勉强（p99 约占 74%） |
 
@@ -43,7 +43,7 @@
 | IR | keys / units | paint p50 | flush p50 | total p50 | total p99 |
 | --- | --- | ---: | ---: | ---: | ---: |
 | `va-attribution` | 55 / 15 | 0.0 ms | 0.1 ms | 0.2 ms | 2.9 ms |
-| `m0-stress` | 600 / 30 | 0.4 ms | 1.2 ms | 2.1 ms | 5.2 ms |
+| `stress` | 600 / 30 | 0.4 ms | 1.2 ms | 2.1 ms | 5.2 ms |
 | 合成 IR（`analyze.mjs --synthetic 2000:200` 产出，过 check-ir.py） | 2000 / 200 | 0.6 ms | 0.3 ms | 2.0 ms | 3.2 ms |
 
 口径：**paint** = `EvolvePaint.paintCanvas` 调用耗时（不含求帧）；**flush** = 之后 `getImageData(0,0,1,1)` 强制落栅格，把光栅时间算进来；**total** = `renderFrame` + paint + flush，即播放器每帧 `draw()` 的完整路径。
@@ -55,14 +55,14 @@
 ## 复现
 
 ```bash
-# 求帧耗时（200 次采样取 p50/p99/max；默认跑 examples/m0-stress.json 与 examples/m2-handover.json）
+# 求帧耗时（200 次采样取 p50/p99/max；默认跑 examples/stress.json 与 examples/handover.json）
 node scripts/analyze.mjs
 node scripts/analyze.mjs --synthetic 2000:200 --synthetic 10000:500   # 加上本页 2000 / 10000 keys 两行合成 IR
 node scripts/analyze.mjs --synthetic 10000:500 --emit .tmp-ir        # 合成 IR 落盘（可 python scripts/check-ir.py 校验）
 node scripts/analyze.mjs --json                                       # JSON 输出（回归对比）
 
 # 浏览器端绘制耗时（Edge/Chrome headless，CDP；--html 只用来提供 EvolveCore / EvolvePaint 全局；需 Node >= 22，用内置 WebSocket）
-node scripts/bench-paint.mjs --html examples/out/va-attribution.html --ir examples/va-attribution.json --ir examples/m0-stress.json --frames 60
+node scripts/bench-paint.mjs --html examples/out/va-attribution.html --ir examples/va-attribution.json --ir examples/stress.json --frames 60
 
 # 体积
 node scripts/build.js <ir.json> <outdir>

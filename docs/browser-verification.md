@@ -20,9 +20,9 @@ node scripts/browser-verify.mjs --browser "C:/Program Files/.../chrome.exe" --ou
 
 | 项 | 判据 | 结果 |
 | --- | --- | --- |
-| `m0-minimal.html` 渲染 | 截图 > 3 KB 且非空白 | PASS（3646 B） |
+| `hello-world.html` 渲染 | 截图 > 3 KB 且非空白 | PASS（3646 B） |
 | `va-attribution.html` 渲染 | 同上 | PASS（3116 B） |
-| `m1-link.html` 渲染 | 同上 | PASS（10731 B） |
+| `links.html` 渲染 | 同上 | PASS（10731 B） |
 | 三个 `.anim.svg` 渲染 + SMIL 结构 | 首帧可渲染、帧组 ≥2、`<set>` ≥2 | PASS（61/97/31 帧组） |
 | 宿主 CSS 注入隔离 | 注入前后截图**逐字节一致** | PASS（两个样例） |
 | 同页两个产物共存 | 两幅画面上下排列、不互相覆盖 | PASS（6873 B） |

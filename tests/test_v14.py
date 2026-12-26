@@ -69,13 +69,16 @@ class V14Tests(unittest.TestCase):
           const oldCore=require(__OLD__);
           const newCore=require(__NEW__);
           let checked=0, bad=[];
+          // v1.5 新增 bg/r/align 字段，剔除后比对旧字段逐字节一致
+          const strip=f=>{const o=JSON.parse(newCore.canonical(f));delete o.bg;
+            for(const u of o.units){delete u.r;delete u.align;}return o;};
           const v14Examples=__V14EX__;
           for(const f of fs.readdirSync('examples').filter(x=>x.endsWith('.json')&&!v14Examples.includes(x)).sort()){
             const ir=JSON.parse(fs.readFileSync('examples/'+f,'utf8'));
             const fps=ir.fps||30, total=Math.floor(ir.dur/(1000/fps)+1e-9)+1;
             for(let i=0;i<total;i++){
               const t=i*1000/fps;
-              if(oldCore.canonical(oldCore.renderFrame(ir,t))!==newCore.canonical(newCore.renderFrame(ir,t))){
+              if(oldCore.canonical(strip(oldCore.renderFrame(ir,t)))!==newCore.canonical(strip(newCore.renderFrame(ir,t)))){
                 bad.push(f+'@'+t); break;
               }
               checked++;

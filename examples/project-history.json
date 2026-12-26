@@ -1,0 +1,1027 @@
+{
+  "v": 1,
+  "w": 760,
+  "h": 470,
+  "fps": 30,
+  "dur": 6140,
+  "bg": "#f6f8fa",
+  "ease": [
+    {
+      "id": "lin",
+      "type": "linear"
+    },
+    {
+      "id": "soft",
+      "type": "cubic-bezier",
+      "args": [
+        0.22,
+        0.61,
+        0.36,
+        1
+      ]
+    }
+  ],
+  "styles": [
+    {
+      "id": "title",
+      "fill": "#1f2328",
+      "fontFamily": "monospace",
+      "fontSize": 18
+    },
+    {
+      "id": "sub",
+      "fill": "#656d76",
+      "fontFamily": "monospace",
+      "fontSize": 11
+    },
+    {
+      "id": "dim",
+      "fill": "#656d76",
+      "fontFamily": "monospace",
+      "fontSize": 12
+    },
+    {
+      "id": "ink",
+      "fill": "#1f2328",
+      "fontFamily": "monospace",
+      "fontSize": 12
+    },
+    {
+      "id": "tag",
+      "fill": "#0969da",
+      "fontFamily": "monospace",
+      "fontSize": 12
+    }
+  ],
+  "units": [
+    {
+      "id": "card",
+      "kind": "rect"
+    },
+    {
+      "id": "title",
+      "kind": "text"
+    },
+    {
+      "id": "sub",
+      "kind": "text"
+    },
+    {
+      "id": "axis",
+      "kind": "rect"
+    },
+    {
+      "id": "foot",
+      "kind": "text"
+    },
+    {
+      "id": "tag0",
+      "kind": "text"
+    },
+    {
+      "id": "note0",
+      "kind": "text"
+    },
+    {
+      "id": "bar0",
+      "kind": "rect"
+    },
+    {
+      "id": "num0",
+      "kind": "text"
+    },
+    {
+      "id": "tag1",
+      "kind": "text"
+    },
+    {
+      "id": "note1",
+      "kind": "text"
+    },
+    {
+      "id": "bar1",
+      "kind": "rect"
+    },
+    {
+      "id": "num1",
+      "kind": "text"
+    },
+    {
+      "id": "tag2",
+      "kind": "text"
+    },
+    {
+      "id": "note2",
+      "kind": "text"
+    },
+    {
+      "id": "bar2",
+      "kind": "rect"
+    },
+    {
+      "id": "num2",
+      "kind": "text"
+    },
+    {
+      "id": "tag3",
+      "kind": "text"
+    },
+    {
+      "id": "note3",
+      "kind": "text"
+    },
+    {
+      "id": "bar3",
+      "kind": "rect"
+    },
+    {
+      "id": "num3",
+      "kind": "text"
+    },
+    {
+      "id": "tag4",
+      "kind": "text"
+    },
+    {
+      "id": "note4",
+      "kind": "text"
+    },
+    {
+      "id": "bar4",
+      "kind": "rect"
+    },
+    {
+      "id": "num4",
+      "kind": "text"
+    },
+    {
+      "id": "tag5",
+      "kind": "text"
+    },
+    {
+      "id": "note5",
+      "kind": "text"
+    },
+    {
+      "id": "bar5",
+      "kind": "rect"
+    },
+    {
+      "id": "num5",
+      "kind": "text"
+    },
+    {
+      "id": "tag6",
+      "kind": "text"
+    },
+    {
+      "id": "note6",
+      "kind": "text"
+    },
+    {
+      "id": "bar6",
+      "kind": "rect"
+    },
+    {
+      "id": "num6",
+      "kind": "text"
+    },
+    {
+      "id": "tag7",
+      "kind": "text"
+    },
+    {
+      "id": "note7",
+      "kind": "text"
+    },
+    {
+      "id": "bar7",
+      "kind": "rect"
+    },
+    {
+      "id": "num7",
+      "kind": "text"
+    },
+    {
+      "id": "tag8",
+      "kind": "text"
+    },
+    {
+      "id": "note8",
+      "kind": "text"
+    },
+    {
+      "id": "bar8",
+      "kind": "rect"
+    },
+    {
+      "id": "num8",
+      "kind": "text"
+    },
+    {
+      "id": "tag9",
+      "kind": "text"
+    },
+    {
+      "id": "note9",
+      "kind": "text"
+    },
+    {
+      "id": "bar9",
+      "kind": "rect"
+    },
+    {
+      "id": "num9",
+      "kind": "text"
+    }
+  ],
+  "keys": [
+    {
+      "id": "card",
+      "t": 0,
+      "x": 16,
+      "y": 14,
+      "w": 728,
+      "h": 442,
+      "r": 16,
+      "z": -1,
+      "fill": "#ffffff",
+      "stroke": "#d0d7de",
+      "strokeWidth": 1
+    },
+    {
+      "id": "title",
+      "t": 0,
+      "x": 380,
+      "y": 28,
+      "align": "center",
+      "text": "evolve-compiler · 31 小时真实演进",
+      "st": "title"
+    },
+    {
+      "id": "sub",
+      "t": 0,
+      "x": 380,
+      "y": 54,
+      "align": "center",
+      "text": "git tag 真实时间 × 测试数 · 数据可溯源",
+      "st": "sub"
+    },
+    {
+      "id": "axis",
+      "t": 0,
+      "x": 34,
+      "y": 80,
+      "w": 692,
+      "h": 1,
+      "fill": "#d0d7de"
+    },
+    {
+      "id": "foot",
+      "t": 0,
+      "x": 380,
+      "y": 434,
+      "align": "center",
+      "a": 0,
+      "text": "9 → 113 tests · 零第三方运行时依赖 · 圆角/对齐/背景 = v1.5",
+      "st": "dim"
+    },
+    {
+      "id": "foot",
+      "t": 5780,
+      "a": 1,
+      "st": "sub",
+      "e": "soft"
+    },
+    {
+      "id": "tag0",
+      "t": 0,
+      "x": 36,
+      "y": 99,
+      "text": "v0.1.0-m0",
+      "a": 0,
+      "st": "dim"
+    },
+    {
+      "id": "tag0",
+      "t": 200,
+      "a": 1,
+      "st": "tag",
+      "e": "lin"
+    },
+    {
+      "id": "note0",
+      "t": 0,
+      "x": 150,
+      "y": 99,
+      "text": "12-24 18:53  帧内核 + HTML/SVG",
+      "a": 0,
+      "st": "dim"
+    },
+    {
+      "id": "note0",
+      "t": 200,
+      "a": 1,
+      "st": "dim"
+    },
+    {
+      "id": "bar0",
+      "t": 0,
+      "x": 430,
+      "y": 100,
+      "w": 2,
+      "h": 10,
+      "r": 5,
+      "a": 0,
+      "fill": "#1f6feb"
+    },
+    {
+      "id": "bar0",
+      "t": 200,
+      "a": 1,
+      "w": 2,
+      "fill": "#1f6feb",
+      "e": "soft"
+    },
+    {
+      "id": "bar0",
+      "t": 360,
+      "w": 26,
+      "fill": "#1f6feb"
+    },
+    {
+      "id": "num0",
+      "t": 0,
+      "x": 724,
+      "y": 99,
+      "align": "right",
+      "text": "9 tests",
+      "a": 0,
+      "st": "dim"
+    },
+    {
+      "id": "num0",
+      "t": 200,
+      "a": 1,
+      "st": "ink",
+      "e": "lin"
+    },
+    {
+      "id": "tag1",
+      "t": 0,
+      "x": 36,
+      "y": 129,
+      "text": "v0.2.0-m1",
+      "a": 0,
+      "st": "dim"
+    },
+    {
+      "id": "tag1",
+      "t": 560,
+      "a": 1,
+      "st": "tag",
+      "e": "lin"
+    },
+    {
+      "id": "note1",
+      "t": 0,
+      "x": 150,
+      "y": 129,
+      "text": "12-24 19:02  层级与连线",
+      "a": 0,
+      "st": "dim"
+    },
+    {
+      "id": "note1",
+      "t": 560,
+      "a": 1,
+      "st": "dim"
+    },
+    {
+      "id": "bar1",
+      "t": 0,
+      "x": 430,
+      "y": 130,
+      "w": 2,
+      "h": 10,
+      "r": 5,
+      "a": 0,
+      "fill": "#1f6feb"
+    },
+    {
+      "id": "bar1",
+      "t": 560,
+      "a": 1,
+      "w": 2,
+      "fill": "#1f6feb",
+      "e": "soft"
+    },
+    {
+      "id": "bar1",
+      "t": 820,
+      "w": 37,
+      "fill": "#1f6feb"
+    },
+    {
+      "id": "num1",
+      "t": 0,
+      "x": 724,
+      "y": 129,
+      "align": "right",
+      "text": "17 tests",
+      "a": 0,
+      "st": "dim"
+    },
+    {
+      "id": "num1",
+      "t": 560,
+      "a": 1,
+      "st": "ink",
+      "e": "lin"
+    },
+    {
+      "id": "tag2",
+      "t": 0,
+      "x": 36,
+      "y": 159,
+      "text": "v0.3.0-m2",
+      "a": 0,
+      "st": "dim"
+    },
+    {
+      "id": "tag2",
+      "t": 1180,
+      "a": 1,
+      "st": "tag",
+      "e": "lin"
+    },
+    {
+      "id": "note2",
+      "t": 0,
+      "x": 150,
+      "y": 159,
+      "text": "12-24 19:10  压缩编码 + SDK",
+      "a": 0,
+      "st": "dim"
+    },
+    {
+      "id": "note2",
+      "t": 1180,
+      "a": 1,
+      "st": "dim"
+    },
+    {
+      "id": "bar2",
+      "t": 0,
+      "x": 430,
+      "y": 160,
+      "w": 2,
+      "h": 10,
+      "r": 5,
+      "a": 0,
+      "fill": "#1f6feb"
+    },
+    {
+      "id": "bar2",
+      "t": 1180,
+      "a": 1,
+      "w": 2,
+      "fill": "#1f6feb",
+      "e": "soft"
+    },
+    {
+      "id": "bar2",
+      "t": 1440,
+      "w": 52,
+      "fill": "#2f81f7"
+    },
+    {
+      "id": "num2",
+      "t": 0,
+      "x": 724,
+      "y": 159,
+      "align": "right",
+      "text": "29 tests",
+      "a": 0,
+      "st": "dim"
+    },
+    {
+      "id": "num2",
+      "t": 1180,
+      "a": 1,
+      "st": "ink",
+      "e": "lin"
+    },
+    {
+      "id": "tag3",
+      "t": 0,
+      "x": 36,
+      "y": 189,
+      "text": "v0.4.0-m3",
+      "a": 0,
+      "st": "dim"
+    },
+    {
+      "id": "tag3",
+      "t": 1800,
+      "a": 1,
+      "st": "tag",
+      "e": "lin"
+    },
+    {
+      "id": "note3",
+      "t": 0,
+      "x": 150,
+      "y": 189,
+      "text": "12-24 19:16  SMIL 动画 SVG",
+      "a": 0,
+      "st": "dim"
+    },
+    {
+      "id": "note3",
+      "t": 1800,
+      "a": 1,
+      "st": "dim"
+    },
+    {
+      "id": "bar3",
+      "t": 0,
+      "x": 430,
+      "y": 190,
+      "w": 2,
+      "h": 10,
+      "r": 5,
+      "a": 0,
+      "fill": "#2f81f7"
+    },
+    {
+      "id": "bar3",
+      "t": 1800,
+      "a": 1,
+      "w": 2,
+      "fill": "#2f81f7",
+      "e": "soft"
+    },
+    {
+      "id": "bar3",
+      "t": 2060,
+      "w": 59,
+      "fill": "#2f81f7"
+    },
+    {
+      "id": "num3",
+      "t": 0,
+      "x": 724,
+      "y": 189,
+      "align": "right",
+      "text": "34 tests",
+      "a": 0,
+      "st": "dim"
+    },
+    {
+      "id": "num3",
+      "t": 1800,
+      "a": 1,
+      "st": "ink",
+      "e": "lin"
+    },
+    {
+      "id": "tag4",
+      "t": 0,
+      "x": 36,
+      "y": 219,
+      "text": "v0.5.0-m4",
+      "a": 0,
+      "st": "dim"
+    },
+    {
+      "id": "tag4",
+      "t": 2420,
+      "a": 1,
+      "st": "tag",
+      "e": "lin"
+    },
+    {
+      "id": "note4",
+      "t": 0,
+      "x": 150,
+      "y": 219,
+      "text": "12-24 19:36  视频桥接",
+      "a": 0,
+      "st": "dim"
+    },
+    {
+      "id": "note4",
+      "t": 2420,
+      "a": 1,
+      "st": "dim"
+    },
+    {
+      "id": "bar4",
+      "t": 0,
+      "x": 430,
+      "y": 220,
+      "w": 2,
+      "h": 10,
+      "r": 5,
+      "a": 0,
+      "fill": "#2f81f7"
+    },
+    {
+      "id": "bar4",
+      "t": 2420,
+      "a": 1,
+      "w": 2,
+      "fill": "#2f81f7",
+      "e": "soft"
+    },
+    {
+      "id": "bar4",
+      "t": 2680,
+      "w": 76,
+      "fill": "#6e40c9"
+    },
+    {
+      "id": "num4",
+      "t": 0,
+      "x": 724,
+      "y": 219,
+      "align": "right",
+      "text": "47 tests",
+      "a": 0,
+      "st": "dim"
+    },
+    {
+      "id": "num4",
+      "t": 2420,
+      "a": 1,
+      "st": "ink",
+      "e": "lin"
+    },
+    {
+      "id": "tag5",
+      "t": 0,
+      "x": 36,
+      "y": 249,
+      "text": "v0.6.0",
+      "a": 0,
+      "st": "dim"
+    },
+    {
+      "id": "tag5",
+      "t": 3040,
+      "a": 1,
+      "st": "tag",
+      "e": "lin"
+    },
+    {
+      "id": "note5",
+      "t": 0,
+      "x": 150,
+      "y": 249,
+      "text": "12-25 00:28  任意宽高 v1.3",
+      "a": 0,
+      "st": "dim"
+    },
+    {
+      "id": "note5",
+      "t": 3040,
+      "a": 1,
+      "st": "dim"
+    },
+    {
+      "id": "bar5",
+      "t": 0,
+      "x": 430,
+      "y": 250,
+      "w": 2,
+      "h": 10,
+      "r": 5,
+      "a": 0,
+      "fill": "#6e40c9"
+    },
+    {
+      "id": "bar5",
+      "t": 3040,
+      "a": 1,
+      "w": 2,
+      "fill": "#6e40c9",
+      "e": "soft"
+    },
+    {
+      "id": "bar5",
+      "t": 3300,
+      "w": 86,
+      "fill": "#bf8700"
+    },
+    {
+      "id": "num5",
+      "t": 0,
+      "x": 724,
+      "y": 249,
+      "align": "right",
+      "text": "54 tests",
+      "a": 0,
+      "st": "dim"
+    },
+    {
+      "id": "num5",
+      "t": 3040,
+      "a": 1,
+      "st": "ink",
+      "e": "lin"
+    },
+    {
+      "id": "tag6",
+      "t": 0,
+      "x": 36,
+      "y": 279,
+      "text": "v0.7.0",
+      "a": 0,
+      "st": "dim"
+    },
+    {
+      "id": "tag6",
+      "t": 3660,
+      "a": 1,
+      "st": "tag",
+      "e": "lin"
+    },
+    {
+      "id": "note6",
+      "t": 0,
+      "x": 150,
+      "y": 279,
+      "text": "12-25 02:49  P0 硬化 + 三领域",
+      "a": 0,
+      "st": "dim"
+    },
+    {
+      "id": "note6",
+      "t": 3660,
+      "a": 1,
+      "st": "dim"
+    },
+    {
+      "id": "bar6",
+      "t": 0,
+      "x": 430,
+      "y": 280,
+      "w": 2,
+      "h": 10,
+      "r": 5,
+      "a": 0,
+      "fill": "#bf8700"
+    },
+    {
+      "id": "bar6",
+      "t": 3660,
+      "a": 1,
+      "w": 2,
+      "fill": "#bf8700",
+      "e": "soft"
+    },
+    {
+      "id": "bar6",
+      "t": 3920,
+      "w": 99,
+      "fill": "#bf8700"
+    },
+    {
+      "id": "num6",
+      "t": 0,
+      "x": 724,
+      "y": 279,
+      "align": "right",
+      "text": "64 tests",
+      "a": 0,
+      "st": "dim"
+    },
+    {
+      "id": "num6",
+      "t": 3660,
+      "a": 1,
+      "st": "ink",
+      "e": "lin"
+    },
+    {
+      "id": "tag7",
+      "t": 0,
+      "x": 36,
+      "y": 309,
+      "text": "v1.0.0",
+      "a": 0,
+      "st": "dim"
+    },
+    {
+      "id": "tag7",
+      "t": 4280,
+      "a": 1,
+      "st": "tag",
+      "e": "lin"
+    },
+    {
+      "id": "note7",
+      "t": 0,
+      "x": 150,
+      "y": 309,
+      "text": "12-25 13:02  1.0 定版",
+      "a": 0,
+      "st": "dim"
+    },
+    {
+      "id": "note7",
+      "t": 4280,
+      "a": 1,
+      "st": "dim"
+    },
+    {
+      "id": "bar7",
+      "t": 0,
+      "x": 430,
+      "y": 310,
+      "w": 2,
+      "h": 10,
+      "r": 5,
+      "a": 0,
+      "fill": "#bf8700"
+    },
+    {
+      "id": "bar7",
+      "t": 4280,
+      "a": 1,
+      "w": 2,
+      "fill": "#bf8700",
+      "e": "soft"
+    },
+    {
+      "id": "bar7",
+      "t": 4540,
+      "w": 99,
+      "fill": "#2da44e"
+    },
+    {
+      "id": "num7",
+      "t": 0,
+      "x": 724,
+      "y": 309,
+      "align": "right",
+      "text": "64 tests",
+      "a": 0,
+      "st": "dim"
+    },
+    {
+      "id": "num7",
+      "t": 4280,
+      "a": 1,
+      "st": "ink",
+      "e": "lin"
+    },
+    {
+      "id": "tag8",
+      "t": 0,
+      "x": 36,
+      "y": 339,
+      "text": "v1.4.0",
+      "a": 0,
+      "st": "dim"
+    },
+    {
+      "id": "tag8",
+      "t": 4900,
+      "a": 1,
+      "st": "tag",
+      "e": "lin"
+    },
+    {
+      "id": "note8",
+      "t": 0,
+      "x": 150,
+      "y": 339,
+      "text": "12-25 14:30  颜色插值 v1.4",
+      "a": 0,
+      "st": "dim"
+    },
+    {
+      "id": "note8",
+      "t": 4900,
+      "a": 1,
+      "st": "dim"
+    },
+    {
+      "id": "bar8",
+      "t": 0,
+      "x": 430,
+      "y": 340,
+      "w": 2,
+      "h": 10,
+      "r": 5,
+      "a": 0,
+      "fill": "#2da44e"
+    },
+    {
+      "id": "bar8",
+      "t": 4900,
+      "a": 1,
+      "w": 2,
+      "fill": "#2da44e",
+      "e": "soft"
+    },
+    {
+      "id": "bar8",
+      "t": 5160,
+      "w": 108,
+      "fill": "#2da44e"
+    },
+    {
+      "id": "num8",
+      "t": 0,
+      "x": 724,
+      "y": 339,
+      "align": "right",
+      "text": "71 tests",
+      "a": 0,
+      "st": "dim"
+    },
+    {
+      "id": "num8",
+      "t": 4900,
+      "a": 1,
+      "st": "ink",
+      "e": "lin"
+    },
+    {
+      "id": "tag9",
+      "t": 0,
+      "x": 36,
+      "y": 369,
+      "text": "v1.4.5",
+      "a": 0,
+      "st": "dim"
+    },
+    {
+      "id": "tag9",
+      "t": 5520,
+      "a": 1,
+      "st": "tag",
+      "e": "lin"
+    },
+    {
+      "id": "note9",
+      "t": 0,
+      "x": 150,
+      "y": 369,
+      "text": "12-26 14:49  设计系统与美学",
+      "a": 0,
+      "st": "dim"
+    },
+    {
+      "id": "note9",
+      "t": 5520,
+      "a": 1,
+      "st": "dim"
+    },
+    {
+      "id": "bar9",
+      "t": 0,
+      "x": 430,
+      "y": 370,
+      "w": 2,
+      "h": 10,
+      "r": 5,
+      "a": 0,
+      "fill": "#2da44e"
+    },
+    {
+      "id": "bar9",
+      "t": 5520,
+      "a": 1,
+      "w": 2,
+      "fill": "#2da44e",
+      "e": "soft"
+    },
+    {
+      "id": "bar9",
+      "t": 5780,
+      "w": 164,
+      "fill": "#1a7f37"
+    },
+    {
+      "id": "num9",
+      "t": 0,
+      "x": 724,
+      "y": 369,
+      "align": "right",
+      "text": "113 tests",
+      "a": 0,
+      "st": "dim"
+    },
+    {
+      "id": "num9",
+      "t": 5520,
+      "a": 1,
+      "st": "ink",
+      "e": "lin"
+    }
+  ]
+}

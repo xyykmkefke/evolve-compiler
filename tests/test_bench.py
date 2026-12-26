@@ -56,11 +56,11 @@ class BenchScripts(unittest.TestCase):
             self.skipTest("本机没有 Edge/Chrome，跳过浏览器基准")
         if not node_has_global_websocket():
             self.skipTest("Node < 22 没有内置 WebSocket，bench-paint 需要 Node >= 22")
-        html = ROOT / "examples" / "out" / "m0-minimal.html"
+        html = ROOT / "examples" / "out" / "hello-world.html"
         if not html.exists():
-            self.skipTest("缺少 examples/out/m0-minimal.html（先跑 build）")
+            self.skipTest("缺少 examples/out/hello-world.html（先跑 build）")
         r = run(["node", str(BENCH_PAINT), "--html", str(html),
-                 "--ir", str(ROOT / "examples" / "m0-minimal.json"), "--frames", "2", "--json"])
+                 "--ir", str(ROOT / "examples" / "hello-world.json"), "--frames", "2", "--json"])
         self.assertEqual(r.returncode, 0, r.stderr[-500:])
         rep = json.loads(r.stdout)
         self.assertEqual(len(rep["rows"]), 1)

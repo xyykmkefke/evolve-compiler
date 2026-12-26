@@ -16,7 +16,7 @@ CORE = ROOT / "src" / "core" / "render.js"
 BUILD = ROOT / "scripts" / "build.js"
 CHECK_IR = ROOT / "scripts" / "check-ir.py"
 CHECK_ARTIFACT = ROOT / "scripts" / "check-artifact.py"
-HANDOVER_IR = ROOT / "examples" / "m2-handover.json"
+HANDOVER_IR = ROOT / "examples" / "handover.json"
 
 BUDGET = {"toy": (30 * 1024, 9 * 1024)}
 
@@ -303,8 +303,8 @@ class M2AdapterTests(unittest.TestCase):
         self.assertAlmostEqual(s1["c"]["opacity"], 0.35)
         with tempfile.TemporaryDirectory() as d:
             run_check(["node", str(BUILD), str(HANDOVER_IR), d])
-            html_path = Path(d) / "m2-handover.html"
-            svg_path = Path(d) / "m2-handover.svg"
+            html_path = Path(d) / "handover.html"
+            svg_path = Path(d) / "handover.svg"
             self.assertTrue(html_path.is_file() and svg_path.is_file())
             gate = run_check(["python", str(CHECK_ARTIFACT), str(html_path), "--tier", "toy"])
             raw, gz = parse_sizes(gate)

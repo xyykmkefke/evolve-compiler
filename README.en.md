@@ -1,16 +1,30 @@
 # evolve-compiler
 
 <p align="center">
-  <img src="docs/assets/readme-banner.svg" alt="evolve-compiler auto-playing evolution animation (generated from the real artifact va-attribution.anim.svg)" width="640">
+  <img src="docs/assets/readme-hero.svg" alt="Light-themed rounded card evolution animation generated from real git milestone data" width="680">
 </p>
 
-> A generic "process evolution animation" compiler: turn any sequence of before/after states into an interactive, zero-install, embeddable demo artifact.
+**Turn before/after diffs of tables or data into ~25 KB single-file animations** — drop them straight into a README, PR or slide. No screen recording, no plugins, zero third-party runtime dependencies.
 
-**Status: v1.4.5 · P0 hardening + P1 three-domain Adapters + P3 distribution + P2 color interpolation (ADR-0008) all complete (113/113 tests, real-browser 9/9, CI green on both OSes; MP4 is a conditional promise) · schema v1.4 · local-first · zero third-party runtime dependencies · [published on npm](https://www.npmjs.com/package/evolve-compiler)**
+**[▶ Live demos — click and watch](https://xyykmkefke.github.io/evolve-compiler/)** · [npm](https://www.npmjs.com/package/evolve-compiler) · [中文 README](README.md)
 
 [![ci](https://github.com/xyykmkefke/evolve-compiler/actions/workflows/ci.yml/badge.svg)](https://github.com/xyykmkefke/evolve-compiler/actions/workflows/ci.yml)
 [![releases](https://img.shields.io/github/v/release/xyykmkefke/evolve-compiler?include_prereleases&label=release)](https://github.com/xyykmkefke/evolve-compiler/releases)
 [![npm](https://img.shields.io/npm/v/evolve-compiler?label=npm)](https://www.npmjs.com/package/evolve-compiler)
+
+## Run it in 30 seconds
+
+Requires Node ≥ 18 and Python 3 (standard library only). No need to clone this repo:
+
+```bash
+npx evolve-compiler@1.5.0 init work
+npx evolve-compiler@1.5.0 build work/my-first.json work/out --animated-svg
+# -> work/out/my-first.html (opens anywhere) + static SVG + SMIL animated SVG
+```
+
+A text diff tells you *what* changed; an animation shows *how it changed* — which cell moved focus, which row faded out, which row is new, while unchanged rows dim to 0.35. A thin Adapter turns your domain data (table regression, memory heap, protocol trace, attribution report…) into the Keyed Frame Sequence IR; the compiler itself knows no domain. Schema v1.5 adds rounded corners (`r`), text alignment (`align`) and canvas background (`bg`) alongside color interpolation, parent hierarchy, links and arbitrary rect sizes.
+
+**Status: v1.5.0 · all planned milestones complete (119/119 tests, real-browser verification, CI green on both OSes; MP4 is a conditional promise) · schema v1.5 · local-first · zero third-party runtime dependencies · [published on npm](https://www.npmjs.com/package/evolve-compiler)**
 
 > The main documentation (README.md, STATUS.md, docs/*) is in Chinese. This file, [llms.txt](llms.txt) and
 > [.agents/skills/evolve-compiler/SKILL.md](.agents/skills/evolve-compiler/SKILL.md) are the English entry points.
@@ -56,21 +70,21 @@ content repo + thin Adapter ──IR──▶ [ ir/ → core/ → exporters/ ] �
 ## Quick start
 
 ```bash
-python scripts/check-ir.py examples/m0-minimal.json          # IR validation (v1.4, compatible with v1.1/v1.2/v1.3)
-node scripts/build.js examples/m2-handover.json examples/out --animated-svg  # HTML + static SVG + SMIL animated SVG
-python scripts/check-artifact.py examples/out/m2-handover.html
+python scripts/check-ir.py examples/hello-world.json          # IR validation (v1.4, compatible with v1.1/v1.2/v1.3)
+node scripts/build.js examples/handover.json examples/out --animated-svg  # HTML + static SVG + SMIL animated SVG
+python scripts/check-artifact.py examples/out/handover.html
 python -m unittest discover -s tests -v                       # full M0–M4 test suite (112 tests)
 ```
 
 Install as a CLI (needs Node ≥ 18 and Python 3, stdlib only; `npm pack --dry-run` = 16 files, size measured by `npm run pack-check`):
 
 ```bash
-npx evolve-compiler@1.4.5 build examples/m0-minimal.json out --animated-svg  # run straight from npm
+npx evolve-compiler@1.4.5 build examples/hello-world.json out --animated-svg  # run straight from npm
 npm install -g evolve-compiler                         # or install globally
-evolve-compiler build examples/m0-minimal.json out --animated-svg
-evolve-compiler check examples/m0-minimal.json
+evolve-compiler build examples/hello-world.json out --animated-svg
+evolve-compiler check examples/hello-world.json
 evolve-compiler init my-work                           # write a minimal my-first.json template
-evolve-compiler frames examples/m0-minimal.json --at 0,500,1000 --json   # frame feed-back: FrameDesc → JSON
+evolve-compiler frames examples/hello-world.json --at 0,500,1000 --json   # frame feed-back: FrameDesc → JSON
 npm run pack-check                                     # package check: whitelist / size / zero deps
 ```
 
@@ -124,7 +138,7 @@ The repo ships a composite Action `.github/actions/evolve-build`: input an IR, o
   continue-on-error: true          # warn(1)/block(2) do not stop the job so you can branch on status
   uses: xyykmkefke/evolve-compiler/.github/actions/evolve-build@v1.4.5
   with:
-    ir: examples/m0-minimal.json
+    ir: examples/hello-world.json
     out: dist
     tier: toy                       # or stress
     animated-svg: "true"

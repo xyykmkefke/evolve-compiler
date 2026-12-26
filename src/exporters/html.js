@@ -13,18 +13,37 @@ const ROOT = path.resolve(__dirname, '..', '..');
 const BUNDLE_THRESHOLD = 100;
 const BUNDLE_MARKER = 'data-evolve-bundle="1"';
 
+// 内联前剥离注释与缩进：为每个产物节省约 1 KB gzip，腾出 v1.5 表达力预算；
+// 仅删整行注释与 /* */ 块注释，逐行保留换行，语义与源码完全等价。
+function compactSource(src) {
+  return src.replace(/\/\*[\s\S]*?\*\//g, '')
+    .split(/\r?\n/).map((l) => l.trim())
+    .filter((l) => l && !l.startsWith('//')).join('\n');
+}
+
 function readCore(useBundle) {
   return {
-    render: fs.readFileSync(path.join(ROOT, 'src', 'core', 'render.js'), 'utf8'),
-    paint: fs.readFileSync(path.join(ROOT, 'src', 'exporters', 'paint.js'), 'utf8'),
-    bundle: useBundle ? fs.readFileSync(path.join(ROOT, 'src', 'exporters', 'bundle.js'), 'utf8') : ''
+    render: compactSource(fs.readFileSync(path.join(ROOT, 'src', 'core', 'render.js'), 'utf8')),
+    paint: compactSource(fs.readFileSync(path.join(ROOT, 'src', 'exporters', 'paint.js'), 'utf8')),
+    bundle: useBundle ? compactSource(fs.readFileSync(path.join(ROOT, 'src', 'exporters', 'bundle.js'), 'utf8')) : ''
   };
+}
+
+function lightBackground(hex) {
+  if (typeof hex !== 'string') return false;
+  const m = /^#([\da-f]{3}|[\da-f]{6})$/i.exec(hex);
+  if (!m) return false;
+  const h = m[1].length === 3 ? m[1].replace(/./g, '$&$&') : m[1];
+  const r = parseInt(h.slice(0, 2), 16), g = parseInt(h.slice(2, 4), 16), b = parseInt(h.slice(4, 6), 16);
+  return (0.299 * r + 0.587 * g + 0.114 * b) > 150;
 }
 
 function buildHTML(ir) {
   const keys = Array.isArray(ir.keys) ? ir.keys.length : 0;
   const useBundle = keys >= BUNDLE_THRESHOLD;
   const core = readCore(useBundle);
+  const BG = /^#([\da-f]{3}|[\da-f]{6})$/i.test(ir.bg || '') ? ir.bg : '#0d1117';
+  const FG = lightBackground(BG) ? '#24292f' : '#c9d1d9';
   const payload = useBundle ? require('./bundle.js').encodeIR(ir) : ir;
   const data = JSON.stringify(payload).replace(/<\//g, '<\\/');
   // 实例级 IIFE：bundle（或原始 IR）与解码后的 IR 私有持有，每个产物实例互不串扰；零外部依赖
@@ -46,10 +65,10 @@ function buildHTML(ir) {
   var sr = host.attachShadow({mode:'closed'});
   var style = document.createElement('style');
   style.textContent = ':host{all:initial;display:block}' +
-    '[data-evolve]{font:12px/1.4 monospace;color:#c9d1d9;letter-spacing:normal;word-spacing:normal;' +
+    '[data-evolve]{font:12px/1.4 monospace;color:${FG};letter-spacing:normal;word-spacing:normal;' +
     'text-transform:none;font-variant:normal;text-align:left}' +
-    '[data-evolve] .evolve-canvas{display:block;background:#0d1117;border:1px solid #30363d}' +
-    '[data-evolve] .evolve-bar{display:flex;gap:8px;align-items:center;margin-top:6px;color:#c9d1d9}' +
+    '[data-evolve] .evolve-canvas{display:block;background:${BG};border:1px solid #30363d}' +
+    '[data-evolve] .evolve-bar{display:flex;gap:8px;align-items:center;margin-top:6px;color:${FG}}' +
     '[data-evolve] .evolve-btn{font:inherit;cursor:pointer;background:#21262d;color:#c9d1d9;border:1px solid #30363d;border-radius:4px;padding:2px 8px}' +
     '[data-evolve] .evolve-range{flex:1}';
   sr.appendChild(style);

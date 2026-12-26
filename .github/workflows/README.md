@@ -29,7 +29,7 @@
 - 触发：推送形如 `v*` 的 tag，或在 Actions 页面手动运行 `release.yml` 并填入 `tag`。
 - `checkout` 使用 `fetch-depth: 0`，随后 `git checkout --detach refs/tags/<tag>` 并断言 `HEAD` 等于该 tag 的 commit，确保构建用的是 **tag 自身代码**，而不是默认分支的最新提交。
 - 样例列表从 `examples/*.json` 自动发现（排除 `m1-invalid/`），因此新增样例无需改 workflow。
-- 门禁：toy 档（`m0-stress` 按其 stress 档预算）。
+- 门禁：toy 档（`stress` 按其 stress 档预算）。
 - 发布：`gh release view` 判断是否已存在 —— 不存在则 `gh release create --verify-tag`，存在则 `gh release edit` 更新说明，最后统一 `gh release upload ... --clobber` 覆盖同名产物，因此可安全重跑。
 - 仅使用官方 action（`actions/checkout`、`setup-node`、`setup-python`），签名由 `secrets.GITHUB_TOKEN` 提供（权限 `contents: write`）。
 
@@ -42,9 +42,9 @@
 node --version && python --version
 
 # 1. IR 校验
-for f in examples/m0-minimal.json examples/m0-stress.json \
-         examples/m1-hierarchy.json examples/m1-link.json \
-         examples/m2-handover.json; do python scripts/check-ir.py "$f"; done
+for f in examples/hello-world.json examples/stress.json \
+         examples/hierarchy.json examples/links.json \
+         examples/handover.json; do python scripts/check-ir.py "$f"; done
 
 # 2. 非法 IR 必须被拒
 for f in examples/m1-invalid/*.json; do
@@ -52,19 +52,19 @@ for f in examples/m1-invalid/*.json; do
 done
 
 # 3. 构建
-for n in m0-minimal m1-hierarchy m1-link m2-handover va-attribution; do
+for n in hello-world hierarchy links handover va-attribution; do
   node scripts/build.js "examples/$n.json" examples/out --animated-svg
 done
 
 # 4. toy 门禁
-for n in m0-minimal m1-hierarchy m1-link m2-handover va-attribution; do
+for n in hello-world hierarchy links handover va-attribution; do
   python scripts/check-artifact.py "examples/out/$n.html" --tier toy
 done
 
 # 5. stress 门禁
 d=$(mktemp -d); command -v cygpath >/dev/null && d=$(cygpath -w "$d")
-node scripts/build.js examples/m0-stress.json "$d"
-python scripts/check-artifact.py "$d/m0-stress.html" --tier stress
+node scripts/build.js examples/stress.json "$d"
+python scripts/check-artifact.py "$d/stress.html" --tier stress
 
 # 6. 产物确定性（必须无输出）
 git diff --quiet -- examples/out && echo "产物与内核一致"

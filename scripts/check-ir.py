@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""IR 校验门禁（schema v1.4，兼容 v1.1/v1.2/v1.3）。失败即非零退出，遵循「失败即不写入」原则。
+"""IR 校验门禁（schema v1.5，兼容 v1.1/v1.2/v1.3/v1.4）。失败即非零退出，遵循「失败即不写入」原则。
 
 用法：python scripts/check-ir.py <ir.json>
 依赖：Python 标准库，零第三方依赖。
@@ -21,6 +21,7 @@ except Exception:  # pragma: no cover
 SCHEMA_VERSION = 1
 KINDS = ("text", "rect", "link")
 ANCHORS = ("center", "top", "bottom", "left", "right")
+ALIGNS = ("left", "center", "right")
 UNIT_FIELDS = {
     "text": {"id", "kind", "parent"},
     "rect": {"id", "kind", "parent"},
@@ -51,6 +52,10 @@ def check(ir: dict) -> list[str]:
     require(ir.get("w", 0) > 0 and ir.get("h", 0) > 0, "画布宽高必须为正")
     require(ir.get("fps", 0) > 0, "fps 必须为正")
     require(ir.get("dur", 0) > 0, "dur 必须为正")
+    # v1.5：可选画布背景 bg（不带 alpha 的 #RGB / #RRGGBB；缺省 #0d1117）
+    if "bg" in ir:
+        require(isinstance(ir["bg"], str) and bool(HEX_COLOR.match(ir["bg"])),
+                f"顶层 bg 非法（须为不带 alpha 的 #RGB / #RRGGBB）: {ir['bg']!r}")
 
     ease_ids = set()
     for e in ir.get("ease", []):
@@ -171,6 +176,17 @@ def check(ir: dict) -> list[str]:
                         f"key {kid} 的 {f} 非法（须为 > 0 的数值）")
                 require(unit_ids.get(kid) == "rect",
                         f"key {kid} 为 {unit_ids.get(kid)} 单元不应有 w/h")
+        # v1.5：rect 可选圆角 r（px，>= 0，可插值；仅 kind="rect" 允许）
+        if "r" in k:
+            require(isinstance(k["r"], (int, float)) and not isinstance(k["r"], bool)
+                    and k["r"] >= 0, f"key {kid} 的 r 非法（须为 >= 0 的数值）")
+            require(unit_ids.get(kid) == "rect",
+                    f"key {kid} 为 {unit_ids.get(kid)} 单元不应有 r")
+        # v1.5：text 可选对齐 align（left/center/right，离散；仅 kind="text" 允许）
+        if "align" in k:
+            require(k["align"] in ALIGNS, f"key {kid} 的 align 非法: {k['align']!r}")
+            require(unit_ids.get(kid) == "text",
+                    f"key {kid} 为 {unit_ids.get(kid)} 单元不应有 align")
         if "focus" in k:
             require(isinstance(k["focus"], bool), f"key {kid} 的 focus 类型错误")
         if "z" in k:

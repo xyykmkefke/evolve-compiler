@@ -17,7 +17,7 @@ ROOT = Path(__file__).resolve().parent.parent
 CLI = ROOT / "bin" / "evolve-compiler.js"
 FRAMES = ROOT / "scripts" / "frames.js"
 CHECK_IR = ROOT / "scripts" / "check-ir.py"
-IR = ROOT / "examples" / "m0-minimal.json"
+IR = ROOT / "examples" / "hello-world.json"
 
 
 def run(args, cwd=None):
