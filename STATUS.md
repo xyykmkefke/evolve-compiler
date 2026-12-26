@@ -4,6 +4,8 @@
 
 ## 最近一次变更（2026-12-25 接手后更新）
 
+- **采用信号观测工具 + 首次基线（2026-12-26，观察期起点）**：新增 `scripts/observe-signals.mjs`（只读、零第三方依赖，用 curl 复用环境代理；支持 `--json` / `--out`，可选 `GITHUB_TOKEN` 开启 Discussions 与代码引用搜索，token 经 stdin 传不落命令行）。观测 GitHub 互动、issue/PR、Discussions 评论、npm 版本与下载量、外部独立包名引用。首次基线（A1–A3 完成后约 25 min）：★0 / forks 0 / issues 0 / watchers 0 / 讨论评论 0 / 代码搜索命中 9 但独立包名命中 0（均为 alphaevolve-compiler 子串误命中）/ **npm 下载量接口仍 `package evolve-compiler not found`（不可观测，不记 0）** → 第三方使用证据：无。这正是观察期起点，后续定期跑同一命令对比。仅新增脚本与文档，未动 core。
+
 - **采用验证 A1 / A2 / A3 全部完成（2026-12-26，用户授权自选渠道并批准开 GitHub Pages）**：
   - **A2 在线 demo（已公开，匿名实测 HTTP 200）**：新建 `gh-pages` 分支（含 `examples/out/index.html` + 10 份单文件 HTML + 静态/动画 SVG 共 32 文件与 `.nojekyll`），通过 API 开启 Pages（source `gh-pages` / `/`），URL **https://xyykmkefke.github.io/evolve-compiler/** 实测 200，`table-regression.html`、`color-transition.html`、`va-attribution.html` 均 200，索引页 10 个内链有效。
   - **A3 一条命令走查（已实测计时）**：全新临时目录 `npx evolve-compiler@1.4.4 init work`（12.85 s）→ `npx evolve-compiler@1.4.4 build work/my-first.json work/out --animated-svg`（3.33 s），**端到端 16.17 s**（远低于 5 分钟判据），产 `my-first.html` 22213 B / gzip 7926 B（过 toy 门禁）+ 静态/动画 SVG。诚实注：走查人非盲测新手，`init` 输出「下一步」提示省略了目录参数（写 `work/my-first.json` 却提示 `check my-first.json`），属小提示瑕疵，未改代码（core 冻结）。
