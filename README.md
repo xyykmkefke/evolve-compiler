@@ -36,7 +36,7 @@ npx evolve-compiler@1.5.0 build work/my-first.json work/out --animated-svg
 
 它是「领域无关编译器 + 薄 Adapter」：工具只认一份 Keyed Frame Sequence IR（`v1.5`，含平移缩放、任意宽高、圆角 `r`、对齐 `align`、颜色插值、层级 `parent`、连接线 `link`、背景 `bg`），领域知识由几十行 Adapter 注入。**内部里程碑编号式的工程展示不是它的目的——上面那三行才是。**
 
-> 状态：v1.5.0 · P0–P3 与 P2 颜色插值全部完成（119/119 测试、真实浏览器验收、CI 双 OS 全绿；MP4 为条件性承诺）· schema v1.5 · 本地优先 · 产物零第三方运行时依赖。开发里程碑细节见 `STATUS.md` 与 `docs/ROADMAP.md`。
+> 状态：v1.5.0 · P0–P3 与 P2 颜色插值全部完成（120/120 测试、真实浏览器验收、CI 双 OS 全绿；MP4 为条件性承诺）· schema v1.5 · 本地优先 · 产物零第三方运行时依赖。开发里程碑细节见 `STATUS.md` 与 `docs/ROADMAP.md`。
 
 ## 一句话定位（技术向）
 
@@ -78,7 +78,7 @@ npx evolve-compiler@1.5.0 build work/my-first.json work/out --animated-svg
 python scripts/check-ir.py examples/hello-world.json          # IR 校验（v1.5 兼容 v1.1–v1.4）
 node scripts/build.js examples/handover.json examples/out --animated-svg  # HTML + 静态 SVG + SMIL 动画 SVG
 python scripts/check-artifact.py examples/out/handover.html
-python -m unittest discover -s tests -v                       # M0–M4 全量测试（119 项）
+python -m unittest discover -s tests -v                       # M0–M4 全量测试（120 项）
 ```
 
 安装为 CLI（需 Node ≥ 18 与 Python 3，均仅用标准库；`npm pack --dry-run` 16 文件，体积以 `npm run pack-check` 实测为准）：

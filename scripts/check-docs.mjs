@@ -7,11 +7,12 @@
  *   2. ADR 编号从 0001 起连续且首标题含编号
  *   3. 文档提到的 examples/... 路径真实存在
  *   4. STATUS.md 提到的 tag 在 `git tag -l` 中存在
- *   5. schema 版本一致（src/ir/schema.md 首行 vs README/CONTRIBUTING 的 `schema v1.x`
- *      与 bin/evolve-compiler.js `--help` 的「符合 schema vX.Y（兼容 …）」，真值取 check-ir.py）
+ *   5. schema 版本一致（src/ir/schema.md 首行 vs README/CONTRIBUTING 的 `schema v1.x`、
+ *      STATUS.md 快照头的 `schema vX.Y`、bin/evolve-compiler.js `--help` 的
+ *      「符合 schema vX.Y（兼容 …）」，真值取 check-ir.py）
  *   6. 版本与计数一致（package.json = 最新 tag；README 的 Action/npx 引用 = 最新 tag /
  *      package.json；「全量测试（N 项）」/「当前 N 个用例」= tests/ 里静态 `def test_` 数；
- *      STATUS.md 快照头与 docs/ROADMAP.md 基线行的 tag / npm 版本 / schema 版本 / 测试计数；
+ *      STATUS.md 快照头与 docs/ROADMAP.md 基线行的 tag / npm 版本 / 测试计数；
  *      README 状态行（vX.Y.Z + N/N 测试）；ROADMAP 正文的「N 项测试」）
  *
  * 用法: node scripts/check-docs.mjs [--root <dir>]
@@ -287,7 +288,33 @@ function checkSchemaVersion() {
       }
     }
   }
-  if (declared === 0) problems.push('README.md / CONTRIBUTING.md 未出现任何 `schema v1.x` 声明，无法与 schema.md 对齐');
+  // STATUS 快照头是当前状态声明；正文里「schema v1.3（rect 宽高）」等属历史条目，不参与核对。
+  // v1.5.0 时快照头曾漏写 v1.4 而六项守卫全过，就是缺这一处。
+  const statusPath = path.join(ROOT, 'STATUS.md');
+  if (fs.existsSync(statusPath)) {
+    const lines = content(statusPath).split(/\r?\n/);
+    const idx = lines.findIndex((l) => l.includes('当前状态快照'));
+    if (idx === -1) {
+      problems.push('STATUS.md 缺少「当前状态快照」行，无法核对 schema 版本');
+    } else {
+      const head = lines[idx];
+      const RE = /schema\s*v(\d+\.\d+)/gi;
+      let m;
+      let hits = 0;
+      while ((m = RE.exec(head)) !== null) {
+        hits++;
+        count++;
+        declared++;
+        if (m[1] !== version) {
+          problems.push(`STATUS.md:${idx + 1} 快照头写作 schema v${m[1]}，`
+            + `与 src/ir/schema.md 的 v${version} 不一致`);
+        }
+      }
+      if (hits === 0) problems.push('STATUS.md 快照头未出现 `schema vX.Y` 声明，无法与 schema.md 对齐');
+    }
+  }
+
+  if (declared === 0) problems.push('README.md / CONTRIBUTING.md / STATUS.md 未出现任何 `schema v1.x` 声明，无法与 schema.md 对齐');
 
   // 6e. CLI `--help` 里的当前版本声明也是文档（消费者第一手看到的），此前只扫 .md 漏了它：
   //     bin 里长期写着「符合 schema v1.3（兼容 v1.1/v1.2）」。真值取 check-ir.py 首部声明。

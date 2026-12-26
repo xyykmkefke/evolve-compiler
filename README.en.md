@@ -24,7 +24,7 @@ npx evolve-compiler@1.5.0 build work/my-first.json work/out --animated-svg
 
 A text diff tells you *what* changed; an animation shows *how it changed* — which cell moved focus, which row faded out, which row is new, while unchanged rows dim to 0.35. A thin Adapter turns your domain data (table regression, memory heap, protocol trace, attribution report…) into the Keyed Frame Sequence IR; the compiler itself knows no domain. Schema v1.5 adds rounded corners (`r`), text alignment (`align`) and canvas background (`bg`) alongside color interpolation, parent hierarchy, links and arbitrary rect sizes.
 
-**Status: v1.5.0 · all planned milestones complete (119/119 tests, real-browser verification, CI green on both OSes; MP4 is a conditional promise) · schema v1.5 · local-first · zero third-party runtime dependencies · [published on npm](https://www.npmjs.com/package/evolve-compiler)**
+**Status: v1.5.0 · all planned milestones complete (120/120 tests, real-browser verification, CI green on both OSes; MP4 is a conditional promise) · schema v1.5 · local-first · zero third-party runtime dependencies · [published on npm](https://www.npmjs.com/package/evolve-compiler)**
 
 > The main documentation (README.md, STATUS.md, docs/*) is in Chinese. This file, [llms.txt](llms.txt) and
 > [.agents/skills/evolve-compiler/SKILL.md](.agents/skills/evolve-compiler/SKILL.md) are the English entry points.

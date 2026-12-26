@@ -1,8 +1,11 @@
 # STATUS
 
-> 当前状态快照 · 2026-12-26（tag `v1.5.0` + npm `evolve-compiler@1.5.0`，119/119 测试，CI 全绿，schema v1.5，文档守卫六项）
+> 当前状态快照 · 2026-12-26（tag `v1.5.0` + npm `evolve-compiler@1.5.0`，120/120 测试，CI 全绿，schema v1.5，文档守卫六项）
 
 ## 最近一次变更（2026-12-25 接手后更新）
+- **v1.5.0 后维护收尾（2026-12-26 18:28）**：① 文档守卫第 5 项补上对 `STATUS.md` 快照头 `schema vX.Y` 的核对（正文「schema v1.3 …」等历史条目不参与），并新增 `tests/test_docs_guard.py` 负例 `test_status_snapshot_schema_drift_caught` —— 堵住 v1.5.0 时快照头漏写 v1.4 而六项守卫全过的盲区；② 修正 `docs/ROADMAP.md` §8.2 的硬前置数字：实测最紧 toy 样例已由 `table-regression.html` 7384 B（余量 1832 B）变为 `project-history.html` 7767 B（余量 1449 B），不再是 v1.4 时代的 9069 / 147 B；③ 复采 `scripts/observe-signals.mjs` 确认 npm 下载量 1453（12-25~12-26）但第三方真实使用证据仍为无。测试数 **119 → 120**，六项守卫、120/120 单测、pack-check 全过；纯文档/守卫/测试改动，未发版（npm 仍 1.5.0）。
+- **在线 demo 同步 v1.5.0 + 采用信号第二次基线（2026-12-26 18:26–18:30）**：① `gh-pages` 分支由 `0db1db0` 更新到 `524a77f`（`examples/out` 34 文件全量替换，删旧名 `m0-*` / `m1-*` / `m2-*`，新增 `hello-world` / `stress` / `hierarchy` / `links` / `handover` / `project-history` 及 v1.5 索引页）；线上 <https://xyykmkefke.github.io/evolve-compiler/> 与 `hello-world.html` / `project-history.html` / `project-history.anim.svg` / `table-regression.html` 均 200，索引页 11 条内链无缺失；② `scripts/observe-signals.mjs` 复采：★0 / forks 0 / issues 0 / watchers 0 / 讨论评论 0 / 代码搜索命中 9 但独立包名命中 0（仍为子串误命中）；**npm 下载量接口由首次基线的「查无记录」变为可观测**（12-25~12-26 共 1453 次，`latest=1.5.0` / 10 版）——按 §8.4 下载量不算硬证据，**第三方真实使用证据仍为无**。仅动 `gh-pages` 与文档，master 与 core 未动。
+
 
 - **美学与吸引力落地（2026-12-26，用户「落地所有」）**：① **schema v1.5（ADR-0009）**——新增 rect 圆角 `r`（可插值、钳制 `[0, min(w,h)/2]`）、text 对齐 `align`（left/center/right，离散，link 锚点随对齐偏移）、顶层 `bg`（画布背景色，HTML 播放器文字色随明暗自适应），core/paint/SVG/check-ir/schema.md 同步；② **预算腾挪**——HTML 内联内核源码时剥离注释与缩进（语法等价），最紧样例 gzip 由 9192 → **7384 B**（余量 1832 B），分档预算未放宽；③ **新样例 `examples/project-history.json`**（浅色圆角卡片 + 右对齐数字 + 进度条颜色插值，数据为真实 git tag 时间与测试数，适配器在 `examples/adapters/make-project-history.mjs`），截图过程中抓出并修复「白色卡片 z 默认盖住 bar（id 字典序排序）」的图层问题；④ **样例去编号化**：`m0-minimal→hello-world`、`m0-stress→stress`、`m1-hierarchy→hierarchy`、`m1-link→links`、`m2-handover→handover`（5 文件 git mv + 35 处引用同步 + 旧名产物清理重建）；⑤ **索引页重做**：浅色首屏价值说明 + 30 秒命令 + 「文本 diff vs 动画」before/after 对照 + 人话标题封面卡（封面用信息量最大帧的内联静态 SVG——实测 `<img>` 内嵌 SMIL 在首屏 3.2 s 未推进，首帧常全透明，故不拿它当封面）；⑥ README 首屏重写（hero SVG + 价值句 + 30 秒命令 + 场景表，状态行下移）、README.en 同步。测试计数 **113 → 119**（新增 `tests/test_v15.py` 6 项）；基线测试按 v1.3 先例剔除 v1.5 新增字段后比对。
 

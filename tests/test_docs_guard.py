@@ -4,7 +4,8 @@
 此前守卫抓漂移全靠手工 sed 注入再还原（做完就没了）；这里把它固化成回归测试：
   - 在一个「干净」的临时最小仓库上跑 `--root`，六项必须全过、exit 0
   - 分别注入漂移（package.json 版本 / 测试计数 / Action 版本 / CLI help schema /
-    CONTRIBUTING schema / 断链 / STATUS 快照头计数 / ROADMAP 基线版本），守卫必须非零退出且输出点名问题
+    CONTRIBUTING schema / STATUS 快照头 schema 与计数 / ROADMAP 基线版本 / 断链），
+    守卫必须非零退出且输出点名问题
 
 断言锁契约（「能抓这类漂移」），不锁输出全文。
 运行：python -m unittest discover -s tests -v
@@ -129,6 +130,13 @@ class DocsGuardTests(unittest.TestCase):
         p = self.root / "STATUS.md"
         p.write_text(p.read_text(encoding="utf-8").replace("1/1 测试", "7/7 测试"), encoding="utf-8")
         self.assertDriftCaught("快照头测试计数 7/7")
+
+    def test_status_snapshot_schema_drift_caught(self):
+        p = self.root / "STATUS.md"
+        # v1.5.0 时快照头漏改成 v1.4，六项守卫全过——这条守住该盲区
+        p.write_text(p.read_text(encoding="utf-8").replace("schema v1.4", "schema v1.3"),
+                     encoding="utf-8")
+        self.assertDriftCaught("STATUS.md:3 快照头写作 schema v1.3")
 
     def test_roadmap_baseline_tag_drift_caught(self):
         p = self.root / "docs" / "ROADMAP.md"
