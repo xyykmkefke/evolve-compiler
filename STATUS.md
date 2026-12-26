@@ -4,6 +4,8 @@
 
 ## 最近一次变更（2026-12-25 接手后更新）
 
+- **项目本体维护（2026-12-26，用户「返回项目本身」）**：修掉 A3 走查抓到的 CLI 真实 bug —— `bin/evolve-compiler.js` 的 `init <dir>` 下一步提示原先省略 `dir/` 前缀，照抄命令会找不到文件；现提示与真实写入路径一致，并在 `tests/test_cli_agent.py` 补断言守护。README 顶部补在线 demo 链接。112/112 单测、文档守卫 6 项、包体检、产物确定性全过；未动 `src/`，core 仍冻结。
+
 - **采用信号观测工具 + 首次基线（2026-12-26，观察期起点）**：新增 `scripts/observe-signals.mjs`（只读、零第三方依赖，用 curl 复用环境代理；支持 `--json` / `--out`，可选 `GITHUB_TOKEN` 开启 Discussions 与代码引用搜索，token 经 stdin 传不落命令行）。观测 GitHub 互动、issue/PR、Discussions 评论、npm 版本与下载量、外部独立包名引用。首次基线（A1–A3 完成后约 25 min）：★0 / forks 0 / issues 0 / watchers 0 / 讨论评论 0 / 代码搜索命中 9 但独立包名命中 0（均为 alphaevolve-compiler 子串误命中）/ **npm 下载量接口仍 `package evolve-compiler not found`（不可观测，不记 0）** → 第三方使用证据：无。这正是观察期起点，后续定期跑同一命令对比。仅新增脚本与文档，未动 core。
 
 - **采用验证 A1 / A2 / A3 全部完成（2026-12-26，用户授权自选渠道并批准开 GitHub Pages）**：

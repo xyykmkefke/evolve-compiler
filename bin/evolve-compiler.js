@@ -65,9 +65,12 @@ function init(dir) {
     console.error('init 失败: ' + e.message);
     process.exit(1);
   }
-  process.stdout.write('已写入 ' + path.join(dir || '.', 'my-first.json') + '\n');
-  process.stdout.write('下一步: evolve-compiler check my-first.json\n');
-  process.stdout.write('        evolve-compiler build my-first.json out --animated-svg\n');
+  const irFile = path.join(dir || '.', 'my-first.json');
+  const outDir = path.join(dir || '.', 'out');
+  process.stdout.write('已写入 ' + irFile + '\n');
+  // 提示必须与真实写入路径一致：指定 dir 时不能省略前缀，否则照抄命令会找不到文件
+  process.stdout.write('下一步: evolve-compiler check ' + irFile + '\n');
+  process.stdout.write('        evolve-compiler build ' + irFile + ' ' + outDir + ' --animated-svg\n');
   process.exit(0);
 }
 

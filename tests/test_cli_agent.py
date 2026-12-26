@@ -65,6 +65,9 @@ class CliAgentTests(unittest.TestCase):
             self.assertEqual(r.returncode, 0, r.stderr)
             f = Path(d) / "my-first.json"
             self.assertTrue(f.exists())
+            # 提示里的路径必须与真实写入路径一致（照抄下一步命令要能跑通）
+            self.assertIn(str(f), r.stdout)
+            self.assertIn("evolve-compiler check " + str(f), r.stdout)
             chk = subprocess.run(["python", str(CHECK_IR), str(f)], cwd=str(ROOT),
                                  capture_output=True, text=True, encoding="utf-8")
             self.assertEqual(chk.returncode, 0, chk.stderr + chk.stdout)
