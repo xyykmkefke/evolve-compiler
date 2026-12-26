@@ -16,6 +16,7 @@ Non-English readers: the main documentation is in Chinese; this file and `README
 
 - [src/ir/schema.md](src/ir/schema.md) — the only contract: top-level fields, `units` (text / rect / link), `keys` (sparse keyframes), `styles`, `ease`, v1.3 `w`/`h`, v1.4 `fill`/`stroke` interpolation
 - [docs/adapter-contract.md](docs/adapter-contract.md) — how an Adapter (outside this repo) turns domain data into IR: `stableKeys`, `gridLayout`, `handover`, `stepPlan`
+- [docs/design-system.md](docs/design-system.md) — Adapter-side aesthetic conventions: palette, type scale, 4px spacing, focus/dim semantics, easing and duration tokens (`kit.tokens`, `kit.stagger`)
 - [examples/m0-minimal.json](examples/m0-minimal.json) — the smallest valid IR (5 units / 8 keys)
 - [examples/color-transition.json](examples/color-transition.json) — v1.4 `fill`/`stroke` interpolation
 - [llms.txt](llms.txt) — this file

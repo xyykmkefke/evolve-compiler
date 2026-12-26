@@ -317,9 +317,9 @@ class M2AdapterTests(unittest.TestCase):
         out = node_eval(r"""
           const kit = require(__KIT__);
           const ok = globalThis.EvolveKit === kit &&
-            ['stableKeys', 'gridLayout', 'handover', 'stepPlan'].every(function (k) {
+            ['stableKeys', 'gridLayout', 'handover', 'stepPlan', 'stagger'].every(function (k) {
               return typeof kit[k] === 'function';
-            }) && Object.keys(kit).length === 4;
+            }) && kit.tokens && typeof kit.tokens === 'object' && Object.keys(kit).length === 6;
           console.log(ok ? 'PASS' : 'FAIL');
         """.replace("__KIT__", json.dumps(str(KIT))))
         self.assertEqual(out, "PASS")
@@ -328,6 +328,34 @@ class M2AdapterTests(unittest.TestCase):
         for forbidden in ("Date.now", "Math.random", "require(", "import ",
                           "document", "window", "fetch("):
             self.assertNotIn(forbidden, src, f"kit 不得依赖 {forbidden}")
+
+    def test_design_tokens_and_stagger(self):
+        """kit.tokens 是可直接放进 IR 的确定性常量；stagger 生成错峰时刻并拒绝非法输入。"""
+        out = node_eval(r"""
+          const kit = require(__KIT__);
+          const t = kit.tokens, bad = [];
+          const hex = /^#[0-9a-f]{6}$/;
+          for (const k of Object.keys(t.palette)) {
+            if (!hex.test(t.palette[k])) bad.push('palette.' + k);
+          }
+          if (t.focus.dimFactor !== 0.35) bad.push('dimFactor');
+          if (t.fontFamily !== 'monospace') bad.push('fontFamily');
+          for (const k of Object.keys(t.easing)) {
+            const e = t.easing[k];
+            if (!e.id || !['linear', 'cubic-bezier', 'step'].includes(e.type)) bad.push('easing.' + k);
+            if (e.type === 'cubic-bezier' && (!Array.isArray(e.args) || e.args.length !== 4)) bad.push('easing.args.' + k);
+          }
+          const st = kit.stagger(4, { interval: 80, start: 100 });
+          if (JSON.stringify(st) !== JSON.stringify([100, 180, 260, 340])) bad.push('stagger');
+          if (JSON.stringify(kit.stagger(0)) !== JSON.stringify([])) bad.push('stagger0');
+          for (const badArgs of [[-1], [1.5], ['2']]) {
+            let threw = false;
+            try { kit.stagger(badArgs[0]); } catch (e) { threw = true; }
+            if (!threw) bad.push('stagger 未拒绝 ' + JSON.stringify(badArgs));
+          }
+          console.log(bad.length === 0 ? 'PASS' : 'FAIL:' + bad.join(' | '));
+        """.replace("__KIT__", json.dumps(str(KIT))))
+        self.assertEqual(out, "PASS", out)
 
 
 if __name__ == "__main__":

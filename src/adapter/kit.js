@@ -258,10 +258,57 @@
     return { dur: t, steps: out };
   }
 
+  // 错峰：为同组 n 个元素生成依次推迟的起始时刻（ms）。纯函数，确定性。
+  //   opt.interval 缺省 60；opt.start 缺省 0
+  function stagger(count, opt) {
+    if (!isInt(count) || count < 0) {
+      throw new TypeError('stagger: count 必须是非负整数');
+    }
+    var o = opt || {};
+    var interval = o.interval === undefined ? 60 : o.interval;
+    var start = o.start === undefined ? 0 : o.start;
+    if (!isFiniteNum(interval) || interval < 0) {
+      throw new RangeError('stagger: interval 必须是非负有限数值（ms）');
+    }
+    if (!isFiniteNum(start) || start < 0) {
+      throw new RangeError('stagger: start 必须是非负有限数值（ms）');
+    }
+    var out = [];
+    for (var i = 0; i < count; i++) out.push(start + i * interval);
+    return out;
+  }
+
+  // 设计 token（Adapter 侧美学约定，规范见 docs/design-system.md）：
+  //   palette 深色底 + 语义色；fontSize 阶梯；space 4px 网格；
+  //   focus.dimFactor 与内核 DIM_FACTOR 一致（0.35，仅作文档/取值参考，压暗仍由 core 推导）；
+  //   duration 时长阶梯（ms）；easing 每项可直接放进 ir.ease（带 id）。
+  var tokens = {
+    palette: {
+      bg: '#0d1117', panel: '#161b22', border: '#30363d',
+      fg: '#c9d1d9', muted: '#8b949e',
+      accent: '#58a6ff', info: '#79c0ff', warn: '#d29922',
+      ok: '#3fb950', danger: '#f85149', purple: '#a371f7'
+    },
+    fontFamily: 'monospace',
+    fontSize: { xs: 11, sm: 12, md: 13, lg: 14, xl: 17, xxl: 20 },
+    space: [4, 8, 12, 16, 24, 32],
+    focus: { dimFactor: 0.35 },
+    duration: { quick: 160, normal: 240, slow: 400, hold: 1000 },
+    easing: {
+      linear: { id: 'linear', type: 'linear' },
+      enter: { id: 'enter', type: 'cubic-bezier', args: [0, 0, 0.2, 1] },
+      exit: { id: 'exit', type: 'cubic-bezier', args: [0.4, 0, 1, 1] },
+      standard: { id: 'standard', type: 'cubic-bezier', args: [0.2, 0, 0, 1] },
+      soft: { id: 'soft', type: 'cubic-bezier', args: [0.22, 0.61, 0.36, 1] }
+    }
+  };
+
   return {
     stableKeys: stableKeys,
     gridLayout: gridLayout,
     handover: handover,
-    stepPlan: stepPlan
+    stepPlan: stepPlan,
+    stagger: stagger,
+    tokens: tokens
   };
 });

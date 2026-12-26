@@ -7,7 +7,7 @@
  * 不进入索引），为每份 IR：
  *   - 读 w/h/dur、units.length、keys.length、IR 文件体积；
  *   - 用 src/core/render.js 求 t=0 帧，再由 src/exporters/paint.js 的 paintSVG
- *     生成首帧 SVG（与交互版 / 动画版同一 FrameDesc 来源），base64 内联为缩略图；
+ *     在采样时刻里选信息量最大的一帧生成代表帧 SVG（与交互版 / 动画版同一 FrameDesc 来源），base64 内联为缩略图；
  *   - 链接到已构建的 ./<name>.html 与 ./<name>.anim.svg。
  *
  * 产物是一个**纯静态生成物**：零外部请求（无 CDN/字体）、深色、可 file:// 直接打开。
@@ -71,11 +71,31 @@ for (const f of fs.readdirSync(EXAMPLES_DIR).sort()) {
   const units = Array.isArray(ir.units) ? ir.units.length : 0;
   const keys = Array.isArray(ir.keys) ? ir.keys.length : 0;
   let thumb = null;
+  let thumbAt = 0;
   try {
-    const svg = paint.paintSVG(core.renderFrame(ir, 0));
+    // 缩略图不固定取 t=0：不少样例在 t=0 时元素尚未入场（a=0），缩略图会偏空。
+    // 在若干采样时刻里选「信息量最大」的一帧：按可见单元数 + 文本长度加权，取最大者（并列取较早时刻）。
+    const dur = ir.dur;
+    const picks = [];
+    const N = 24;
+    for (let k = 0; k <= N; k++) {
+      const t = Math.round((dur * k) / N);
+      const f = core.renderFrame(ir, t);
+      const vis = f.units.filter((u) => u.visible && u.opacity > 0);
+      let score = 0;
+      for (const u of vis) {
+        score += 1;
+        if (u.kind === 'text') score += Math.min(4, (u.text || '').length / 8);
+        if (u.kind === 'rect') score += 0.5;
+      }
+      picks.push({ t, score });
+    }
+    picks.sort((a, b) => (b.score - a.score) || (a.t - b.t));
+    thumbAt = picks[0].t;
+    const svg = paint.paintSVG(core.renderFrame(ir, thumbAt));
     thumb = Buffer.from(svg, 'utf8').toString('base64');
   } catch (e) {
-    skipped.push({ name, reason: '首帧渲染失败: ' + e.message });
+    skipped.push({ name, reason: '缩略帧渲染失败: ' + e.message });
     continue;
   }
   samples.push({
@@ -88,6 +108,7 @@ for (const f of fs.readdirSync(EXAMPLES_DIR).sort()) {
     keys,
     irBytes: fs.statSync(full).size,
     thumb,
+    thumbAt,
     html: fs.existsSync(path.join(EXAMPLES_DIR, 'out', name + '.html')),
     anim: fs.existsSync(path.join(EXAMPLES_DIR, 'out', name + '.anim.svg')),
   });
@@ -146,13 +167,14 @@ const cards = samples
         : `<span class="missing" title="${esc(s.name)}.anim.svg 尚未构建">动画版（未构建）</span>`
     );
     return `    <article class="card">
-      <div class="thumb"><img alt="${esc(s.name)} 首帧缩略图" src="data:image/svg+xml;base64,${s.thumb}"></div>
+      <div class="thumb"><img alt="${esc(s.name)} 代表帧缩略图（t=${s.thumbAt}ms）" src="data:image/svg+xml;base64,${s.thumb}"></div>
       <div class="body">
         <h2 class="name">${esc(s.name)}</h2>
         <dl class="meta">
           <dt>画布</dt><dd>${esc(s.w)} × ${esc(s.h)}</dd>
           <dt>units / keys</dt><dd>${s.units} / ${s.keys}</dd>
           <dt>时长</dt><dd>${esc(s.dur)} ms · ${esc(s.fps)} fps</dd>
+          <dt>缩略帧</dt><dd>t=${esc(s.thumbAt)} ms</dd>
           <dt>IR 体积</dt><dd>${fmtKB(s.irBytes)}</dd>
         </dl>
         <div class="links">${links.join('\n          ')}</div>
@@ -172,7 +194,7 @@ const html = `<!doctype html>
 <body>
 <header>
   <h1>evolve-compiler · 样例索引</h1>
-  <div class="sub">每张卡片的首帧由 <code>renderFrame(ir, 0)</code> → <code>paintSVG</code> 现场求出，缩略图为内联 SVG（无外部请求）。</div>
+  <div class="sub">每张卡片的缩略图是该样例<strong>信息量最大的一帧</strong>（由 <code>renderFrame</code> → <code>paintSVG</code> 现场求出），内联 SVG 无外部请求。</div>
   <div class="note">本页由 <code>node scripts/build-index.mjs</code> 从 <code>examples/</code> 自动生成，请勿手改。改样例或重建产物后重新运行脚本即可。</div>
 </header>
 <main>

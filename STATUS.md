@@ -1,8 +1,10 @@
 # STATUS
 
-> 当前状态快照 · 2026-12-26（tag `v1.4.4` + npm `evolve-compiler@1.4.4`，112/112 测试，CI 全绿，schema v1.4，文档守卫六项）
+> 当前状态快照 · 2026-12-26（tag `v1.4.4` + npm `evolve-compiler@1.4.4`，113/113 测试，CI 全绿，schema v1.4，文档守卫六项）
 
 ## 最近一次变更（2026-12-25 接手后更新）
+
+- **设计系统落地（2026-12-26，用户「落地」）**：① 新增 `docs/design-system.md`（调色板 / 字号阶梯 / 4px 间距 / 焦点压暗语义 / 缓动预设与时长阶梯 / 排版约定 / 反模式 / 检查清单）；② `src/adapter/kit.js`（adapter 层，非 core）新增 `tokens`（palette / fontSize / space / focus / duration / easing）与 `stagger` 错峰辅助，`tests/test_m2_adapter.py` 导出断言同步并新增 1 项（112 → **113/113**）；③ `scripts/build-index.mjs` 缩略图不再固定 t=0，改为 24 个采样时刻中选「信息量最大」一帧（可见单元数 + 文本长度加权），并重建 `examples/out/index.html`（卡片标注缩略帧时刻）。未动 core 内核与任何产物语义；npm 包待下次凭据发版同步（kit 新导出目前只在仓库）。
 
 - **项目本体维护（2026-12-26，用户「返回项目本身」）**：修掉 A3 走查抓到的 CLI 真实 bug —— `bin/evolve-compiler.js` 的 `init <dir>` 下一步提示原先省略 `dir/` 前缀，照抄命令会找不到文件；现提示与真实写入路径一致，并在 `tests/test_cli_agent.py` 补断言守护。README 顶部补在线 demo 链接。112/112 单测、文档守卫 6 项、包体检、产物确定性全过；未动 `src/`，core 仍冻结。
 
